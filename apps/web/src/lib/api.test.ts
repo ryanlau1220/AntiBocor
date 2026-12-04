@@ -71,6 +71,11 @@ describe('shortId', () => {
 
 describe('paperName', () => {
   it('names a reserve by its number', () => expect(paperName(scenario(), 'comp-0a1b2c3d4e5f-reserve-2')).toBe('Reserve 2'))
+  it('does not mistake a primary batch named reserve-1 for a reserve', () => {
+    const original = scenario()
+    const network = { ...original.network, batches: [...original.network.batches, { ...original.network.batches[0], id: 'reserve-1', name: 'Reserve district' }] }
+    expect(paperName(scenario({ network }), 'comp-0a1b2c3d4e5f-primary-reserve-1')).toBe('Reserve district paper')
+  })
   it('names a primary by its batch', () => expect(paperName(scenario(), 'comp-0a1b2c3d4e5f-batch-sgr')).toBe('Selangor paper'))
 
   it('names every paper of a shared compilation the shared paper', () => {

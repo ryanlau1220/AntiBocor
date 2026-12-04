@@ -90,8 +90,8 @@ function Shell({ children }: { children: ReactNode }) {
             <ModelStatus />
             {sitting && days !== null && (
               <div className="text-right">
-                <p className="font-mono text-[11px] text-ink">{sitting.paper_code}</p>
-                <p className="text-[11px] text-muted-foreground">{days > 0 ? `sits in ${days} days` : 'sitting date passed'}</p>
+                <p className="font-mono text-[11px] text-ink">Original · {sitting.paper_code}</p>
+                <p className="text-[11px] text-muted-foreground">{days > 0 ? `original sits in ${days} days` : 'original sitting date passed'}</p>
               </div>
             )}
             <Button variant="outline" size="sm" disabled={reset.isPending} onClick={() => { if (window.confirm('Reset the synthetic scenario and its history?')) reset.mutate({ path: '/reset' }) }}>

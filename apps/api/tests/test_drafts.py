@@ -41,13 +41,13 @@ def refused(status, call, *args):
 def test_a_saved_edit_is_a_new_revision_with_fresh_validation(monkeypatch):
     draft = drafted(monkeypatch)
     wording = draft.current.family.stem.en + " Show your working."
-    revised = revise(draft, revision(draft, {"p": {"max": 12}}, stem_en=wording), demo_families(), NOW)
+    revised = revise(draft, revision(draft, {"p": {"max": 11}}, stem_en=wording), demo_families(), NOW)
     assert revised.status == "validated" and [r.version for r in revised.revisions] == [1, 2] and draft.revisions == revised.revisions[:1]
     latest = revised.current
-    assert (latest.author, latest.at, latest.notes) == ("examiner", NOW, ["English stem", "p 2–20 → 2–12"])
-    assert latest.family.stem.en == wording and latest.family.parameters[1].max == 12 and latest.family.approval_status == "draft"
-    assert (latest.validation.combinations, latest.validation.valid) == (88, 88) and latest.validation.passed
-    assert all(s.values["p"] <= 12 for s in latest.validation.samples)
+    assert (latest.author, latest.at, latest.notes) == ("examiner", NOW, ["English stem", "p 2–20 → 2–11"])
+    assert latest.family.stem.en == wording and latest.family.parameters[1].max == 11 and latest.family.approval_status == "draft"
+    assert (latest.validation.combinations, latest.validation.valid) == (80, 80) and latest.validation.passed
+    assert all(s.values["p"] <= 11 for s in latest.validation.samples)
 
 
 def test_a_failing_edit_blocks_approval_until_it_is_fixed(monkeypatch):

@@ -105,8 +105,8 @@ def _concealment(shown: Sequence[QuestionInstance]) -> Check:
     if not shown:
         return Check(name="concealment", passed=False, detail="No valid instance was generated, so the shown numbers could not be checked.")
     hidden = [item for item in shown if item.answer not in {str(v) for k, v in item.values.items() if k != item.unknown}]
-    if not hidden:
-        return Check(name="concealment", passed=False, detail="The answer appears among the shown numbers; the question would give itself away.")
+    if len(hidden) != len(shown):
+        return Check(name="concealment", passed=False, detail=f"The answer appears among the shown numbers in {len(shown) - len(hidden)} of {len(shown)} samples; review the quantities and question wording.")
     return Check(name="concealment", passed=True, detail=f"The answer differs from every shown number in {len(hidden)} of {len(shown)} samples")
 
 

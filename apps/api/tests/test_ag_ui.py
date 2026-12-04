@@ -74,3 +74,12 @@ def test_forensics_stream_emits_actual_steps_and_saves_report(monkeypatch):
     assert steps == ["read_text", "match_channels", "semantic_retrieval", "fuse_evidence", "save_report"]
     assert saved and set(saved[0]) == {"extraction", "semantic", "fusion"} and events[-1]["type"] == "RUN_FINISHED"
     assert events[-1]["result"] == {"lead": saved[0]["fusion"]["lead"]}
+
+
+def test_forensics_stream_reports_actionable_stale_view(monkeypatch):
+    monkeypatch.setattr(forensics, "analyse", lambda *_: iter([{"type": "result", "report": {"fusion": {"lead": None}}}]))
+    def stale(_):
+        raise forensics.StaleForensicAnalysis("internal detail")
+    events = frames(forensics.stream_forensics(b"text", "text/plain", None, "thread", "run", stale))
+    assert events[-1] == {"type": "RUN_ERROR", "code": "stale_view", "message": "Papers or the incident changed during analysis. Run the investigation again."}
+    assert "RUN_FINISHED" not in [event["type"] for event in events]

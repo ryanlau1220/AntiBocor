@@ -60,6 +60,9 @@ def sources(session) -> list[Source]:
 
 def add_family(session, family: QuestionFamily) -> None:
     """Store a family version with its source edges. Versions are immutable, so storing one again changes nothing."""
+    existing = session.get(schema.FamilyVersion, (family.family_id, family.version))
+    if existing is not None and existing.data != family.model_dump(mode="json"):
+        raise ValueError("A different family version already uses this identity")
     session.execute(insert(schema.Family).values(id=family.family_id, objective_id=family.objective_id).on_conflict_do_nothing())
     session.execute(insert(schema.FamilyVersion).values(family_id=family.family_id, version=family.version, kind=family.kind, approval_status=family.approval_status,
                                                         data=family.model_dump(mode="json")).on_conflict_do_nothing())
@@ -167,8 +170,10 @@ def artifacts(session, compilation_id: str | None = None) -> list[dict]:
 
 
 def stored_hashes(session) -> set[str]:
-    """Hashes of every stored file: papers, marking schemes and evidence."""
-    return set(session.scalars(union(select(schema.Artifact.sha256), select(schema.Evidence.sha256))))
+    """Hashes of every stored file: sources, papers, marking schemes and evidence."""
+    hashes = set(session.scalars(union(select(schema.Artifact.sha256), select(schema.Evidence.sha256))))
+    hashes.update(data["original_sha256"] for data in session.scalars(select(schema.Source.data)) if data.get("original_sha256"))
+    return hashes
 
 
 # Papers in use

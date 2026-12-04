@@ -1,22 +1,22 @@
 # Attribution and disclosure
 
-Third-party software, models, fonts, schemas and data used by AntiBocor, with their licences and sources, followed by what existed before the event. Python package versions and the package count are the ones `apps/api/uv.lock` resolves for CPython 3.12 at commit `aff920d`, which added the PostgreSQL packages; web package versions are the ones `apps/web/pnpm-lock.yaml` resolves at commit `9941d0a`, unchanged since; models, fonts and tools are the ones installed on the development machine on 4 December 2026.
+Third-party software, models, fonts, schemas and data used by AntiBocor, followed by the currently available development history. Package versions and counts below were recorded in an earlier inventory; verify them against the submitted build's lockfiles. Earlier notes referenced commits `aff920d` and `9941d0a`, but those commits are not present in this checkout, so their relationship to the current lockfiles cannot be verified from its Git history. Model and tool details were recorded on the development machine on 4 December 2026.
 
 ## Prior work and event work
 
 The event opened with the online briefing at 13:00 MYT on 4 December 2026; in-person development followed on 5 and 6 December ([participant handbook](https://docs.google.com/document/d/1iKdtKvoFrPp-v3g_BHJo2OUX6JHjNYobfdNjrZmxyeA/mobilebasic), sections 01 and 04; [event page](https://luma.com/jaj86dvg)).
 
-**Before the event.** This repository's history begins with commit `0b15686` at 03:01 MYT on 4 December 2026. It imported the AntiBocor implementation that existed at that point: an earlier version of all four features (OCR with Tesseract, PDF rendering with Poppler, authoring with `qwen3:4b`, embeddings with `nomic-embed-text`, a single sealed reserve, and papers that could share question families), together with `HANDOFF.md` and `AGENTS.md`. Work before that commit is not in the history, and the commit does not record which tools produced it. Commits authored after it and before 13:00 MYT on 4 December continued that work before the event.
+**Available history.** This checkout currently begins with `0d712be` ("Init project"), authored at 13:46:50 MYT on 4 December 2026. It is a snapshot of work that already existed: the commit time does not establish when each part was created. Earlier notes referred to `0b15686`, `aff920d` and `9941d0a`; they are not in the current Git history. Their original history and attribution cannot be verified from this checkout.
 
-**During the event.** Every commit authored from 13:00 MYT on 4 December 2026 onward is event work.
+**Known development context.** Codex helped build the initial prototype before the briefing and contributed fixes and tooling afterward, as recorded in the project conversation. Earlier documentation attributed some subsequent work, including the seed families, to Kiro; the precise scope and timing are not established by the available Git history. The team must verify the work performed by each person and tool, and distinguish prior work from event work, before submitting.
 
-This command lists every commit with the time it was authored. Use the author time: rebasing changes a commit's commit date but keeps its author date.
+These commands show the history and local changes available in this checkout; neither commit timestamps nor Git author identities alone establish authorship or when a snapshot's contents were created:
 
 ```sh
-git log --reverse --date=iso --format='%ad %h %s'
+git log --reverse --date=iso-strict --format='%ad %h %s'
+git status --short
+git diff --stat HEAD
 ```
-
-**AI tools in development.** Every commit after `0b15686` was written by Kiro, an AI coding agent, under the team's direction, whichever author identity git records for it.
 
 `HANDOFF.md` section 15 lists the research and design references that informed the design. Apart from the A2UI schemas, the shadcn/ui component sources and the generated API client described below, no third-party source code is copied into this repository.
 
@@ -26,7 +26,7 @@ git log --reverse --date=iso --format='%ad %h %s'
 |---|---|---|---|---|
 | `qwen3:8b` (Ollama ID `500a1f067a9f`) | Studio drafts, default | 8.2B parameters, Q4_K_M, 5.2 GB | Apache-2.0 | [ollama.com/library/qwen3](https://ollama.com/library/qwen3); upstream [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) |
 | `qwen3:4b` (`359d7dd4bcda`) | Earlier recorded Studio runs; selectable with `OLLAMA_MODEL` | 4.0B parameters, Q4_K_M, 2.5 GB | Apache-2.0 | [ollama.com/library/qwen3](https://ollama.com/library/qwen3) |
-| `bge-m3` (`790764642607`) | Supplementary multilingual semantic ranking in forensics; its retrieval quality has not been measured | 567M parameters, F16, 1.2 GB | MIT | [ollama.com/library/bge-m3](https://ollama.com/library/bge-m3); upstream [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) |
+| `bge-m3` (`790764642607`) | Hybrid curriculum retrieval in Studio and supplementary multilingual semantic ranking in forensics; evaluated only on small synthetic and DSKP samples | 567M parameters, F16, 1.2 GB | MIT | [ollama.com/library/bge-m3](https://ollama.com/library/bge-m3); upstream [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) |
 | PP-OCRv6 small text detection and recognition; PP-OCR mobile v2.0 direction classifier | OCR in forensics, as ONNX files bundled in `rapidocr` 3.10.0 | 9.9 MB, 21 MB, 0.6 MB | Apache-2.0 | PaddleOCR models converted by RapidAI: [ModelScope RapidAI/RapidOCR](https://www.modelscope.cn/models/RapidAI/RapidOCR) |
 
 The Ollama models' licences are the ones `ollama show <model> --license` reports; the OCR models carry the Apache-2.0 licence of PaddleOCR and RapidOCR. Ollama 0.17.7 (MIT, [ollama/ollama](https://github.com/ollama/ollama)) serves the Ollama models on localhost. `llama3` and `nomic-embed-text` are also installed on the development machine; AntiBocor does not use them now, and `nomic-embed-text` was used only by the pre-event version.
@@ -48,7 +48,7 @@ The Ollama models' licences are the ones `ollama show <model> --license` reports
 | Instrument Sans | Web body text | SIL OFL 1.1 | `@fontsource-variable/instrument-sans` 5.3.0; [Instrument/instrument-sans](https://github.com/Instrument/instrument-sans) |
 | JetBrains Mono | Web labels and IDs | SIL OFL 1.1 | `@fontsource/jetbrains-mono` 5.3.0; [JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono) |
 | KaTeX fonts | Web mathematics | SIL OFL 1.1 for the font files; KaTeX itself is MIT | `katex` 0.19.1; [KaTeX/KaTeX](https://github.com/KaTeX/KaTeX) |
-| DejaVu Sans | Text in the PDF papers and marking schemes, embedded as a subset | DejaVu Fonts License (Bitstream Vera licence; DejaVu changes are public domain) | Read from the operating system's fonts; [dejavu-fonts.github.io](https://dejavu-fonts.github.io/License.html) |
+| DejaVu Sans | Text in the PDF papers and marking schemes, embedded as a subset | DejaVu Fonts License (Bitstream Vera licence; DejaVu changes are public domain) | Bundled in `apps/api/antibocor/compiler/templates/fonts/`; [dejavu-fonts.github.io](https://dejavu-fonts.github.io/License.html) |
 | New Computer Modern Math | Formulas in the PDFs, embedded as a subset | GUST Font License | Bundled with the Typst compiler ([typst/typst-assets](https://github.com/typst/typst-assets)) |
 | Aileron Regular | Text drawn into generated synthetic evidence images | CC0 | Bundled with Pillow's `ImageFont.load_default`; [dotcolon.net/fonts/aileron](https://dotcolon.net/fonts/aileron/) |
 
@@ -129,10 +129,10 @@ CPython 3.12 (PSF-2.0) with [uv](https://github.com/astral-sh/uv) 0.10.8 (MIT or
 
 | Data | Origin and permission |
 |---|---|
-| Curriculum source `synthetic-curriculum-v2` | A bilingual synthetic teaching fixture written for this demonstration (`apps/api/antibocor/studio/service.py`). It states that it is not an official Malaysian curriculum document. |
-| 24 question families | Original bilingual questions written by Kiro for this demonstration (`apps/api/antibocor/compiler/fixtures.py`); no examiner has reviewed them. Families drafted in the Studio are generated locally during use. |
+| Curriculum source `synthetic-curriculum-v2` | A bilingual synthetic teaching fixture written for this demonstration (`apps/api/antibocor/studio/sources.py`). It states that it is not an official Malaysian curriculum document. |
+| 24 question families | Synthetic bilingual questions in `apps/api/antibocor/compiler/fixtures.py`; earlier notes attribute them to Kiro, but the precise authorship is unverified. No examiner has reviewed them. Families drafted in the Studio are generated locally during use. |
 | Distribution network | Three storage sites, a reserve store and six centres. The centres are named after real towns; their candidate counts are invented. |
-| Synthetic evidence | Images and texts generated from the compiled papers (rotation, blur, crops, retyped text), plus one unrelated weather sentence (`evals/forensics-output/` and the app's sample evidence). |
+| Synthetic evidence | Images and texts generated from the compiled papers (rotation, blur, crops, retyped text), plus unrelated synthetic text and images (`evals/forensics-output/` and the app's sample evidence). |
 | DSKP KSSM Matematik (Kementerian Pendidikan Malaysia) | One public PDF was imported locally to measure PDF import ([decisions](docs/decisions.md#technology)). It is not in the repository and is not redistributed. |
 | Incident facts | KPM's media statement and news reports, quoted briefly with links in [docs/facts.md](docs/facts.md). Copyright stays with the publishers. |
 

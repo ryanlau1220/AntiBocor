@@ -18,7 +18,7 @@ def database(tmp_path_factory):
     try:
         db.create_database()
     except OperationalError:
-        pytest.exit("PostgreSQL is not reachable on 127.0.0.1:5433; run infra/setup.sh")
+        pytest.exit("PostgreSQL is not reachable on 127.0.0.1:5433; run ./manage.sh db-up")
     try:
         db.migrate()
         yield

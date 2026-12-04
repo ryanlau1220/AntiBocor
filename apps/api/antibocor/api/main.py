@@ -5,8 +5,9 @@ from fastapi import FastAPI
 
 from antibocor.api import incidents, state, studio
 from antibocor.api.common import Strict, lock
+from antibocor.api.contracts import Deployment, Incident, Plan, ScenarioState
 from antibocor.api.compiler_routes import router as compiler_router
-from antibocor.domain.models import Batch, Compilation, Objective, QuestionFamily, StorageSite
+from antibocor.domain.models import Batch, Compilation, Objective, QuestionFamily, Sitting, StorageSite
 from antibocor.persistence import db, repository
 from antibocor.persistence.db import Session
 from antibocor.studio import ollama
@@ -28,10 +29,11 @@ class ScenarioResponse(Strict):
     drafts: list[Draft]
     compilation: Compilation | None
     active: Compilation | None
-    state: dict | None
-    deployments: list[dict]
-    incidents: list[dict]
-    recovery_plans: list[dict]
+    active_sittings: dict[str, Sitting]
+    state: ScenarioState | None
+    deployments: list[Deployment]
+    incidents: list[Incident]
+    recovery_plans: list[Plan]
     artifacts: list[dict]
 
 
@@ -57,7 +59,7 @@ def health():
     return {"status": "ok", "data": "synthetic demo only", "ollama": {"reachable": reachable, "models": models}, "database": db.status()}
 
 
-@app.get("/api/scenario", response_model=ScenarioResponse)
+@app.get("/api/scenario", response_model=ScenarioResponse, response_model_exclude_unset=True)
 def scenario():
     with Session() as session:
         current = repository.current(session)
@@ -66,7 +68,7 @@ def scenario():
         return {
             "objectives": state.objectives(), "network": {"storage_sites": storage_sites, "batches": batches, "reserve_storage_site_id": "store-reserve"},
             "sources": [summarize(s) for s in repository.sources(session)], "families": repository.family_records(session), "drafts": repository.drafts(session),
-            "compilation": base, "active": state.active_view(session), "state": current,
+            "compilation": base, "active": state.active_view(session), "active_sittings": state.active_sittings(session), "state": current,
             "deployments": repository.deployments(session, base.id) if base else [],
             "incidents": repository.incidents(session), "recovery_plans": repository.plans(session),
             "artifacts": repository.artifacts(session),

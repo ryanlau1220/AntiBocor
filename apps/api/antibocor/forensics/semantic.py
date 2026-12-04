@@ -2,7 +2,7 @@
 
 This is a ranking channel, not a calibrated classifier and not a decision to
 confirm a compromise. Raw uploaded text must be synthetic or authorized. Stem
-vectors are cached in pgvector by model and the SHA-256 of each stem as
+vectors are cached in pgvector by model weights and the SHA-256 of each stem as
 embedded; the evidence text is embedded and never stored.
 """
 from collections import defaultdict
@@ -15,6 +15,7 @@ import time
 import httpx
 
 from antibocor.persistence.vectors import instance_vectors
+from antibocor.studio import StudioError, ollama
 
 MODEL = os.environ.get("EMBEDDING_MODEL", "bge-m3")
 MAX_INSTANCES = 100
@@ -69,7 +70,9 @@ def semantic_match(text: str, compilation, *, timeout_seconds: float = 30.0) -> 
     keys = {stem: hashlib.sha256(value.encode()).hexdigest() for stem, value in stems.items()}
     started = time.monotonic()
     try:
-        missing = instance_vectors.missing(MODEL, keys.values())
+        digest = ollama.model_digest(MODEL)
+        cache_key = f"{MODEL}@{digest}"
+        missing = instance_vectors.missing(cache_key, keys.values())
         new = {keys[stem]: value for stem, value in stems.items() if keys[stem] in missing}
         response = httpx.post(endpoint + "/api/embed", json={"model": MODEL, "input": [text.strip(), *new.values()], "truncate": False},
                               timeout=httpx.Timeout(timeout_seconds, connect=min(2.0, timeout_seconds)), trust_env=False)
@@ -78,13 +81,13 @@ def semantic_match(text: str, compilation, *, timeout_seconds: float = 30.0) -> 
         if not isinstance(vectors, list) or len(vectors) != 1 + len(new):
             raise ValueError("Unexpected number of embeddings")
         _check(vectors)
-        instance_vectors.add(MODEL, dict(zip(new, vectors[1:])))
-        scores = instance_vectors.similarities(MODEL, vectors[0], keys.values())
+        instance_vectors.add(cache_key, dict(zip(new, vectors[1:])))
+        scores = instance_vectors.similarities(cache_key, vectors[0], keys.values())
         candidates = []
         for id, item in ordered:
             best = max(scores[keys[(id, "ms")]], scores[keys[(id, "en")]])
             candidates.append({"instance_id": id, "family_id": item.family_id, "form_ids": sorted(forms[id]), "batch_ids": sorted(batches[id]), "cosine_similarity": round(best, 4)})
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError) as exc:
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError, StudioError) as exc:
         return {**base, "status": "unavailable", "reason": f"Local embedding retrieval failed ({type(exc).__name__}).", "elapsed_ms": round((time.monotonic() - started) * 1000), "candidates": []}
     candidates.sort(key=lambda candidate: (-candidate["cosine_similarity"], candidate["instance_id"]))
-    return {**base, "status": "completed", "elapsed_ms": round((time.monotonic() - started) * 1000), "candidates": candidates[:20]}
+    return {**base, "model_digest": digest, "status": "completed", "elapsed_ms": round((time.monotonic() - started) * 1000), "candidates": candidates[:20]}

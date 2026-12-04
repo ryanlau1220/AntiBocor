@@ -15,7 +15,7 @@ Form: [portfolio.attrax.ai/tamapusc](https://portfolio.attrax.ai/tamapusc). The 
 | Email | yes | Seen by the organisers only | Open: team |
 | WhatsApp | yes | Seen by the organisers only | Open: team |
 | Live Demo URL | yes | The form says it "Must be a deployed, publicly reachable link" and "Not a local or editor-preview URL." See [the live demo link](#the-live-demo-link). | Open: decision |
-| GitHub Repository | no | This repository has no remote yet | Open: team |
+| GitHub Repository | no | `origin` is configured as [ryanlau1220/AntiBocor](https://github.com/ryanlau1220/AntiBocor); verify the submitted commit is pushed and accessible to judges | Open: verify access |
 | Team Members | no | | Open: team |
 | Session | yes | 12.04-12.06 ATOX × TAMAPUSC Malaysia AI Hackathon 2026 | Ready |
 | Cover Image | yes | JPG, PNG or WEBP up to 5 MB, for example a screenshot of Recover after step 4 of the [demo script](demo-script.md), taken on the submitted build | Open: team |
@@ -47,13 +47,13 @@ Form: [Feishu form](https://wcndia7nxaeh.feishu.cn/share/base/form/shrcn2Pf29vzh
 | Final member names | | Open: team |
 | A team contact | | Open: team |
 | A concise account of the user problem, evidence, solution and AI contribution | [Problem, evidence, solution and AI](#problem-evidence-solution-and-ai) below; [pitch](pitch.md); [facts](facts.md); [README](../README.md); [decisions](decisions.md) | Ready |
-| A working prototype or demonstrable creation | This repository ([README](../README.md#start)) and the [demo script](demo-script.md) | Ready; the repository link is open |
+| A working prototype or demonstrable creation | This repository ([README](../README.md#start)) and the [demo script](demo-script.md) | Ready locally; verify repository access |
 | Presentation slides | Build them from the [pitch](pitch.md), which names each slide | Open: team |
 | A playable demo backup | A recording of the [demo script](demo-script.md), steps 1 to 7, on the submitted build | Open: team |
-| Sources, models, tools and data used | [ATTRIBUTION.md](../ATTRIBUTION.md) and [facts](facts.md) | Ready |
+| Sources, models, tools and data used | [ATTRIBUTION.md](../ATTRIBUTION.md) and [facts](facts.md) | Open: verify submitted-build inventory |
 | Relevant permissions | [ATTRIBUTION.md, Data](../ATTRIBUTION.md#data): synthetic data only; the DSKP PDF is not redistributed | Ready |
-| Prior work and what was developed during the event | [ATTRIBUTION.md, Prior work and event work](../ATTRIBUTION.md#prior-work-and-event-work) | Ready; check event work and authorship [before the deadline](#before-the-deadline) |
-| Testing evidence | [Evaluation notes](evaluation.md) and the commands under Verify in the [README](../README.md#verify) | Ready |
+| Prior work and what was developed during the event | [ATTRIBUTION.md, Prior work and event work](../ATTRIBUTION.md#prior-work-and-event-work) | Open: confirm timing and authorship |
+| Testing evidence | [Evaluation notes](evaluation.md) and the commands under Verify in the [README](../README.md#verify) | Open: rerun on submitted build |
 | Limitations | [Evaluation, Not yet measured](evaluation.md#not-yet-measured), [decisions, Not implemented](decisions.md#not-implemented-or-not-verified) and the [Q&A](qa.md) | Ready |
 | The next step you would take | [Pitch](pitch.md) close and [Q&A, Next step](qa.md#next-step) | Ready |
 
@@ -64,9 +64,9 @@ Form: [Feishu form](https://wcndia7nxaeh.feishu.cn/share/base/form/shrcn2Pf29vzh
 | Both submissions complete | Open |
 | Judges can open every shared link: test each one in a private browser window while signed out | Open |
 | Keep slides, a PDF backup of the slides, a prototype or demo link, a playable recording and the source files (handbook section 05) | Open for the slides, their PDF, the link and the recording; Ready for the source files |
-| Credit existing work and disclose AI tools and data sources (handbook section 05) | Ready in [ATTRIBUTION.md](../ATTRIBUTION.md); Open: the team states which tools produced the pre-event implementation, which `0b15686` does not record |
-| Event work and authorship are current: run the `git log` command in [ATTRIBUTION.md](../ATTRIBUTION.md#prior-work-and-event-work) on the submitted commit. If no commit is authored from 13:00 MYT on 4 December onward, say so under *During the event*. If a team member wrote a commit by hand, name it under *AI tools in development* | Open |
-| The documents match the submitted commit. The pitch, Q&A, demo script and ATTRIBUTION.md were checked against commit `9941d0a`, and `git diff --stat 9941d0a HEAD -- README.md docs/evaluation.md apps/api apps/web` lists what changed since. A changed `docs/evaluation.md`: update the numbers in the [pitch](pitch.md) and the [Q&A](qa.md). A changed `pyproject.toml`, `uv.lock`, `package.json` or `pnpm-lock.yaml`, or a changed model list in the README: update ATTRIBUTION.md. Changes under `apps/web/src` or `apps/api/antibocor`: rehearse the [demo script](demo-script.md) and update its labels, counts and fallbacks | Open |
+| Credit existing work and disclose AI tools and data sources (handbook section 05) | Open: verify the timing and authorship of prior and event work, including the precise contributions of Codex, Kiro and team members; the earlier Git history is unavailable in this checkout. Record the verified account in [ATTRIBUTION.md](../ATTRIBUTION.md) |
+| Verify event work and authorship using available records and the commands in [ATTRIBUTION.md](../ATTRIBUTION.md#prior-work-and-event-work). Initial commit `0d712be` is a snapshot authored after the briefing; its timestamp does not establish when its contents were created. | Open |
+| The documents match the submitted commit. Earlier notes reference unavailable commit `9941d0a`, so recheck against the actual submitted build. Before committing, `git diff --stat HEAD -- README.md docs/evaluation.md apps/api apps/web` shows local changes; after committing, compare against a verified baseline that exists in this repository. A changed `docs/evaluation.md`: update the numbers in the [pitch](pitch.md) and the [Q&A](qa.md). A changed `pyproject.toml`, `uv.lock`, `package.json` or `pnpm-lock.yaml`, or a changed model list in the README: update ATTRIBUTION.md. Changes under `apps/web/src` or `apps/api/antibocor`: rehearse the [demo script](demo-script.md) and update its labels, counts and fallbacks | Open |
 | Keep credentials and personal data out of public demos (handbook section 05) | Ready: synthetic data only, and `.env` is ignored by git |
 
 ## Confirm at the briefing (4 December, 13:00 MYT)

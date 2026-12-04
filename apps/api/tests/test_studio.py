@@ -250,9 +250,10 @@ def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
         return fake_embed(model, texts)
     monkeypatch.setattr(ollama, "embed", counting)
     pool = candidates(DEFAULT_SOURCE, VARIATION)
-    assert embed_candidates(pool, query(VARIATION), "bge-m3")[1] == len(pool)
-    vector, embedded = embed_candidates(pool, query(VARIATION), "bge-m3")
+    assert embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")[1] == len(pool)
+    vector, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
     assert embedded == 0 and calls[1] == [query(VARIATION)] and len(vector) == 64
+    assert embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v2")[1] == len(pool)
 
 
 def test_pdf_learning_standards_are_chunked_by_code_and_page(tmp_path):
@@ -283,3 +284,35 @@ def test_cloud_endpoint_is_rejected(monkeypatch):
     monkeypatch.setenv("OLLAMA_URL", "https://api.example.com")
     with pytest.raises(StudioError, match="localhost"):
         drain(author(VARIATION, DEFAULT_SOURCE, [], family_id="ai.variation.001", marks=3))
+
+
+def test_concealment_rejects_even_one_sample_with_answer_among_shown_values():
+    from antibocor.studio.gates import _concealment
+    family, _, _ = assessed(GOOD)
+    items = generate_instances(family, seed=0, limit=3)
+    revealed = items[0].model_copy(update={"values": {**items[0].values, "p": int(items[0].answer)}})
+    check = _concealment([revealed, *items[1:]])
+    assert not check.passed
+    assert "1 of 3 samples" in check.detail
+    assert _concealment(items).passed
+
+
+def test_source_offsets_and_limits_preserve_all_imported_text():
+    text = '  First paragraph  \n\n  Second paragraph'
+    source = make_source('s', 't', text, 'test', 'Test attribution')
+    assert all(text[chunk.start:chunk.end] == chunk.text for chunk in source.chunks)
+    long_text = 'a' * 4500
+    long_source = make_source('long', 't', long_text, 'test', 'Test attribution')
+    assert ''.join(chunk.text for chunk in long_source.chunks) == long_text
+    with pytest.raises(ValueError, match='200 chunks'):
+        make_source('many', 't', '\n\n'.join(f'Paragraph {n}' for n in range(201)), 'test', 'Test attribution')
+
+
+def test_first_retrieved_chunk_respects_prompt_context_budget():
+    from antibocor.studio.service import _prompt
+    chunk = _chunk('large', 'A' * 3000)
+    ranked = rank(VARIATION, [chunk], {chunk.sha256: 0.9})
+    assert ranked[0].chunk_id == chunk.id
+    prompt = _prompt(VARIATION, [chunk], [])
+    assert 'A' * CONTEXT_CHARS in prompt
+    assert 'A' * (CONTEXT_CHARS + 1) not in prompt

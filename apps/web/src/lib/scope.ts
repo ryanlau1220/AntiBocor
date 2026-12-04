@@ -76,9 +76,15 @@ export function scopeOptions(incident: Incident, scenario: Scenario) {
     seen.add(option.key)
     return true
   }
-  return items
+  const groups = items
     .map((item) => ({ key: `${item.type}:${item.id}`, title: capital(leadText(item, fusion, scenario)), options: leadOptions(item, fusion, scenario).filter(unseen) }))
     .filter((group) => group.options.length > 0)
+  for (const match of incident.report?.historical?.matches ?? []) {
+    const options = match.current_content_matches.map((item) => ({ key: `${item.type}:${item.id}`, scope: item.type as Scope, id: item.id,
+      title: item.type === 'instance' ? 'Review this current question' : 'Review this current family', detail: item.id })).filter(unseen)
+    if (options.length) groups.push({ key: `history:${match.form_id}`, title: `Possible current content also on historical paper ${shortId(match.form_id)}`, options })
+  }
+  return groups
 }
 
 export function itemLabel(scenario: Scenario, item: IncludableItem) {

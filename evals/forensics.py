@@ -6,7 +6,7 @@ evaluators label the fused lead against that truth (correct, narrower,
 coarser, incomplete, abstained or false attribution) and assert top-1 and
 top-3 retrieval per level; no model judges anything. Writes every evidence
 file and the Pydantic Evals report (cases with labels and assertions, and the
-summary tables) to evals/forensics-output/report.json, and prints the report.
+summary tables) to a timestamped artifacts/evals directory, and prints the report.
 Evidence is machine-rendered and synthetically photographed, not real
 print-and-photograph captures; every case comes from one compilation, so the
 cases are correlated. This is a diagnostic, not an accuracy estimate.
@@ -28,6 +28,8 @@ import statistics
 import sys
 import time
 from urllib.parse import urlparse
+
+from output_paths import new_output
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "api"))
 
@@ -310,11 +312,13 @@ def benchmark(model: str, compilation: Compilation, pdfs: dict, retrieve, output
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path(__file__).with_name("forensics-output"))
+    parser.add_argument("--output", type=Path, help="output directory; defaults to a timestamped artifact directory")
     parser.add_argument("--no-semantic", action="store_true", help="skip the BGE-M3 channel")
     parser.add_argument("--vision", metavar="MODEL", help="benchmark a local Ollama vision model on the image cases instead of writing report.json")
     args = parser.parse_args()
+    args.output = args.output or new_output("forensics", directory=True)
     args.output.mkdir(parents=True, exist_ok=True)
+    print(f"Output directory: {args.output}", flush=True)
     compilation = compile_exam(demo_request())
     pdfs = {form.id: pdfium.PdfDocument(render_pdf(compilation, form.id)) for form in compilation.forms}
     retrieve = (lambda text, view: {"status": "skipped", "reason": "Disabled with --no-semantic.", "candidates": []}) if args.no_semantic else semantic.semantic_match

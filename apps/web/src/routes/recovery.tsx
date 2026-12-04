@@ -184,7 +184,7 @@ function ResitScope({ incident }: { incident: Incident }) {
     <div className="rounded-lg border bg-card p-5">
       <p className="eyebrow mb-1">Already sat</p>
       <p className="font-display text-xl text-ink">Recommended resit scope</p>
-      <p className="mt-1 text-sm text-ink-soft">A reserve cannot undo exposure for a sitting that has happened. The authority decides on a resit for the {impact.affected_centres.length} centre(s) and {nf.format(impact.affected_candidate_count)} candidates that depend on the exposed content; {nf.format(impact.total_candidate_count - impact.affected_candidate_count)} candidates sat unexposed papers.</p>
+      <p className="mt-1 text-sm text-ink-soft">A reserve cannot undo exposure for a sitting that has happened. The authority decides on a resit for the {impact.affected_centres.length} centre(s) and {nf.format(impact.affected_candidate_count)} candidates that depend on the exposed content; {nf.format(impact.total_candidate_count - impact.affected_candidate_count)} candidates are not linked to the confirmed exposure; related exposure may still be uncertain.</p>
     </div>
   )
 }
@@ -193,6 +193,9 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
   const refresh = useRefresh()
   const [plan, setPlan] = useState<Plan | null>(null)
   const [feasible, setFeasible] = useState(false)
+  const [resitCode, setResitCode] = useState(scenario.compilation?.blueprint.sitting.paper_code ?? '')
+  const [resitStart, setResitStart] = useState('')
+  const [resitEnd, setResitEnd] = useState('')
   const [busy, setBusy] = useState(false)
   async function run(fn: () => Promise<void>) {
     setBusy(true)
@@ -204,7 +207,14 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
       <p className="eyebrow mb-1 flex items-center gap-1.5"><Layers3 className="size-3.5" /> Option {sat ? 'A' : 'B'} · shared compiler</p>
       <p className="font-display text-xl text-ink">{sat ? 'Compile a resit paper' : 'Compile a replacement paper'}</p>
       <p className="mt-1 text-sm text-ink-soft">The same compiler excludes every confirmed exposure and every family still in use or sealed in reserve.</p>
-      {!plan && <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, {})))}>Compile preview</Button>}
+      {!plan && <>
+        {sat && <div className="mt-4 grid gap-3">
+          <label className="grid gap-1 text-sm">Resit paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">Resit start (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">Resit end (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
+        </div>}
+        <Button className="mt-4" variant="outline" disabled={busy || (sat && (!resitCode.trim() || !resitStart || !resitEnd))} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, sat ? { sitting: { paper_code: resitCode.trim(), starts_at: `${resitStart}:00+08:00`, ends_at: `${resitEnd}:00+08:00` } } : {})))}>Compile preview</Button>
+      </>}
       {plan?.status === 'recompilation_available' && replacement && (
         <div className="mt-4 space-y-3">
           <div className="paper-sheet space-y-2 p-4">{replacement.instances.map((item, n) => <Question key={item.id} item={item} number={n + 1} compact />)}</div>

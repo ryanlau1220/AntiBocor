@@ -5,6 +5,7 @@ sit; the active view combines them so every new incident is traced against
 the papers actually in use, including activated reserves and replacements.
 """
 from __future__ import annotations
+from uuid import uuid4
 
 from antibocor.compiler.fixtures import OBJECTIVES, demo_batches, demo_families, demo_request, demo_sites
 from antibocor.domain.models import Compilation, CompileRequest, Objective
@@ -12,11 +13,12 @@ from antibocor.persistence import artifacts, db, repository
 from antibocor.studio.sources import DEFAULT_SOURCE
 
 OPEN_STATUSES = {"confirmed", "planned", "resolved"}
+epoch = uuid4().hex
 
 
 def seed(session) -> None:
     repository.add_network(session, demo_sites(), demo_batches())
-    repository.add_source(session, DEFAULT_SOURCE)
+    repository.add_source(session, DEFAULT_SOURCE.model_copy(update={"revision_id": uuid4().hex}))
     for family in demo_families():
         repository.add_family(session, family)
 
@@ -27,6 +29,8 @@ def reset(session) -> None:
     db.truncate(session)
     seed(session)
     session.commit()
+    global epoch
+    epoch = uuid4().hex
     artifacts.remove(hashes)
 
 
@@ -59,6 +63,24 @@ def active_view(session) -> Compilation | None:
     view = [forms[by_batch[batch.id]["active_form_id"]].model_copy(update={"batch_id": batch.id, "is_reserve": False}) for batch in base.batches]
     view += [form for form in base.forms if form.is_reserve and form.id not in assigned and form.id not in retired]
     return base.model_copy(update={"forms": view})
+
+
+def active_sittings(session) -> dict:
+    """Sitting for each paper in use, including assigned reserves and replacements."""
+    current = repository.current(session)
+    if current is None:
+        return {}
+    view = active_view(session)
+    form_ids = {form.id for form in view.forms}
+    sittings = {}
+    for compilation_id in [current["compilation_id"], *current["replacement_ids"]]:
+        compilation = repository.compilation(session, compilation_id)
+        for form in compilation.forms:
+            if form.id in form_ids:
+                sittings[form.id] = compilation.blueprint.sitting
+    if set(sittings) != form_ids:
+        raise ValueError("Missing sitting for an active paper")
+    return sittings
 
 
 def confirmed_exposure(session) -> tuple[set[str], set[str]]:

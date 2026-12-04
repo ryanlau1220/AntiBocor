@@ -42,6 +42,29 @@ export type ActivityMessage = {
 };
 
 /**
+ * AffectedCentre
+ */
+export type AffectedCentre = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Centre Id
+     */
+    centre_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    [key: string]: unknown;
+};
+
+/**
  * ApplyRequest
  */
 export type ApplyRequest = {
@@ -77,6 +100,29 @@ export type ArtifactCheck = {
      * Intact
      */
     intact: boolean;
+};
+
+/**
+ * Assignment
+ */
+export type Assignment = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Superseded Form Id
+     */
+    superseded_form_id: string;
+    /**
+     * Reserve Form Id
+     */
+    reserve_form_id?: string | null;
+    /**
+     * Replacement Form Id
+     */
+    replacement_form_id?: string | null;
+    [key: string]: unknown;
 };
 
 /**
@@ -355,6 +401,38 @@ export type Centre = {
 };
 
 /**
+ * Channels
+ */
+export type Channels = {
+    /**
+     * Code
+     */
+    code: boolean;
+    /**
+     * Wording
+     */
+    wording: number;
+    /**
+     * Coverage
+     */
+    coverage: number;
+    numbers: Numbers;
+    /**
+     * Equation
+     */
+    equation: 'exact' | 'operators_differ' | null;
+    /**
+     * Semantic Rank
+     */
+    semantic_rank: number | null;
+    /**
+     * Semantic Cosine
+     */
+    semantic_cosine: number | null;
+    [key: string]: unknown;
+};
+
+/**
  * Check
  */
 export type Check = {
@@ -474,6 +552,21 @@ export type Confirmation = {
 };
 
 /**
+ * ConfirmedScope
+ */
+export type ConfirmedScope = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family' | 'batch' | 'paper' | 'storage_site';
+    /**
+     * Id
+     */
+    id: string;
+    [key: string]: unknown;
+};
+
+/**
  * Context
  *
  * Additional context for the agent.
@@ -487,6 +580,84 @@ export type Context = {
      * Value
      */
     value: string;
+    [key: string]: unknown;
+};
+
+/**
+ * Decision
+ */
+export type Decision = {
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Action
+     */
+    action: 'confirmed' | 'included';
+    scope?: ConfirmedScope | null;
+    /**
+     * Sitting Status
+     */
+    sitting_status?: 'not_yet_sat' | 'sat' | null;
+    /**
+     * Items
+     */
+    items?: Array<Included> | null;
+    [key: string]: unknown;
+};
+
+/**
+ * Deployment
+ */
+export type Deployment = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Original Form Id
+     */
+    original_form_id: string;
+    /**
+     * Active Form Id
+     */
+    active_form_id: string;
+    /**
+     * Superseded Form Ids
+     */
+    superseded_form_ids: Array<string>;
+    /**
+     * History
+     */
+    history: Array<DeploymentChange>;
+    [key: string]: unknown;
+};
+
+/**
+ * DeploymentChange
+ */
+export type DeploymentChange = {
+    /**
+     * Plan Id
+     */
+    plan_id: string;
+    /**
+     * From
+     */
+    from: string;
+    /**
+     * To
+     */
+    to: string;
+    /**
+     * At
+     */
+    at: string;
     [key: string]: unknown;
 };
 
@@ -638,6 +809,29 @@ export type Draft = {
 };
 
 /**
+ * Evidence
+ */
+export type Evidence = {
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Mime Type
+     */
+    mime_type: string;
+    /**
+     * Bytes
+     */
+    bytes: number;
+    [key: string]: unknown;
+};
+
+/**
  * ExamForm
  *
  * One compiled paper variant and where its printed copies are held.
@@ -671,6 +865,45 @@ export type ExamForm = {
      * Calibration Status
      */
     calibration_status?: 'uncalibrated';
+};
+
+/**
+ * Extraction
+ */
+export type Extraction = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Method
+     */
+    method: string;
+    /**
+     * Codes
+     */
+    codes: Array<string>;
+    /**
+     * Confidence
+     */
+    confidence: number | null;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
+    /**
+     * Lines
+     */
+    lines: Array<OcrLine>;
+    /**
+     * Passes
+     */
+    passes: Array<OcrPass>;
+    /**
+     * Chosen Pass
+     */
+    chosen_pass: 'original' | 'corrected' | 'flipped' | null;
+    [key: string]: unknown;
 };
 
 /**
@@ -752,6 +985,54 @@ export type FunctionCall = {
 };
 
 /**
+ * Fusion
+ */
+export type Fusion = {
+    lead: ScopeItemOutput | null;
+    /**
+     * Lead Reason
+     */
+    lead_reason: string | null;
+    /**
+     * Other Leads
+     */
+    other_leads: Array<ScopeItemOutput>;
+    /**
+     * Shown
+     */
+    shown: Array<ScopeItemOutput>;
+    /**
+     * Abstention Reason
+     */
+    abstention_reason: string | null;
+    /**
+     * Contradictions
+     */
+    contradictions: Array<string>;
+    /**
+     * Score Note
+     */
+    score_note: string;
+    /**
+     * Instances
+     */
+    instances: Array<InstanceCandidate>;
+    /**
+     * Families
+     */
+    families: Array<InstanceCandidate>;
+    /**
+     * Papers
+     */
+    papers: Array<PaperCandidate>;
+    /**
+     * Storage Sites
+     */
+    storage_sites: Array<StorageCandidate>;
+    [key: string]: unknown;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -759,6 +1040,95 @@ export type HttpValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * Historical
+ */
+export type Historical = {
+    /**
+     * Status
+     */
+    status: 'completed' | 'limit_exceeded';
+    /**
+     * Complete
+     */
+    complete: boolean;
+    /**
+     * Searched Forms
+     */
+    searched_forms: number;
+    /**
+     * Matches
+     */
+    matches: Array<HistoricalMatch>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
+ * HistoricalContent
+ */
+export type HistoricalContent = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family';
+    /**
+     * Id
+     */
+    id: string;
+    [key: string]: unknown;
+};
+
+/**
+ * HistoricalMatch
+ */
+export type HistoricalMatch = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Is Reserve
+     */
+    is_reserve: boolean;
+    /**
+     * Code
+     */
+    code: boolean;
+    /**
+     * Instance Ids
+     */
+    instance_ids: Array<string>;
+    /**
+     * Family Ids
+     */
+    family_ids: Array<string>;
+    /**
+     * Current Content Matches
+     */
+    current_content_matches: Array<HistoricalContent>;
+    /**
+     * Contradictions
+     */
+    contradictions: Array<string>;
+    [key: string]: unknown;
 };
 
 /**
@@ -787,13 +1157,154 @@ export type ImageInputContent = {
 };
 
 /**
+ * Impact
+ */
+export type Impact = {
+    /**
+     * Scope Type
+     */
+    scope_type: 'instance' | 'family' | 'batch' | 'paper' | 'storage_site';
+    /**
+     * Scope Id
+     */
+    scope_id: string;
+    /**
+     * Included
+     */
+    included: Array<IncludableItem>;
+    /**
+     * Affected Form Ids
+     */
+    affected_form_ids: Array<string>;
+    /**
+     * Affected Batch Ids
+     */
+    affected_batch_ids: Array<string>;
+    /**
+     * Compromised Reserve Ids
+     */
+    compromised_reserve_ids: Array<string>;
+    /**
+     * Affected Centres
+     */
+    affected_centres: Array<AffectedCentre>;
+    /**
+     * Affected Candidate Count
+     */
+    affected_candidate_count: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
+    /**
+     * Excluded Instance Ids
+     */
+    excluded_instance_ids: Array<string>;
+    /**
+     * Excluded Family Ids
+     */
+    excluded_family_ids: Array<string>;
+    /**
+     * Related
+     */
+    related: Array<Related>;
+    /**
+     * Related Candidate Count
+     */
+    related_candidate_count: number;
+    [key: string]: unknown;
+};
+
+/**
+ * Incident
+ */
+export type Incident = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Status
+     */
+    status: 'uploaded' | 'investigating' | 'confirmed' | 'planned' | 'resolved';
+    /**
+     * Created At
+     */
+    created_at: string;
+    evidence: Evidence;
+    timing: Timing;
+    report: Report | null;
+    scope: ConfirmedScope | null;
+    impact: Impact | null;
+    /**
+     * Sitting Status
+     */
+    sitting_status?: 'not_yet_sat' | 'sat' | null;
+    /**
+     * Resolved By
+     */
+    resolved_by?: string | null;
+    /**
+     * Included
+     */
+    included?: Array<Included> | null;
+    /**
+     * Decisions
+     */
+    decisions?: Array<Decision> | null;
+    [key: string]: unknown;
+};
+
+/**
+ * IncludableItem
+ */
+export type IncludableItem = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family' | 'paper';
+    /**
+     * Id
+     */
+    id: string;
+    [key: string]: unknown;
+};
+
+/**
  * IncludeRequest
  */
 export type IncludeRequest = {
     /**
      * Items
      */
-    items: Array<ScopeItem>;
+    items: Array<ScopeItemInput>;
+};
+
+/**
+ * Included
+ */
+export type Included = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family' | 'paper';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Reason
+     */
+    reason: 'same_evidence' | 'same_family' | 'same_structure' | 'same_storage_site';
+    /**
+     * At
+     */
+    at: string;
+    [key: string]: unknown;
 };
 
 /**
@@ -835,6 +1346,64 @@ export type InputContentUrlSource = {
      * Mimetype
      */
     mimeType?: string | null;
+    [key: string]: unknown;
+};
+
+/**
+ * InstanceCandidate
+ */
+export type InstanceCandidate = {
+    /**
+     * Instance Id
+     */
+    instance_id: string;
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Form Ids
+     */
+    form_ids: Array<string>;
+    /**
+     * Batch Ids
+     */
+    batch_ids: Array<string>;
+    /**
+     * Storage Site Ids
+     */
+    storage_site_ids: Array<string>;
+    /**
+     * Question Numbers
+     */
+    question_numbers: {
+        [key: string]: number;
+    };
+    /**
+     * Language
+     */
+    language: 'ms' | 'en';
+    /**
+     * Stem
+     */
+    stem: string;
+    /**
+     * Level
+     */
+    level: 'instance' | 'family' | 'none';
+    /**
+     * Agreeing
+     */
+    agreeing: Array<'code' | 'wording' | 'numbers' | 'equation' | 'semantic'>;
+    channels: Channels;
+    /**
+     * Spans
+     */
+    spans: Array<number>;
+    /**
+     * Contradictions
+     */
+    contradictions: Array<string>;
     [key: string]: unknown;
 };
 
@@ -1061,6 +1630,21 @@ export type Network = {
 };
 
 /**
+ * Numbers
+ */
+export type Numbers = {
+    /**
+     * Expected
+     */
+    expected: number;
+    /**
+     * Found
+     */
+    found: number;
+    [key: string]: unknown;
+};
+
+/**
  * NumericFamily
  *
  * The candidate writes the answer, with working.
@@ -1237,6 +1821,105 @@ export type Objective = {
 };
 
 /**
+ * OcrLine
+ */
+export type OcrLine = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Score
+     */
+    score: number | null;
+    /**
+     * Box
+     */
+    box: [
+        number,
+        number,
+        number,
+        number
+    ] | null;
+    /**
+     * Page
+     */
+    page: number;
+    [key: string]: unknown;
+};
+
+/**
+ * OcrPass
+ */
+export type OcrPass = {
+    /**
+     * Name
+     */
+    name: 'original' | 'corrected' | 'flipped';
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Steps
+     */
+    steps: Array<string>;
+    transform: OcrTransform | null;
+    /**
+     * Width
+     */
+    width: number;
+    /**
+     * Height
+     */
+    height: number;
+    /**
+     * Lines
+     */
+    lines: Array<OcrLine>;
+    /**
+     * Mean Score
+     */
+    mean_score: number;
+    /**
+     * Quality
+     */
+    quality: number;
+    /**
+     * Elapsed Ms
+     */
+    elapsed_ms: number;
+    /**
+     * Chosen
+     */
+    chosen: boolean;
+    /**
+     * Text
+     */
+    text: string;
+    [key: string]: unknown;
+};
+
+/**
+ * OcrTransform
+ */
+export type OcrTransform = {
+    /**
+     * Corners
+     */
+    corners: Array<Array<number>> | null;
+    /**
+     * Rotation
+     */
+    rotation: number;
+    /**
+     * Flip
+     */
+    flip: boolean;
+    [key: string]: unknown;
+};
+
+/**
  * Overlap
  */
 export type Overlap = {
@@ -1256,6 +1939,41 @@ export type Overlap = {
      * Same Paper
      */
     same_paper: boolean;
+};
+
+/**
+ * PaperCandidate
+ */
+export type PaperCandidate = {
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Is Reserve
+     */
+    is_reserve: boolean;
+    /**
+     * Code
+     */
+    code: boolean;
+    /**
+     * Questions
+     */
+    questions: Array<string>;
+    /**
+     * Families
+     */
+    families: Array<string>;
+    [key: string]: unknown;
 };
 
 /**
@@ -1324,6 +2042,106 @@ export type ParameterEdit = {
      * Step
      */
     step: number;
+};
+
+/**
+ * Plan
+ */
+export type Plan = {
+    /**
+     * Scope Type
+     */
+    scope_type: 'instance' | 'family' | 'batch' | 'paper' | 'storage_site';
+    /**
+     * Scope Id
+     */
+    scope_id: string;
+    /**
+     * Included
+     */
+    included: Array<IncludableItem>;
+    /**
+     * Affected Form Ids
+     */
+    affected_form_ids: Array<string>;
+    /**
+     * Affected Batch Ids
+     */
+    affected_batch_ids: Array<string>;
+    /**
+     * Compromised Reserve Ids
+     */
+    compromised_reserve_ids: Array<string>;
+    /**
+     * Affected Centres
+     */
+    affected_centres: Array<AffectedCentre>;
+    /**
+     * Affected Candidate Count
+     */
+    affected_candidate_count: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
+    /**
+     * Excluded Instance Ids
+     */
+    excluded_instance_ids: Array<string>;
+    /**
+     * Excluded Family Ids
+     */
+    excluded_family_ids: Array<string>;
+    /**
+     * Related
+     */
+    related: Array<Related>;
+    /**
+     * Related Candidate Count
+     */
+    related_candidate_count: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Incident Id
+     */
+    incident_id: string;
+    /**
+     * Kind
+     */
+    kind: 'reserve' | 'replacement' | 'resit';
+    /**
+     * Applied
+     */
+    applied: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Status
+     */
+    status: 'reserve_available' | 'recompilation_available' | 'intervention_required' | 'no_primary_affected' | 'resit_scope';
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Assignments
+     */
+    assignments: Array<Assignment>;
+    /**
+     * Eligible Reserve Ids
+     */
+    eligible_reserve_ids?: Array<string> | null;
+    /**
+     * Shortages
+     */
+    shortages?: Array<Shortage> | null;
+    replacement_compilation?: Compilation | null;
+    [key: string]: unknown;
 };
 
 /**
@@ -1478,6 +2296,49 @@ export type ReasoningMessage = {
 };
 
 /**
+ * RecompileRequest
+ */
+export type RecompileRequest = {
+    sitting?: ResitSitting | null;
+};
+
+/**
+ * Related
+ */
+export type Related = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family' | 'paper';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Reason
+     */
+    reason: 'same_evidence' | 'same_family' | 'same_structure' | 'same_storage_site';
+    related_to: ConfirmedScope;
+    /**
+     * Form Ids
+     */
+    form_ids: Array<string>;
+    /**
+     * Batch Ids
+     */
+    batch_ids: Array<string>;
+    /**
+     * Reserve Ids
+     */
+    reserve_ids: Array<string>;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    [key: string]: unknown;
+};
+
+/**
  * ReplayPaper
  */
 export type ReplayPaper = {
@@ -1539,6 +2400,35 @@ export type ReplayReport = {
      * Reason
      */
     reason: string | null;
+};
+
+/**
+ * Report
+ */
+export type Report = {
+    extraction: Extraction;
+    semantic: Semantic;
+    fusion: Fusion;
+    historical?: Historical | null;
+    [key: string]: unknown;
+};
+
+/**
+ * ResitSitting
+ */
+export type ResitSitting = {
+    /**
+     * Paper Code
+     */
+    paper_code: string;
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Ends At
+     */
+    ends_at: string;
 };
 
 /**
@@ -1737,29 +2627,24 @@ export type ScenarioResponse = {
     compilation: Compilation | null;
     active: Compilation | null;
     /**
-     * State
+     * Active Sittings
      */
-    state: {
-        [key: string]: unknown;
-    } | null;
+    active_sittings: {
+        [key: string]: Sitting;
+    };
+    state: ScenarioState | null;
     /**
      * Deployments
      */
-    deployments: Array<{
-        [key: string]: unknown;
-    }>;
+    deployments: Array<Deployment>;
     /**
      * Incidents
      */
-    incidents: Array<{
-        [key: string]: unknown;
-    }>;
+    incidents: Array<Incident>;
     /**
      * Recovery Plans
      */
-    recovery_plans: Array<{
-        [key: string]: unknown;
-    }>;
+    recovery_plans: Array<Plan>;
     /**
      * Artifacts
      */
@@ -1769,9 +2654,28 @@ export type ScenarioResponse = {
 };
 
 /**
+ * ScenarioState
+ */
+export type ScenarioState = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Replacement Ids
+     */
+    replacement_ids: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
  * ScopeItem
  */
-export type ScopeItem = {
+export type ScopeItemInput = {
     /**
      * Type
      */
@@ -1780,6 +2684,94 @@ export type ScopeItem = {
      * Id
      */
     id: string;
+};
+
+/**
+ * ScopeItem
+ */
+export type ScopeItemOutput = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family' | 'batch' | 'paper';
+    /**
+     * Id
+     */
+    id: string;
+    [key: string]: unknown;
+};
+
+/**
+ * Semantic
+ */
+export type Semantic = {
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Candidates
+     */
+    candidates: Array<SemanticCandidate>;
+    /**
+     * Elapsed Ms
+     */
+    elapsed_ms?: number | null;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string> | null;
+    [key: string]: unknown;
+};
+
+/**
+ * SemanticCandidate
+ */
+export type SemanticCandidate = {
+    /**
+     * Instance Id
+     */
+    instance_id: string;
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Cosine Similarity
+     */
+    cosine_similarity: number;
+    [key: string]: unknown;
+};
+
+/**
+ * Shortage
+ */
+export type Shortage = {
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Needed
+     */
+    needed: number;
+    /**
+     * Available
+     */
+    available: number;
+    [key: string]: unknown;
 };
 
 /**
@@ -1895,6 +2887,33 @@ export type SourceSummary = {
 };
 
 /**
+ * StorageCandidate
+ */
+export type StorageCandidate = {
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Form Ids
+     */
+    form_ids: Array<string>;
+    /**
+     * Questions
+     */
+    questions: number;
+    /**
+     * Families
+     */
+    families: number;
+    /**
+     * Code
+     */
+    code: boolean;
+    [key: string]: unknown;
+};
+
+/**
  * StorageSite
  */
 export type StorageSite = {
@@ -1969,6 +2988,33 @@ export type TextInputContent = {
      * Text
      */
     text: string;
+    [key: string]: unknown;
+};
+
+/**
+ * Timing
+ */
+export type Timing = {
+    /**
+     * First Seen At
+     */
+    first_seen_at: string;
+    /**
+     * Submitted At
+     */
+    submitted_at: string;
+    /**
+     * Sitting Starts At
+     */
+    sitting_starts_at: string | null;
+    /**
+     * Sitting Ends At
+     */
+    sitting_ends_at: string | null;
+    /**
+     * Position
+     */
+    position: 'before_sitting' | 'during_sitting' | 'after_sitting' | 'undetermined';
     [key: string]: unknown;
 };
 
@@ -2287,8 +3333,10 @@ export type EvidenceApiEvidencePostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Incident;
 };
+
+export type EvidenceApiEvidencePostResponse = EvidenceApiEvidencePostResponses[keyof EvidenceApiEvidencePostResponses];
 
 export type ForensicsAgentRunApiAgentsForensicsRunPostData = {
     body: RunAgentInput;
@@ -2431,8 +3479,10 @@ export type PreviewImpactApiIncidentsIncidentIdImpactPreviewPostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Impact;
 };
+
+export type PreviewImpactApiIncidentsIncidentIdImpactPreviewPostResponse = PreviewImpactApiIncidentsIncidentIdImpactPreviewPostResponses[keyof PreviewImpactApiIncidentsIncidentIdImpactPreviewPostResponses];
 
 export type ConfirmApiIncidentsIncidentIdConfirmPostData = {
     body: Confirmation;
@@ -2459,8 +3509,10 @@ export type ConfirmApiIncidentsIncidentIdConfirmPostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Incident;
 };
+
+export type ConfirmApiIncidentsIncidentIdConfirmPostResponse = ConfirmApiIncidentsIncidentIdConfirmPostResponses[keyof ConfirmApiIncidentsIncidentIdConfirmPostResponses];
 
 export type IncludeApiIncidentsIncidentIdIncludePostData = {
     body: IncludeRequest;
@@ -2487,8 +3539,10 @@ export type IncludeApiIncidentsIncidentIdIncludePostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Incident;
 };
+
+export type IncludeApiIncidentsIncidentIdIncludePostResponse = IncludeApiIncidentsIncidentIdIncludePostResponses[keyof IncludeApiIncidentsIncidentIdIncludePostResponses];
 
 export type MakePlanApiIncidentsIncidentIdPlanPostData = {
     body: PlanRequest;
@@ -2515,11 +3569,13 @@ export type MakePlanApiIncidentsIncidentIdPlanPostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Plan;
 };
 
+export type MakePlanApiIncidentsIncidentIdPlanPostResponse = MakePlanApiIncidentsIncidentIdPlanPostResponses[keyof MakePlanApiIncidentsIncidentIdPlanPostResponses];
+
 export type RecompilePlanApiIncidentsIncidentIdRecompilePostData = {
-    body?: never;
+    body?: RecompileRequest;
     path: {
         /**
          * Incident Id
@@ -2543,8 +3599,10 @@ export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Plan;
 };
+
+export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponse = RecompilePlanApiIncidentsIncidentIdRecompilePostResponses[keyof RecompilePlanApiIncidentsIncidentIdRecompilePostResponses];
 
 export type ApplyPlanApiRecoveryPlansPlanIdApplyPostData = {
     body?: ApplyRequest;
@@ -2571,8 +3629,10 @@ export type ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: Plan;
 };
+
+export type ApplyPlanApiRecoveryPlansPlanIdApplyPostResponse = ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses[keyof ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses];
 
 export type ImportSourceApiSourcesImportPostData = {
     body: BodyImportSourceApiSourcesImportPost;

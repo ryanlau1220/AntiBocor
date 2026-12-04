@@ -1,6 +1,80 @@
 import json
+import pytest
 
 AGENT = {"state": {}, "messages": [], "tools": [], "context": []}
+
+
+def test_forensic_report_rejected_when_deployment_changes(client, monkeypatch):
+    from antibocor.api import incidents
+
+    client.post("/api/compile", json={}).raise_for_status()
+    incident = client.post("/api/evidence", files={"file": ("leak.txt", b"synthetic question", "text/plain")}).json()
+    captured = {}
+
+    async def capture_stream(data, mime, view, thread, run, save, **kwargs):
+        captured["save"] = save
+        if False:
+            yield ""
+
+    monkeypatch.setattr(incidents, "stream_forensics", capture_stream)
+    client.post("/api/agents/forensics/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"incident_id": incident["id"]}}).raise_for_status()
+    client.post("/api/compile", json={}).raise_for_status()
+    with pytest.raises(ValueError, match="changed during analysis"):
+        captured["save"]({"fusion": {"lead": None}})
+    confirmation = {"scope": "batch", "target_id": "batch-prk"}
+    assert client.post(f"/api/incidents/{incident['id']}/impact-preview", json=confirmation).status_code == 409
+    assert client.post(f"/api/incidents/{incident['id']}/confirm", json=confirmation).status_code == 409
+
+
+def test_forensic_report_rejected_when_reserve_is_activated(client, monkeypatch):
+    from antibocor.api import incidents
+
+    compilation = client.post("/api/compile", json={}).json()
+    reserve = next(form for form in compilation["forms"] if form["is_reserve"])
+    def upload():
+        return client.post("/api/evidence", files={"file": ("leak.txt", b"synthetic question", "text/plain")}).json()
+    first, second = upload(), upload()
+    client.post(f"/api/incidents/{first['id']}/confirm", json={"scope": "batch", "target_id": "batch-prk"}).raise_for_status()
+    plan = client.post(f"/api/incidents/{first['id']}/plan", json={"independently_protected_reserve_ids": [reserve["id"]]}).json()
+    assert plan["status"] == "reserve_available"
+    captured = {}
+    async def capture_stream(data, mime, view, thread, run, save, **kwargs):
+        captured["save"] = save
+        if False:
+            yield ""
+    monkeypatch.setattr(incidents, "stream_forensics", capture_stream)
+    client.post("/api/agents/forensics/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"incident_id": second["id"]}}).raise_for_status()
+    client.post(f"/api/recovery-plans/{plan['id']}/apply", json={}).raise_for_status()
+    with pytest.raises(ValueError, match="changed during analysis"):
+        captured["save"]({"fusion": {"lead": None}})
+
+
+def test_forensic_save_serializes_with_another_database_connection(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError
+    from sqlalchemy import select
+    from antibocor.api import incidents
+    from antibocor.persistence import schema
+    from antibocor.persistence.db import Session
+
+    client.post("/api/compile", json={}).raise_for_status()
+    incident = client.post("/api/evidence", files={"file": ("leak.txt", b"synthetic question", "text/plain")}).json()
+    captured = {}
+    async def capture_stream(data, mime, view, thread, run, save, **kwargs):
+        captured["save"] = save
+        if False:
+            yield ""
+    monkeypatch.setattr(incidents, "stream_forensics", capture_stream)
+    client.post("/api/agents/forensics/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"incident_id": incident["id"]}}).raise_for_status()
+
+    with Session() as other, ThreadPoolExecutor(max_workers=1) as pool:
+        state = other.execute(select(schema.ScenarioState).with_for_update()).scalar_one()
+        future = pool.submit(captured["save"], {"fusion": {"lead": None}})
+        with pytest.raises(TimeoutError):
+            future.result(timeout=0.25)
+        state.version += 1
+        other.commit()
+        with pytest.raises(ValueError, match="changed during analysis"):
+            future.result(timeout=5)
 
 
 def sse(response):
@@ -83,7 +157,8 @@ def test_after_sitting_recommends_resit_scope_and_rejects_stale_plans(client):
     client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": "instance", "target_id": item["id"], "sitting_status": "sat"})
     resit = client.post(f"/api/incidents/{incident['id']}/plan", json={}).json()
     assert resit["status"] == "resit_scope" and resit["affected_candidate_count"] == 760
-    stale = client.post(f"/api/incidents/{incident['id']}/recompile").json()
+    resit_sitting = {"paper_code": "MATH-RESIT", "starts_at": "2026-12-15T08:00:00+08:00", "ends_at": "2026-12-15T10:30:00+08:00"}
+    stale = client.post(f"/api/incidents/{incident['id']}/recompile", json={"sitting": resit_sitting}).json()
     other = analyse(client, active(client, "batch-prk")["instances"][0]["stem"]["en"])
     client.post(f"/api/incidents/{other['id']}/confirm", json={"scope": "batch", "target_id": "batch-prk"})
     reserves = client.post(f"/api/incidents/{other['id']}/plan", json={}).json()["eligible_reserve_ids"]
@@ -100,3 +175,45 @@ def test_infeasible_compile_publishes_nothing_and_evidence_is_validated(client):
     client.post("/api/compile", json={})
     assert client.post("/api/evidence", files={"file": ("x.gif", b"GIF89a", "image/gif")}).status_code == 422
     assert client.post("/api/evidence", files={"file": ("x.txt", b"text", "text/plain")}, data={"first_seen_at": "2999-01-01T00:00"}).status_code == 422
+
+
+def test_resit_keeps_its_own_sitting_and_subsequent_timing_is_not_misreported(client):
+    from io import BytesIO
+    import pdfplumber
+
+    compiled = client.post("/api/compile", json={}).json()
+    original = compiled["blueprint"]["sitting"]
+    item = active(client, "batch-sbh")["instances"][0]
+    incident = client.post("/api/evidence", files={"file": ("leak.txt", item["stem"]["en"].encode(), "text/plain")}).json()
+    confirmation = {"scope": "instance", "target_id": item["id"], "sitting_status": "sat"}
+    client.post(f"/api/incidents/{incident['id']}/confirm", json=confirmation).raise_for_status()
+    assert client.post(f"/api/incidents/{incident['id']}/recompile").status_code == 422
+    invalid = {"paper_code": "MATH-RESIT", "starts_at": "2026-12-13T08:00:00+08:00", "ends_at": "2026-12-13T10:30:00+08:00"}
+    assert client.post(f"/api/incidents/{incident['id']}/recompile", json={"sitting": invalid}).status_code == 422
+    schedule = {"paper_code": "MATH-RESIT", "starts_at": "2026-12-15T08:00:00+08:00", "ends_at": "2026-12-15T10:30:00+08:00"}
+    response = client.post(f"/api/incidents/{incident['id']}/recompile", json={"sitting": schedule})
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["replacement_compilation"]["blueprint"]["sitting"] == schedule
+    client.post(f"/api/recovery-plans/{plan['id']}/apply", json={"printing_feasible": True}).raise_for_status()
+    replacement_id = plan["assignments"][0]["replacement_form_id"]
+    scenario = client.get("/api/scenario").json()
+    assert scenario["active_sittings"][replacement_id] == schedule
+    other_primary = next(form for form in scenario["active"]["forms"] if form["batch_id"] == "batch-prk")
+    remaining_reserve = next(form for form in scenario["active"]["forms"] if form["is_reserve"])
+    assert scenario["active_sittings"][other_primary["id"]] == original
+    assert scenario["active_sittings"][remaining_reserve["id"]] == original
+    with pdfplumber.open(BytesIO(client.get(f"/api/forms/{replacement_id}/paper").content)) as pdf:
+        text = "\n".join(page.extract_text() or "" for page in pdf.pages)
+    assert "MATH-RESIT" in text and "15 Dec 2026" in text
+    assert client.get(f"/api/compilations/{compiled['id']}/manifest").json()["compilation"]["blueprint"]["sitting"] == original
+    new_item = active(client, "batch-sbh")["instances"][0]
+    later = client.post("/api/evidence", files={"file": ("later.txt", new_item["stem"]["en"].encode(), "text/plain")}).json()
+    assert later["timing"]["position"] == "undetermined"
+    assert later["timing"]["sitting_starts_at"] is None
+    client.post(f"/api/incidents/{later['id']}/confirm", json={"scope": "instance", "target_id": new_item["id"], "sitting_status": "not_yet_sat"}).raise_for_status()
+    reserve = client.post(f"/api/incidents/{later['id']}/plan", json={}).json()
+    assert reserve["status"] == "intervention_required" and not reserve["eligible_reserve_ids"]
+    replacement = client.post(f"/api/incidents/{later['id']}/recompile").json()
+    assert replacement["status"] == "recompilation_available"
+    assert replacement["replacement_compilation"]["blueprint"]["sitting"] == schedule

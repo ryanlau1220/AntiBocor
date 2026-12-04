@@ -8,17 +8,20 @@ from uuid import uuid4
 from ag_ui.core import RunAgentInput
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
-from pydantic import Field
+from pydantic import AwareDatetime, Field, model_validator
+from sqlalchemy import select
 
-from antibocor.agent_ui.forensics import stream_forensics
+from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, forwarded_props, lock, now, persist_artifacts, require
+from antibocor.api.contracts import Impact, Incident, Plan
 from antibocor.compiler.fixtures import MYT
-from antibocor.domain.models import Compilation
+from antibocor.domain.models import Compilation, Sitting
 from antibocor.forensics import synthetic
-from antibocor.forensics.extract import MAX_EVIDENCE_BYTES, open_image
+from antibocor.forensics.extract import MAX_EVIDENCE_BYTES, open_image, render_pdf_page
+from antibocor.forensics.history import capture_history
 from antibocor.forensics.preprocess import derive
-from antibocor.persistence import artifacts, repository
+from antibocor.persistence import artifacts, repository, schema
 from antibocor.persistence.artifacts import ArtifactError
 from antibocor.persistence.db import Session
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
@@ -26,6 +29,12 @@ from antibocor.recovery.service import impact, plan
 
 router = APIRouter(prefix="/api")
 EVIDENCE_TYPES = {"text/plain", "application/pdf", "image/png", "image/jpeg"}
+
+
+def _current_locked(session) -> dict | None:
+    """Serialize a version check against deployment updates in other processes."""
+    current = session.execute(select(schema.ScenarioState).with_for_update()).scalar_one_or_none()
+    return {"compilation_id": current.compilation_id, "version": current.version} if current else None
 
 
 class Confirmation(Strict):
@@ -51,13 +60,29 @@ class ApplyRequest(Strict):
     printing_feasible: bool = False
 
 
+class ResitSitting(Strict):
+    paper_code: str = Field(min_length=1, max_length=40)
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.ends_at <= self.starts_at:
+            raise ValueError("The resit must end after it starts")
+        return self
+
+
+class RecompileRequest(Strict):
+    sitting: ResitSitting | None = None
+
+
 def _timing(first_seen: datetime, submitted: datetime, sitting) -> dict:
     position = "before_sitting" if first_seen < sitting.starts_at else "during_sitting" if first_seen <= sitting.ends_at else "after_sitting"
     return {"first_seen_at": first_seen.isoformat(), "submitted_at": submitted.isoformat(), "sitting_starts_at": sitting.starts_at.isoformat(),
             "sitting_ends_at": sitting.ends_at.isoformat(), "position": position}
 
 
-@router.post("/evidence")
+@router.post("/evidence", response_model=Incident, response_model_exclude_unset=True)
 async def evidence(file: UploadFile = File(...), first_seen_at: str | None = Form(default=None)):
     data = await file.read(MAX_EVIDENCE_BYTES + 1)
     if not data or len(data) > MAX_EVIDENCE_BYTES:
@@ -76,9 +101,15 @@ async def evidence(file: UploadFile = File(...), first_seen_at: str | None = For
         view = require(state.active_view(session), 409, "Compile papers before investigating evidence")
         incident_id = f"incident-{uuid4().hex[:12]}"
         sha256 = artifacts.write(data)
+        sittings = list(state.active_sittings(session).values())
+        windows = {(sitting.starts_at, sitting.ends_at) for sitting in sittings}
+        timing = _timing(seen, submitted, sittings[0]) if len(windows) == 1 else {
+            "first_seen_at": seen.isoformat(), "submitted_at": submitted.isoformat(),
+            "sitting_starts_at": None, "sitting_ends_at": None, "position": "undetermined",
+        }
         incident = {"id": incident_id, "compilation_id": view.id, "view_version": repository.current(session)["version"], "status": "uploaded", "scope": None, "impact": None,
                     "evidence": {"sha256": sha256, "filename": (file.filename or "evidence")[:200], "mime_type": file.content_type, "bytes": len(data)},
-                    "timing": _timing(seen, submitted, view.blueprint.sitting), "report": None, "created_at": submitted.isoformat()}
+                    "timing": timing, "report": None, "created_at": submitted.isoformat()}
         repository.save_incident(session, incident)
         repository.add_evidence(session, incident_id, sha256, file.content_type, len(data))
         session.commit()
@@ -95,23 +126,30 @@ def _read(sha256: str, failure: str) -> bytes:
 @router.post("/agents/forensics/run")
 def forensics_agent_run(input: RunAgentInput):
     props = forwarded_props(input, {"incident_id"})
-    with Session() as session:
+    with lock, Session() as session:
         incident = require(repository.incident(session, props.get("incident_id", "")), 404, "Incident not found")
         if incident["status"] not in {"uploaded", "investigating"}:
             raise HTTPException(409, "Confirmed incidents keep their original analysis")
         original = require(repository.evidence(session, incident["id"]), 404, "Evidence not found")
+        captured = require(_current_locked(session), 409, "Compile papers before investigating evidence")
         view = require(state.active_view(session), 409, "Compile papers before investigating evidence")
+        if captured["compilation_id"] != incident["compilation_id"]:
+            raise HTTPException(409, "Papers changed since upload; submit the evidence again")
+        history = capture_history(session, view)
     data = _read(original["sha256"], "Stored evidence failed its integrity check")
 
     def save(report):
         with lock, Session() as session:
             latest = repository.incident(session, incident["id"])
-            if latest["status"] not in {"uploaded", "investigating"}:
-                raise ValueError("Incident changed during analysis")
-            repository.save_incident(session, {**latest, "status": "investigating", "report": report, "analysed_view_version": repository.current(session)["version"]})
+            current = _current_locked(session)
+            if latest is None or latest["status"] not in {"uploaded", "investigating"}:
+                raise StaleForensicAnalysis("Incident changed during analysis")
+            if current is None or (current["compilation_id"], current["version"]) != (captured["compilation_id"], captured["version"]):
+                raise StaleForensicAnalysis("Papers changed during analysis; run the investigation again")
+            repository.save_incident(session, {**latest, "status": "investigating", "report": report, "analysed_view_version": captured["version"]})
             session.commit()
 
-    return StreamingResponse(stream_forensics(data, incident["evidence"]["mime_type"], view, input.thread_id, input.run_id, save), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+    return StreamingResponse(stream_forensics(data, incident["evidence"]["mime_type"], view, input.thread_id, input.run_id, save, history=history), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 def _paper_pdf(form_id: str) -> bytes:
@@ -150,7 +188,13 @@ def derived_evidence(incident_id: str, pass_name: str, page: int = 0):
     recorded = require(next((p for p in passes if p["name"] == pass_name and p["page"] == page and p["transform"] is not None), None), 404, "No derived copy for that pass")
     if incident["evidence"]["mime_type"] == "application/pdf":
         import pypdfium2 as pdfium
-        image = pdfium.PdfDocument(data)[page].render(scale=2).to_pil().convert("RGB")
+        pdf = pdfium.PdfDocument(data)
+        try:
+            image = render_pdf_page(pdf[page])
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        finally:
+            pdf.close()
     else:
         image = open_image(data, incident["evidence"]["mime_type"])
     return Response(synthetic.jpeg(derive(image, recorded["transform"]), 85), media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
@@ -175,14 +219,22 @@ def _impact(view: Compilation, scope_type: str, scope_id: str, also=(), shown=()
     return result
 
 
-@router.post("/incidents/{incident_id}/impact-preview")
+def _require_current_analysis(session, incident: dict) -> None:
+    current = require(_current_locked(session), 409, "No papers are in use")
+    version = incident.get("analysed_view_version", incident["view_version"])
+    if current["compilation_id"] != incident["compilation_id"] or current["version"] != version:
+        raise HTTPException(409, "Papers changed since this evidence was analyzed; investigate it again")
+
+
+@router.post("/incidents/{incident_id}/impact-preview", response_model=Impact, response_model_exclude_unset=True)
 def preview_impact(incident_id: str, confirmation: Confirmation):
     with Session() as session:
         incident = require(repository.incident(session, incident_id), 404, "Incident not found")
+        _require_current_analysis(session, incident)
         return _impact(require(state.active_view(session), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
 
 
-@router.post("/incidents/{incident_id}/confirm")
+@router.post("/incidents/{incident_id}/confirm", response_model=Incident, response_model_exclude_unset=True)
 def confirm(incident_id: str, confirmation: Confirmation):
     with lock, Session() as session:
         incident = require(repository.incident(session, incident_id), 404, "Incident not found")
@@ -191,6 +243,7 @@ def confirm(incident_id: str, confirmation: Confirmation):
             if incident["scope"] == scope and incident["sitting_status"] == confirmation.sitting_status:
                 return incident
             raise HTTPException(409, "This incident's scope was already confirmed")
+        _require_current_analysis(session, incident)
         result = _impact(require(state.active_view(session), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
         at = now().isoformat()
         incident = {**incident, "status": "confirmed", "scope": scope, "sitting_status": confirmation.sitting_status, "impact": result, "confirmed_at": at, "included": [],
@@ -201,7 +254,7 @@ def confirm(incident_id: str, confirmation: Confirmation):
         return incident
 
 
-@router.post("/incidents/{incident_id}/include")
+@router.post("/incidents/{incident_id}/include", response_model=Incident, response_model_exclude_unset=True)
 def include(incident_id: str, request: IncludeRequest):
     """Add uncertain related exposure to the confirmed scope; plans made before become stale."""
     with lock, Session() as session:
@@ -244,10 +297,15 @@ def _reserve_plan(session, incident: dict, protected: list[str]) -> dict:
         return {**result, "status": "resit_scope", "assignments": [], "eligible_reserve_ids": [],
                 "reason": "This paper has already been sat. A reserve cannot undo exposure; the affected centres define the recommended resit scope for the authority to decide."}
     instances, families = repository.exposure(session, state.OPEN_STATUSES, exclude=incident["id"])
-    return plan(view, incident["scope"]["type"], incident["scope"]["id"], protected, also=_also(incident), extra_instances=instances, extra_families=families)
+    result = impact(view, incident["scope"]["type"], incident["scope"]["id"], also=_also(incident))
+    sittings = state.active_sittings(session)
+    affected = [form for form in view.forms if form.id in result["affected_form_ids"] and not form.is_reserve]
+    affected_windows = {sittings[form.id].model_dump_json() for form in affected}
+    unavailable = [form.id for form in view.forms if form.is_reserve and any(sittings[form.id].model_dump_json() != window for window in affected_windows)]
+    return plan(view, incident["scope"]["type"], incident["scope"]["id"], protected, also=_also(incident), unavailable_form_ids=unavailable, extra_instances=instances, extra_families=families)
 
 
-@router.post("/incidents/{incident_id}/plan")
+@router.post("/incidents/{incident_id}/plan", response_model=Plan, response_model_exclude_unset=True)
 def make_plan(incident_id: str, request: PlanRequest):
     with lock, Session() as session:
         incident = _open_incident(session, incident_id)
@@ -261,13 +319,33 @@ def make_plan(incident_id: str, request: PlanRequest):
         return saved
 
 
-@router.post("/incidents/{incident_id}/recompile")
-def recompile_plan(incident_id: str):
+@router.post("/incidents/{incident_id}/recompile", response_model=Plan, response_model_exclude_unset=True)
+def recompile_plan(incident_id: str, options: RecompileRequest = RecompileRequest()):
     with lock, Session() as session:
         incident = _open_incident(session, incident_id)
         view = state.active_view(session)
+        is_resit = incident["sitting_status"] == "sat"
+        if is_resit and options.sitting is None:
+            raise HTTPException(422, "Provide the resit paper code, start and end with time zone")
+        if not is_resit and options.sitting is not None:
+            raise HTTPException(422, "A new sitting may only be set for a resit")
+        affected = _impact(view, incident["scope"]["type"], incident["scope"]["id"], _also(incident))
+        sittings = state.active_sittings(session)
+        affected_sittings = [sittings[form.id] for form in view.forms if form.id in affected["affected_form_ids"] and not form.is_reserve]
+        if is_resit:
+            if affected_sittings and options.sitting.starts_at <= max(sitting.ends_at for sitting in affected_sittings):
+                raise HTTPException(422, "The resit must start after every affected sitting ends")
+            target_sitting = Sitting.model_validate(options.sitting.model_dump())
+        else:
+            if len({sitting.model_dump_json() for sitting in affected_sittings}) > 1:
+                raise HTTPException(409, "Affected papers have different sittings; plan each sitting separately")
+            target_sitting = affected_sittings[0] if affected_sittings else view.blueprint.sitting
         request = state.compile_inputs(session, view)
         result = plan_recompilation(view, incident["scope"]["type"], incident["scope"]["id"], request, also=_also(incident))
+        if result.get("replacement_compilation"):
+            replacement = Compilation.model_validate(result["replacement_compilation"])
+            blueprint = replacement.blueprint.model_copy(update={"sitting": target_sitting})
+            result["replacement_compilation"] = replacement.model_copy(update={"blueprint": blueprint}).model_dump(mode="json")
         plan_id = f"plan-{uuid4().hex[:12]}"
         saved = {"id": plan_id, "incident_id": incident_id, "kind": "resit" if incident["sitting_status"] == "sat" else "replacement", **result,
                  "included": incident["included"], "view_version": repository.current(session)["version"], "applied": False, "created_at": now().isoformat()}
@@ -285,7 +363,7 @@ def _assign(session, compilation_id: str, assignments: list[dict], key: str, pla
         repository.reassign(session, compilation_id, assignment["batch_id"], assignment[key], plan_id, now())
 
 
-@router.post("/recovery-plans/{plan_id}/apply")
+@router.post("/recovery-plans/{plan_id}/apply", response_model=Plan, response_model_exclude_unset=True)
 def apply_plan(plan_id: str, request: ApplyRequest = ApplyRequest()):
     with lock, Session() as session:
         saved = require(repository.plan(session, plan_id), 404, "Plan not found")

@@ -148,7 +148,7 @@ def test_isolated_forms_share_no_family_or_instance(compiled):
     # Four questions per paper: every sharing penalty is scaled past the largest possible kind spread.
     assert (solver.family_share_weight, solver.instance_share_weight, solver.kind_balance_weight) == (5, 50, 1)
     assert 0 < compiled.solver_deterministic_time < solver.deterministic_time_limit
-    assert solver.paper_weights == {f"{compiled.id}-batch-prk": 1160, f"{compiled.id}-batch-sgr": 1640, f"{compiled.id}-batch-sbh": 760,
+    assert solver.paper_weights == {f"{compiled.id}-primary-batch-prk": 1160, f"{compiled.id}-primary-batch-sgr": 1640, f"{compiled.id}-primary-batch-sbh": 760,
                                     f"{compiled.id}-reserve-1": 3560, f"{compiled.id}-reserve-2": 3560}
 
 
@@ -405,3 +405,20 @@ def test_rendered_page_carries_a_decodable_code(compiled):
     form = compiled.forms[0]
     image = pdfium.PdfDocument(render_pdf(compiled, form.id))[0].render(scale=2).to_pil()
     assert [result.text for result in zxingcpp.read_barcodes(image.convert("L"))] == [form.id]
+
+
+def test_validator_requires_unique_real_solution_without_a_domain_assumption():
+    item = generate_instances(demo_families()[0], limit=1)[0]
+    ambiguous = item.model_copy(update={"relation": "x^2 = c", "unknown": "x", "values": {"x": 2, "c": 4}, "answer": "2", "math": None})
+    assert not validate_instance(ambiguous)  # x = -2 is also a real solution.
+    unique = ambiguous.model_copy(update={"relation": "x = c", "values": {"x": 2, "c": 2}})
+    assert validate_instance(unique)
+
+
+def test_primary_batch_name_cannot_collide_with_reserve_form_id():
+    request = demo_request()
+    request.batches[0] = request.batches[0].model_copy(update={"id": "reserve-1"})
+    result = compile_exam(request)
+    assert len({form.id for form in result.forms}) == len(result.forms)
+    assert next(f for f in result.forms if f.batch_id == "reserve-1").id.endswith("-primary-reserve-1")
+    assert next(f for f in result.forms if f.is_reserve).id.endswith("-reserve-1")

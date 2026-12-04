@@ -8,6 +8,7 @@ rendered with pypdfium2. No system executables are needed.
 """
 from collections.abc import Iterator
 from io import BytesIO
+from math import ceil, isfinite
 from threading import Lock
 from time import perf_counter
 import warnings
@@ -26,6 +27,15 @@ OCR_LIMITATIONS = ["OCR engine: RapidOCR with PP-OCRv6 small models; Malay is re
                    "Derived copies are recomputed from the original upload, which is never modified"]
 _engine = None
 _engine_lock = Lock()
+
+
+def render_pdf_page(page, *, scale: int = 2) -> Image.Image:
+    """Bound allocation before PDFium rasterizes an untrusted vector page."""
+    width, height = page.get_size()
+    if (not all(isfinite(value) and 0 < value <= MAX_IMAGE_PIXELS / scale for value in (width, height))
+            or ceil(width * scale) * ceil(height * scale) > MAX_IMAGE_PIXELS):
+        raise ValueError("PDF page dimensions exceed the pixel limit")
+    return page.render(scale=scale).to_pil().convert("RGB")
 
 
 def _ocr(image: Image.Image) -> dict:
@@ -129,7 +139,7 @@ def extract_steps(data: bytes, mime_type: str) -> Iterator[dict]:
             if len(pdf) > MAX_PDF_PAGES:
                 raise ValueError(f"PDF evidence is limited to {MAX_PDF_PAGES} pages")
             for index, page in enumerate(pdf):
-                image = page.render(scale=2).to_pil().convert("RGB")
+                image = render_pdf_page(page)
                 layer = page.get_textpage().get_text_range().strip()
                 if len(layer) >= 20:
                     codes.update(text for text, _ in _codes(image))

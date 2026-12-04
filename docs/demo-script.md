@@ -2,9 +2,9 @@
 
 The core loop takes about six minutes: compile, detect, recover with a reserve, recover with a replacement, and run out of families. Authoring the missing family with the local model adds about three minutes. For the three-minute pitch, use only steps 2 to 4; the [pitch](pitch.md) says which clicks fall on which lines.
 
-Labels, counts and file names below come from commit `9941d0a`. Rehearse the whole script once on the build you submit, and update it where the build differs ([submission checklist](submission-checklist.md#before-the-deadline)).
+Earlier notes reference commit `9941d0a`, which is unavailable in this checkout. Rehearse the whole script on the build you submit, and verify its labels, counts and file names ([submission checklist](submission-checklist.md#before-the-deadline)).
 
-Waits were measured on the development laptop (CPU only) on 4 December 2026 in one run of this sequence: compiling takes about 1.5 s, a forensic run on an image 7–16 s depending on CPU load ([evaluation](evaluation.md#forensics-evalsforensicspy)), and a reserve check or replacement preview under 0.2 s. Studio drafts took a median of 154 s (maximum 224 s) in the measured run ([evaluation](evaluation.md#studio-authoring-evalsstudiopy), `evals/studio-results/qwen3-8b.json`).
+The following waits are historical measurements made before the latest correctness changes, on the CPU-only development laptop on 4 December 2026; remeasure on the submitted build: compiling takes about 1.5 s, a forensic run on an image 7–16 s depending on CPU load ([evaluation](evaluation.md#forensics-evalsforensicspy)), and a reserve check or replacement preview under 0.2 s. Studio drafts took a median of 154 s (maximum 224 s) in the measured run ([evaluation](evaluation.md#studio-authoring-evalsstudiopy), `evals/studio-results/qwen3-8b.json`).
 
 ## Before judges arrive
 
@@ -12,7 +12,7 @@ Waits were measured on the development laptop (CPU only) on 4 December 2026 in o
 2. Open http://127.0.0.1:5173. The header must read **Local AI ready · qwen3:8b + bge-m3**.
 3. Warm the models: click **Compile papers**, then **Detect** → **Unrelated viral image**, then **Author** → **Draft a new family** and wait for it to finish.
 4. Click **Reset** in the header and confirm. Reset clears every incident and every AI-drafted family, and the Control room shows **Start here**.
-5. Keep three things open in other windows: the playable recording (paused at the start), `evals/studio-results.json`, and [evaluation.md](evaluation.md).
+5. Keep three things open in other windows: the playable recording (paused at the start), `evals/studio-results/qwen3-8b.json` (historical), and [evaluation.md](evaluation.md).
 
 Reset again before each new judge.
 

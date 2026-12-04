@@ -8,6 +8,7 @@ from collections.abc import Callable, Iterator
 from antibocor.domain.models import Compilation
 from antibocor.forensics.extract import extract_steps, step
 from antibocor.forensics.fusion import fuse, match, summary
+from antibocor.forensics.history import search_history
 from antibocor.forensics.semantic import MAX_QUERY_CHARS, semantic_match
 
 
@@ -17,7 +18,7 @@ def _semantic_summary(result: dict) -> str:
     return result.get("reason") or result["status"]
 
 
-def analyse(data: bytes, mime_type: str, compilation: Compilation, *, semantic: Callable[[str, Compilation], dict] = semantic_match) -> Iterator[dict]:
+def analyse(data: bytes, mime_type: str, compilation: Compilation, *, semantic: Callable[[str, Compilation], dict] = semantic_match, history: dict | None = None) -> Iterator[dict]:
     """Yield step events, then ``{"type": "result", "report": {"extraction", "semantic", "fusion"}}``."""
     extraction = None
     for event in extract_steps(data, mime_type):
@@ -40,4 +41,10 @@ def analyse(data: bytes, mime_type: str, compilation: Compilation, *, semantic: 
     yield step("fuse_evidence", "started")
     fusion = fuse(extraction, compilation, retrieved, matched=matched)
     yield step("fuse_evidence", "finished", summary(fusion, compilation))
-    yield {"type": "result", "report": {"extraction": extraction, "semantic": retrieved, "fusion": fusion}}
+    report = {"extraction": extraction, "semantic": retrieved, "fusion": fusion}
+    if history is not None:
+        yield step("search_historical_papers", "started")
+        historical = search_history(extraction, compilation, history)
+        yield step("search_historical_papers", "finished", f"{historical['searched_forms']} historical papers searched; {len(historical['matches'])} possible matches" if historical["complete"] else "Historical search limit exceeded; no historical papers searched")
+        report["historical"] = historical
+    yield {"type": "result", "report": report}

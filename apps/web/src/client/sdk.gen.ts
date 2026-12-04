@@ -115,7 +115,14 @@ export const makePlanApiIncidentsIncidentIdPlanPost = <ThrowOnError extends bool
 /**
  * Recompile Plan
  */
-export const recompilePlanApiIncidentsIncidentIdRecompilePost = <ThrowOnError extends boolean = false>(options: Options<RecompilePlanApiIncidentsIncidentIdRecompilePostData, ThrowOnError>): RequestResult<RecompilePlanApiIncidentsIncidentIdRecompilePostResponses, RecompilePlanApiIncidentsIncidentIdRecompilePostErrors, ThrowOnError> => (options.client ?? client).post<RecompilePlanApiIncidentsIncidentIdRecompilePostResponses, RecompilePlanApiIncidentsIncidentIdRecompilePostErrors, ThrowOnError>({ url: '/api/incidents/{incident_id}/recompile', ...options });
+export const recompilePlanApiIncidentsIncidentIdRecompilePost = <ThrowOnError extends boolean = false>(options: Options<RecompilePlanApiIncidentsIncidentIdRecompilePostData, ThrowOnError>): RequestResult<RecompilePlanApiIncidentsIncidentIdRecompilePostResponses, RecompilePlanApiIncidentsIncidentIdRecompilePostErrors, ThrowOnError> => (options.client ?? client).post<RecompilePlanApiIncidentsIncidentIdRecompilePostResponses, RecompilePlanApiIncidentsIncidentIdRecompilePostErrors, ThrowOnError>({
+    url: '/api/incidents/{incident_id}/recompile',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Apply Plan

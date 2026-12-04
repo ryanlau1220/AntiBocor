@@ -33,6 +33,8 @@ class Source(StrictModel):
     title: str
     text: str
     sha256: str
+    original_sha256: str | None = None
+    revision_id: str = ""
     license: str = "Synthetic, created for this demonstration"
     attribution: str = Field(min_length=2, max_length=200)
     chunks: list[Chunk] = Field(min_length=1, max_length=200)
@@ -75,10 +77,13 @@ def make_source(source_id: str, title: str, text: str, license: str, attribution
         start = text.find(block, offset)
         offset = start + len(block)
         if block.strip():
-            heading = block.strip().splitlines()[0]
-            chunks.append(_chunk(block.strip()[:4000], start, heading, f"sec-{len(chunks) + 1}"))
-        if len(chunks) == MAX_CHUNKS:
-            break
+            leading = len(block) - len(block.lstrip())
+            body = block.strip()
+            heading = body.splitlines()[0]
+            for position in range(0, len(body), 4000):
+                if len(chunks) == MAX_CHUNKS:
+                    raise ValueError(f"Sources are limited to {MAX_CHUNKS} chunks")
+                chunks.append(_chunk(body[position:position + 4000], start + leading + position, heading, f"sec-{len(chunks) + 1}"))
     return Source(id=source_id, title=title, text=text, sha256=hashlib.sha256(text.encode()).hexdigest(), license=license, attribution=attribution, chunks=chunks)
 
 
@@ -107,7 +112,10 @@ def _standards(pages: list[list[list[str]]]) -> list[tuple[str, str, int, str, s
                         continue
                     group = code.rsplit(".", 1)[0]
                     heading = f"{group} {titles[group]}" if group in titles else code
-                    found[cid] = (cid, heading, number, f"{heading[:200]}\n{code} {statement.strip()}"[:4000], code)
+                    text = f"{heading[:200]}\n{code} {statement.strip()}"
+                    if len(text) > 4000:
+                        raise ValueError("A learning standard exceeds the 4000-character chunk limit")
+                    found[cid] = (cid, heading, number, text, code)
     return list(found.values())
 
 
@@ -125,7 +133,9 @@ def _paragraphs(pages: list[str]) -> list[tuple[str, str, int, str, str | None]]
                 continue
             body = "\n".join(block).strip()
             if body:
-                found.append((f"p{number}-{part}", block[0], number, body[:4000], None))
+                if len(body) > 4000:
+                    raise ValueError("A PDF paragraph exceeds the 4000-character chunk limit")
+                found.append((f"p{number}-{part}", block[0], number, body, None))
                 part += 1
             block = [line] if line is not None else []
     return found
@@ -146,8 +156,10 @@ def make_pdf_source(source_id: str, title: str, data: bytes, license: str, attri
         rows = [_rows(page, text) for page, text in zip(pdf.pages, texts)]
     standards = _standards(rows)
     pieces = standards or _paragraphs(texts)
+    if len(pieces) > MAX_CHUNKS:
+        raise ValueError(f"Sources are limited to {MAX_CHUNKS} chunks")
     chunks, bodies, offset = [], [], 0
-    for cid, heading, page, text, code in pieces[:MAX_CHUNKS]:
+    for cid, heading, page, text, code in pieces:
         chunks.append(_chunk(text, offset, heading, cid, page=page, code=code))
         bodies.append(text)
         offset += len(text) + 2

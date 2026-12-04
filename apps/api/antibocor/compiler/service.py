@@ -145,7 +145,7 @@ def validate_instance(item: QuestionInstance) -> bool:
 
     The generator computes values forward from sampled parameters; this check
     substitutes every shown value and asks SymPy to solve. The answer must be
-    the only positive real solution, and no placeholder or the answer value's
+    the only real solution, and no placeholder or the answer value's
     symbol may leak into the candidate-facing wording. A multiple-choice key
     must point at the answer, and substituting any other option for the
     unknown must break the relation under exact evaluation.
@@ -155,8 +155,12 @@ def validate_instance(item: QuestionInstance) -> bool:
         unknown = sp.Symbol(item.unknown, real=True)
         mapping = {name: (unknown if name == item.unknown else sp.Integer(value)) for name, value in item.values.items()}
         equation = sp.Eq(to_sympy(relation.left, mapping), to_sympy(relation.right, mapping))
-        solutions = [s for s in sp.solve(equation, unknown) if s.is_real and s > 0]
-        if len(solutions) != 1 or sp.nsimplify(solutions[0]) != sp.Integer(int(item.answer)):
+        solutions = sp.solve(equation, unknown)
+        # Reject unknown reality too: a guessed domain cannot prove uniqueness.
+        if any(solution.is_real is None for solution in solutions):
+            return False
+        real_solutions = [solution for solution in solutions if solution.is_real]
+        if len(real_solutions) != 1 or sp.nsimplify(real_solutions[0]) != sp.Integer(int(item.answer)):
             return False
         if any("{" in getattr(text, lang) or "}" in getattr(text, lang) for text in (item.prompt, item.stem) for lang in ("ms", "en")):
             return False
@@ -203,7 +207,7 @@ def family_report(family: QuestionFamily, sample_size: int = 400) -> dict:
 
 def _form_id(compilation_id: str, request: CompileRequest, index: int) -> str:
     if index < len(request.batches):
-        return f"{compilation_id}-{request.batches[index].id}"
+        return f"{compilation_id}-primary-{request.batches[index].id}"
     return f"{compilation_id}-reserve-{index - len(request.batches) + 1}"
 
 

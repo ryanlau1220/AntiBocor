@@ -1,0 +1,308 @@
+"""Typed API documents for incident review and recovery.
+
+The service owns these records; exposing their shapes in OpenAPI keeps the
+frontend and persisted documents on the same contract.
+"""
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+from antibocor.domain.models import Compilation
+
+
+class Document(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+
+ScopeKind = Literal["instance", "family", "batch", "paper", "storage_site"]
+ItemKind = Literal["instance", "family", "paper"]
+
+
+class ConfirmedScope(Document):
+    type: ScopeKind
+    id: str
+
+
+class ScopeItem(Document):
+    type: Literal["instance", "family", "batch", "paper"]
+    id: str
+
+
+class IncludableItem(Document):
+    type: ItemKind
+    id: str
+
+
+class Numbers(Document):
+    expected: int
+    found: int
+
+
+class Channels(Document):
+    code: bool
+    wording: float
+    coverage: float
+    numbers: Numbers
+    equation: Literal["exact", "operators_differ"] | None
+    semantic_rank: int | None
+    semantic_cosine: float | None
+
+
+class InstanceCandidate(Document):
+    instance_id: str
+    family_id: str
+    form_ids: list[str]
+    batch_ids: list[str]
+    storage_site_ids: list[str]
+    question_numbers: dict[str, int]
+    language: Literal["ms", "en"]
+    stem: str
+    level: Literal["instance", "family", "none"]
+    agreeing: list[Literal["code", "wording", "numbers", "equation", "semantic"]]
+    channels: Channels
+    spans: list[int]
+    contradictions: list[str]
+
+
+class PaperCandidate(Document):
+    form_id: str
+    batch_id: str | None
+    storage_site_id: str
+    is_reserve: bool
+    code: bool
+    questions: list[str]
+    families: list[str]
+
+
+class StorageCandidate(Document):
+    storage_site_id: str
+    form_ids: list[str]
+    questions: int
+    families: int
+    code: bool
+
+
+class Fusion(Document):
+    lead: ScopeItem | None
+    lead_reason: str | None
+    other_leads: list[ScopeItem]
+    shown: list[ScopeItem]
+    abstention_reason: str | None
+    contradictions: list[str]
+    score_note: str
+    instances: list[InstanceCandidate]
+    families: list[InstanceCandidate]
+    papers: list[PaperCandidate]
+    storage_sites: list[StorageCandidate]
+
+
+class OcrLine(Document):
+    text: str
+    score: float | None
+    box: tuple[int, int, int, int] | None
+    page: int
+
+
+class OcrTransform(Document):
+    corners: list[list[float]] | None
+    rotation: float
+    flip: bool
+
+
+class OcrPass(Document):
+    name: Literal["original", "corrected", "flipped"]
+    page: int
+    steps: list[str]
+    transform: OcrTransform | None
+    width: int
+    height: int
+    lines: list[OcrLine]
+    mean_score: float
+    quality: float
+    elapsed_ms: int
+    chosen: bool
+    text: str
+
+
+class Extraction(Document):
+    text: str
+    method: str
+    codes: list[str]
+    confidence: float | None
+    limitations: list[str]
+    lines: list[OcrLine]
+    passes: list[OcrPass]
+    chosen_pass: Literal["original", "corrected", "flipped"] | None
+
+
+class SemanticCandidate(Document):
+    instance_id: str
+    family_id: str
+    cosine_similarity: float
+
+
+class Semantic(Document):
+    status: str
+    model: str | None = None
+    reason: str | None = None
+    candidates: list[SemanticCandidate]
+    elapsed_ms: int | None = None
+    limitations: list[str] | None = None
+
+
+class HistoricalContent(Document):
+    type: Literal["instance", "family"]
+    id: str
+
+
+class HistoricalMatch(Document):
+    compilation_id: str
+    form_id: str
+    batch_id: str | None
+    storage_site_id: str
+    is_reserve: bool
+    code: bool
+    instance_ids: list[str]
+    family_ids: list[str]
+    current_content_matches: list[HistoricalContent]
+    contradictions: list[str]
+
+
+class Historical(Document):
+    status: Literal["completed", "limit_exceeded"]
+    complete: bool
+    searched_forms: int
+    matches: list[HistoricalMatch]
+    limitations: list[str]
+
+
+class Report(Document):
+    extraction: Extraction
+    semantic: Semantic
+    fusion: Fusion
+    historical: Historical | None = None
+
+
+class Related(IncludableItem):
+    reason: Literal["same_evidence", "same_family", "same_structure", "same_storage_site"]
+    related_to: ConfirmedScope
+    form_ids: list[str]
+    batch_ids: list[str]
+    reserve_ids: list[str]
+    candidate_count: int
+
+
+class AffectedCentre(Document):
+    batch_id: str
+    centre_id: str
+    name: str
+    candidate_count: int
+
+
+class Impact(Document):
+    scope_type: ScopeKind
+    scope_id: str
+    included: list[IncludableItem]
+    affected_form_ids: list[str]
+    affected_batch_ids: list[str]
+    compromised_reserve_ids: list[str]
+    affected_centres: list[AffectedCentre]
+    affected_candidate_count: int
+    total_candidate_count: int
+    excluded_instance_ids: list[str]
+    excluded_family_ids: list[str]
+    related: list[Related]
+    related_candidate_count: int
+
+
+class Included(IncludableItem):
+    reason: Literal["same_evidence", "same_family", "same_structure", "same_storage_site"]
+    at: str
+
+
+class Decision(Document):
+    at: str
+    action: Literal["confirmed", "included"]
+    scope: ConfirmedScope | None = None
+    sitting_status: Literal["not_yet_sat", "sat"] | None = None
+    items: list[Included] | None = None
+
+
+class Evidence(Document):
+    sha256: str
+    filename: str
+    mime_type: str
+    bytes: int
+
+
+class Timing(Document):
+    first_seen_at: str
+    submitted_at: str
+    sitting_starts_at: str | None
+    sitting_ends_at: str | None
+    position: Literal["before_sitting", "during_sitting", "after_sitting", "undetermined"]
+
+
+class Incident(Document):
+    id: str
+    compilation_id: str
+    status: Literal["uploaded", "investigating", "confirmed", "planned", "resolved"]
+    created_at: str
+    evidence: Evidence
+    timing: Timing
+    report: Report | None
+    scope: ConfirmedScope | None
+    impact: Impact | None
+    sitting_status: Literal["not_yet_sat", "sat"] | None = None
+    resolved_by: str | None = None
+    included: list[Included] | None = None
+    decisions: list[Decision] | None = None
+
+
+class Shortage(Document):
+    objective_id: str
+    marks: int
+    needed: int
+    available: int
+
+
+class Assignment(Document):
+    batch_id: str
+    superseded_form_id: str
+    reserve_form_id: str | None = None
+    replacement_form_id: str | None = None
+
+
+class Plan(Impact):
+    id: str
+    incident_id: str
+    kind: Literal["reserve", "replacement", "resit"]
+    applied: bool
+    created_at: str
+    status: Literal["reserve_available", "recompilation_available", "intervention_required", "no_primary_affected", "resit_scope"]
+    reason: str
+    assignments: list[Assignment]
+    eligible_reserve_ids: list[str] | None = None
+    shortages: list[Shortage] | None = None
+    replacement_compilation: Compilation | None = None
+
+
+class DeploymentChange(Document):
+    plan_id: str
+    from_form: str = Field(alias="from")
+    to: str
+    at: str
+
+
+class Deployment(Document):
+    compilation_id: str
+    batch_id: str
+    original_form_id: str
+    active_form_id: str
+    superseded_form_ids: list[str]
+    history: list[DeploymentChange]
+
+
+class ScenarioState(Document):
+    compilation_id: str
+    version: int
+    replacement_ids: list[str]

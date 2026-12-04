@@ -10,7 +10,7 @@ the engine URL. It then drafts one Variation family through the Studio
 pipeline (stopped after 600 s) and analyses the upside-down Sabah page photo
 twice through the forensic pipeline, sampling the resident memory of the
 Ollama runners and of this process every 0.25 s. Writes
-evals/local-first-results.json and prints a summary. One run on a shared CPU:
+a timestamped artifact and prints a summary. One run on a shared CPU:
 it describes this machine at this load, not the models in general.
 """
 from __future__ import annotations
@@ -54,6 +54,8 @@ def _audit(event: str, args: tuple) -> None:
 
 
 sys.addaudithook(_audit)
+
+from output_paths import new_output  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
@@ -246,8 +248,10 @@ def gib(size: int | None) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path(__file__).with_name("local-first-results.json"))
+    parser.add_argument("--output", type=Path, help="output JSON path; defaults to a timestamped artifact")
     args = parser.parse_args()
+    args.output = args.output or new_output("local-first")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     started_at, load_start = datetime.now(timezone.utc), os.getloadavg()
     roles = {"authoring": ollama.authoring_model(), "embedding": ollama.embedding_model()}
     try:
@@ -279,6 +283,7 @@ def main() -> None:
                   "The audit hook covers this process, not the Ollama server's own sockets."),
     }
     args.output.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    print(f"Report: {args.output}")
     print(f"{host['cpu']}, {host['logical_cpus']} logical CPUs, {gib(host['memory_bytes'])} RAM, {host['platform']}, Ollama {host['ollama']}")
     for name, facts in models.items():
         on = facts["loaded_after_runs"] or {}

@@ -96,9 +96,9 @@ def test_unavailable_embedding_model_ends_with_an_actionable_error(client, monke
 def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatch):
     [draft_id] = drafted(client, monkeypatch)
     draft = stored(client, draft_id)
-    wider = edit(draft, {"p": {"max": 12}})
+    wider = edit(draft, {"p": {"max": 11}})
     preview = client.post(f"/api/drafts/{draft_id}/preview", json={**wider, "seed": 7})
-    assert preview.status_code == 200 and preview.json()["valid"] == 88 and len(preview.json()["samples"]) == 3
+    assert preview.status_code == 200 and preview.json()["valid"] == 80 and len(preview.json()["samples"]) == 3
     assert len(stored(client, draft_id)["revisions"]) == 1
     assert "p min" in client.post(f"/api/drafts/{draft_id}/preview", json={**edit(draft, {"p": {"min": -1}}), "seed": 7}).json()["detail"]
     v2 = client.post(f"/api/drafts/{draft_id}/revisions", json={**wider, "version": 1}).json()
@@ -111,7 +111,7 @@ def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatc
     assert v4["status"] == "validated" and v4["revisions"][-1]["version"] == 4
     assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 3}).status_code == 409
     family = client.post(f"/api/drafts/{draft_id}/approve", json={"version": 4}).json()
-    assert family["approval_status"] == "approved" and family["family_id"] == draft["family_id"] and family["parameters"][1]["max"] == 12
+    assert family["approval_status"] == "approved" and family["family_id"] == draft["family_id"] and family["parameters"][1]["max"] == 11
     scenario = client.get("/api/scenario").json()
     assert any(f["family_id"] == draft["family_id"] and f["approval_status"] == "approved" for f in scenario["families"])
     approved = next(d for d in scenario["drafts"] if d["id"] == draft_id)
@@ -138,11 +138,92 @@ def test_a_failed_recheck_is_recorded_and_approves_nothing(client, monkeypatch):
 
 def test_review_run_streams_the_surface_of_the_current_version(client, monkeypatch):
     [draft_id] = drafted(client, monkeypatch)
-    client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(stored(client, draft_id), {"p": {"max": 12}}), "version": 1})
+    client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(stored(client, draft_id), {"p": {"max": 11}}), "version": 1})
     events = sse(review(client, draft_id))
     assert [e["type"] for e in events] == ["RUN_STARTED", "STEP_STARTED", "STEP_FINISHED", "ACTIVITY_SNAPSHOT", "STATE_SNAPSHOT", "RUN_FINISHED"]
     texts = [c["text"] for c in events[3]["content"]["a2ui_operations"][1]["updateComponents"]["components"] if c["component"] == "Text"]
-    assert "Version 2 · passes every check" in texts and "p from 2 to 12" in texts
+    assert "Version 2 · passes every check" in texts and "p from 2 to 11" in texts
     assert events[-1]["result"] == {"draft_id": draft_id, "version": 2, "status": "validated"}
     assert review(client, "draft-missing").status_code == 404
     assert client.post("/api/agents/studio/review", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": "x"}}).status_code == 422
+
+
+def test_reimport_returns_stored_attribution_and_preserves_original(client):
+    from antibocor.persistence import artifacts
+    data = b'One synthetic curriculum source.'
+    first = client.post('/api/sources/import', files={'file': ('first.txt', data, 'text/plain')}, data={'attribution': 'First attribution'}).json()
+    second = client.post('/api/sources/import', files={'file': ('second.txt', data, 'text/plain')}, data={'attribution': 'Second attribution'}).json()
+    assert first == second
+    assert artifacts.read(first['sha256']) == data
+    client.post('/api/reset').raise_for_status()
+    assert not artifacts.path(first['sha256']).exists()
+
+
+def test_reset_during_authoring_cannot_save_stale_draft(client, monkeypatch):
+    from antibocor.api import state
+    from antibocor.persistence.db import Session, lock
+    from antibocor.studio.drafts import Draft
+    [draft_id] = drafted(client, monkeypatch)
+    draft = Draft.model_validate(stored(client, draft_id))
+
+    async def reset_during_run(*args, **kwargs):
+        with lock, Session() as session:
+            state.reset(session)
+        yield {'type': 'result', 'draft': draft}
+
+    monkeypatch.setattr('antibocor.api.studio.author', reset_during_run)
+    events = run(client, 'synthetic-curriculum-v2')
+    assert events[-1]['type'] == 'RUN_ERROR' and events[-1]['code'] == 'scenario_changed'
+    assert client.get('/api/scenario').json()['drafts'] == []
+
+
+def test_concurrent_runs_reserve_distinct_family_ids(client, monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    import anyio
+    family_ids = []
+    barrier = threading.Barrier(2)
+
+    async def simultaneous(*args, **kwargs):
+        family_ids.append(kwargs['family_id'])
+        await anyio.to_thread.run_sync(barrier.wait)
+        if False:
+            yield {}
+
+    monkeypatch.setattr('antibocor.api.studio.author', simultaneous)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: run(client, 'synthetic-curriculum-v2'), range(2)))
+    assert len(set(family_ids)) == 2
+    assert all(events[-1]['type'] == 'RUN_ERROR' for events in results)
+
+
+def test_pdf_worker_timeout_is_explicit(monkeypatch):
+    import subprocess
+    from antibocor.studio.pdf_worker import extract_pdf
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired('pdf-worker', 60)
+    monkeypatch.setattr(subprocess, 'run', timeout)
+    import pytest
+    with pytest.raises(ValueError, match='60-second limit'):
+        extract_pdf('s', 'title', b'pdf', 'license', 'attribution')
+
+
+def test_source_reseeded_by_another_process_invalidates_inflight_draft(client, monkeypatch):
+    from sqlalchemy import update
+    from antibocor.persistence import repository, schema
+    from antibocor.persistence.db import Session
+    from antibocor.studio.drafts import Draft
+    [draft_id] = drafted(client, monkeypatch)
+    draft = Draft.model_validate(stored(client, draft_id))
+
+    async def reseed_during_run(*args, **kwargs):
+        with Session() as session:
+            source = repository.source(session, 'synthetic-curriculum-v2')
+            changed = source.model_copy(update={'revision_id': 'new-scenario-revision'})
+            session.execute(update(schema.Source).where(schema.Source.id == source.id).values(data=changed.model_dump(mode='json')))
+            session.commit()
+        yield {'type': 'result', 'draft': draft}
+
+    monkeypatch.setattr('antibocor.api.studio.author', reseed_during_run)
+    events = run(client, 'synthetic-curriculum-v2')
+    assert events[-1]['type'] == 'RUN_ERROR' and events[-1]['code'] == 'scenario_changed'

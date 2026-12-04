@@ -6,7 +6,7 @@ it, with the checks it must fail (none for a known-good proposal). The task
 validates the proposal schema and runs the product's assess() for the
 Variation objective, with retrieval fixed to the variation section and the 24
 approved demo families as the inventory, as the authoring loop does for every
-model attempt. No model is called. Writes evals/studio-gates-results.json (the
+model attempt. No model is called. Writes a timestamped artifact (the
 Pydantic Evals report) and exits 1 when a verdict or a failing check differs
 from the expected result.
 """
@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import Literal
+
+from output_paths import new_output
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "api"))
 
@@ -127,7 +129,7 @@ CASES = [
     gate_case("answer missing from the relation", {**GOOD, "relation": "r = 2*p"}, ["language"]),
     gate_case("stem hides a shown value", {**GOOD, "stem_ms": GOOD["stem_ms"].replace("RM{r}", "sejumlah wang"), "stem_en": GOOD["stem_en"].replace("RM{r}", "some money")}, ["language"]),
     gate_case("shown values sampled, not computed", {**GOOD, "relation": "r = k/p", "computed": [{"name": "z", "expression": "p + 1"}],
-                                                     "givens": GOOD["givens"] + [{"name": "r", "min": 1, "max": 60, "step": 1}]}, ["instances", "answers"]),
+                                                     "givens": GOOD["givens"] + [{"name": "r", "min": 1, "max": 60, "step": 1}]}, ["instances", "answers", "concealment"]),
     gate_case("too few combinations", {**GOOD, "answer": {"name": "k", "min": 2, "max": 2, "step": 1}}, ["instances", "answers"]),
     gate_case("answer shown as a value", {**GOOD, "computed": GOOD["computed"] + [{"name": "s", "expression": "k"}], "stem_ms": GOOD["stem_ms"] + " ({s})",
                                           "stem_en": GOOD["stem_en"] + " ({s})"}, ["concealment"]),
@@ -138,14 +140,17 @@ CASES = [
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path(__file__).with_name("studio-gates-results.json"))
+    parser.add_argument("--output", type=Path, help="output JSON path; defaults to a timestamped artifact")
     args = parser.parse_args()
+    args.output = args.output or new_output("studio-gates")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     dataset = Dataset(name="studio-gates", cases=CASES, evaluators=[gates_match], report_evaluators=[GateSummary()])
     report = dataset.evaluate_sync(check, max_concurrency=1, progress=False, metadata={
         "objective": OBJECTIVE.id, "retrieved": [chunk.chunk_id for chunk in RETRIEVED], "inventory": "24 approved demo families",
         "notes": "Known-truth gate cases; no model is called."})
     report.print()
     args.output.write_bytes(EvaluationReportAdapter.dump_json(report, indent=1))
+    print(f"Report: {args.output}")
     errors = [failure.name for failure in report.failures] + [c.name for c in report.cases if c.evaluator_failures]
     if errors or report.report_evaluator_failures:
         raise SystemExit(f"Errors in cases: {', '.join(errors) or 'none'}; in report evaluators: "

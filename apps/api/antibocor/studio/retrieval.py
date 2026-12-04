@@ -2,7 +2,7 @@
 
 Chunks tagged with another objective are never candidates. Each candidate is
 scored by the mean of RapidFuzz lexical similarity and BGE-M3 cosine
-similarity. Chunk vectors are cached in pgvector by model and chunk sha256,
+similarity. Chunk vectors are cached in pgvector by model weights and chunk sha256,
 so unchanged chunks are embedded once. Retrieved text is untrusted data, and
 the context budget bounds the prompt.
 """
@@ -43,17 +43,17 @@ def candidates(source: Source, objective: Objective) -> list[Chunk]:
     return [chunk for chunk in source.chunks if chunk.objective_id in {None, objective.id}]
 
 
-def embed_candidates(chunks: Sequence[Chunk], query_text: str, model: str) -> tuple[list[float], int]:
+def embed_candidates(chunks: Sequence[Chunk], query_text: str, model: str, cache_key: str) -> tuple[list[float], int]:
     """Embed the query and only the chunks the cache lacks, in one request.
 
     Returns the query vector and the number of chunks embedded.
     """
     keys = list(dict.fromkeys(chunk.sha256 for chunk in chunks))
-    missing = chunk_vectors.missing(model, keys)
+    missing = chunk_vectors.missing(cache_key, keys)
     new = {chunk.sha256: chunk.text for chunk in chunks if chunk.sha256 in missing}
     vectors = ollama.embed(model, [query_text, *new.values()])
     if new:
-        chunk_vectors.add(model, dict(zip(new, vectors[1:])))
+        chunk_vectors.add(cache_key, dict(zip(new, vectors[1:])))
     return vectors[0], len(new)
 
 
@@ -73,5 +73,5 @@ def rank(objective: Objective, chunks: Sequence[Chunk], similarities: Mapping[st
             break
         selected.append(RetrievedChunk(chunk_id=chunk.id, code=chunk.code, page=chunk.page, heading=chunk.heading, excerpt=excerpt(chunk.text), sha256=chunk.sha256,
                                        lexical=round(lexical, 3), semantic=round(semantic, 3), score=score))
-        used += len(chunk.text)
+        used += min(len(chunk.text), CONTEXT_CHARS)
     return selected

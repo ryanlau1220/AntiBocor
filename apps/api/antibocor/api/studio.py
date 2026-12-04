@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import hashlib
+from uuid import uuid4
 
 from ag_ui.core import RunAgentInput
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -15,15 +16,17 @@ from antibocor.api import state
 from antibocor.api.common import lock, now, require
 from antibocor.compiler.fixtures import MARKS
 from antibocor.domain.models import QuestionFamily
-from antibocor.persistence import repository
+from antibocor.persistence import artifacts, repository
 from antibocor.persistence.db import Session
-from antibocor.studio import drafts
+from antibocor.studio import StudioError, drafts
 from antibocor.studio.drafts import Approval, Draft, DraftError, Preview, PreviewRequest, RevisionRequest
 from antibocor.studio.service import author
-from antibocor.studio.sources import DEFAULT_SOURCE, SourceSummary, make_pdf_source, make_source, summarize
+from antibocor.studio.sources import DEFAULT_SOURCE, SourceSummary, make_source, summarize
+from antibocor.studio.pdf_worker import extract_pdf
 
 router = APIRouter()
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
+_inflight_family_ids: set[str] = set()
 
 
 class StudioRunProps(BaseModel):
@@ -56,6 +59,9 @@ def _http_errors():
 
 @router.post("/api/sources/import", response_model=SourceSummary)
 async def import_source(file: UploadFile = File(...), attribution: str = Form(..., min_length=2, max_length=200)):
+    with lock, Session() as session:
+        epoch = state.epoch
+        scenario_source = repository.source(session, DEFAULT_SOURCE.id)
     data = await file.read(MAX_SOURCE_BYTES + 1)
     if not data or len(data) > MAX_SOURCE_BYTES:
         raise HTTPException(422, "Sources must contain 1 byte to 10 MiB")
@@ -64,7 +70,7 @@ async def import_source(file: UploadFile = File(...), attribution: str = Form(..
     license = "Supplied by the operator; authorization and licence must be verified"
     try:
         if file.content_type == "application/pdf" and data.startswith(b"%PDF-"):
-            source = await run_in_threadpool(make_pdf_source, f"source-{digest[:20]}", title, data, license, attribution)
+            source = await run_in_threadpool(extract_pdf, f"source-{digest[:20]}", title, data, license, attribution)
         elif file.content_type == "text/plain":
             source = make_source(f"source-{digest[:20]}", title, data.decode("utf-8"), license, attribution)
         else:
@@ -72,9 +78,17 @@ async def import_source(file: UploadFile = File(...), attribution: str = Form(..
     except (UnicodeDecodeError, ValueError) as exc:
         raise HTTPException(422, f"Source could not be read: {exc}") from exc
     with lock, Session() as session:
-        if repository.source(session, source.id) is None:
+        if state.epoch != epoch or repository.source(session, DEFAULT_SOURCE.id) != scenario_source:
+            raise HTTPException(409, "The scenario was reset during source import; import it again")
+        existing = repository.source(session, source.id)
+        if existing is None:
+            source = source.model_copy(update={"original_sha256": artifacts.write(data), "revision_id": uuid4().hex})
             repository.add_source(session, source)
             session.commit()
+        else:
+            if existing.sha256 != digest:
+                raise HTTPException(409, "Source identifier collision")
+            source = existing
     return summarize(source)
 
 
@@ -86,20 +100,34 @@ def studio_agent_run(input: RunAgentInput):
         raise HTTPException(422, "forwardedProps must contain objective_id and may contain source_id") from exc
     _run_ids(input)
     objective = require(state.objective(props.objective_id), 422, "Choose a known objective")
-    with Session() as session:
+    with lock, Session() as session:
         source = require(repository.source(session, props.source_id), 404, "Source not found")
         existing = repository.latest_families(session)
         prefix = objective.id.split(".")[1]
-        taken = repository.taken_family_ids(session)
+        taken = repository.taken_family_ids(session) | _inflight_family_ids
         family_id = next(f"ai.{prefix}.{n:03d}" for n in range(1, 1000) if f"ai.{prefix}.{n:03d}" not in taken)
+        _inflight_family_ids.add(family_id)
+        epoch = state.epoch
 
     def save(draft: Draft):
         with lock, Session() as session:
+            if state.epoch != epoch or repository.source(session, source.id) != source:
+                raise StudioError("scenario_changed", "The scenario or source changed during authoring. Start a new draft.")
+            if repository.latest_families(session) != existing:
+                raise StudioError("inventory_changed", "The approved inventory changed during authoring. Start a new draft.")
             repository.save_draft(session, draft)
             session.commit()
 
     run = lambda: author(objective, source, existing, family_id=family_id, marks=MARKS.get(objective.id, 3))  # noqa: E731
-    return StreamingResponse(stream_studio(run, input.thread_id, input.run_id, save), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+    async def events():
+        try:
+            async for event in stream_studio(run, input.thread_id, input.run_id, save):
+                yield event
+        finally:
+            with lock:
+                _inflight_family_ids.discard(family_id)
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 @router.post("/api/agents/studio/review")
@@ -146,7 +174,10 @@ def approve_draft(draft_id: str, approval: Approval):
                 repository.save_draft(session, exc.draft)
                 session.commit()
             raise HTTPException(exc.status, exc.message) from exc
-        repository.add_family(session, family)
+        try:
+            repository.add_family(session, family)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
         repository.save_draft(session, draft)
         session.commit()
         return family

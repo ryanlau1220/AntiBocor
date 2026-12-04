@@ -1,4 +1,4 @@
-"""Embedding caches in pgvector, keyed by model and the SHA-256 of the embedded text."""
+"""Embedding caches in pgvector, keyed by model weights and the embedded text hash."""
 import math
 from collections.abc import Iterable, Mapping, Sequence
 

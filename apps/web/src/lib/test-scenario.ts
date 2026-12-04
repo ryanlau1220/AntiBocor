@@ -45,6 +45,7 @@ export function scenario(overrides: Partial<Scenario> = {}): Scenario {
     ],
     compilation,
     active: compilation,
+    active_sittings: {},
     state: { compilation_id: compilation.id, version: 1, replacement_ids: [] },
     incidents: [],
     recovery_plans: [],

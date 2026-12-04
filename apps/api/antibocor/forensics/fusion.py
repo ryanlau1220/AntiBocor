@@ -65,6 +65,17 @@ def _number(value: str) -> str:
     return str(int(value))
 
 
+def _unit_values(text: str) -> dict[str, set[str]]:
+    """Explicit adjacent units give extra evidence about what a number means."""
+    found: dict[str, set[str]] = {}
+    pattern = r"\brm\s*(\d+)\b|\b(\d+)\s*(cm|mm|km|kg|ml|hours|hour|years|year|minutes|minute|min|n|m|g|s)\b"
+    for match in re.finditer(pattern, text):
+        unit = "rm" if match.group(1) is not None else match.group(3)
+        number = match.group(1) or match.group(2)
+        found.setdefault(unit, set()).add(_number(number))
+    return found
+
+
 def reading(lines: list[dict]) -> dict:
     """Normalised evidence lines joined by spaces, with each line's character range.
 
@@ -89,20 +100,33 @@ def _align(stem: str, read: dict) -> dict:
     """Wording, coverage, supporting lines and numbers of one stem against the reading."""
     normal = _normalize(stem)
     words = re.sub(r"\d", "#", normal)
-    expected = Counter(_number(n) for n in re.findall(r"\d+", normal))
+    expected_order = [_number(n) for n in re.findall(r"\d+", normal)]
+    expected = Counter(expected_order)
     if len(read["text"]) < MIN_READING or not words:
-        return {"wording": 0.0, "coverage": 0.0, "dest": (0, 0), "span_chars": 0, "spans": [], "numbers": {"expected": sum(expected.values()), "found": 0}}
+        return {"wording": 0.0, "coverage": 0.0, "dest": (0, 0), "span_chars": 0, "spans": [], "numbers": {"expected": sum(expected.values()), "found": 0}, "number_order_conflict": False}
     match = fuzz.partial_ratio_alignment(words, read["words"])
     if match.score < WEAK_WORDING and len(read["text"]) <= SHORT_READING:
         window = read["numbers"]
+        window_text = read["text"]
     else:
         low, high = match.dest_start - NUMBER_PAD, match.dest_end + NUMBER_PAD
         window = [n for n in read["numbers"] if n[0] < high and n[1] > low]
+        window_text = read["text"][max(0, low):high]
     found = expected & Counter(value for _, _, value in window)
+    # A bag of the same numbers does not prove the same quantities were
+    # reported: e.g. exchanging the force and distance changes the question.
+    # Only flag an explicit conflict when all expected numbers were read;
+    # missing or cropped values remain ambiguous, not contradictory.
+    observed = iter(value for _, _, value in window)
+    ordered = all(any(value == expected_value for value in observed) for expected_value in expected_order)
+    order_conflict = bool(expected_order) and sum(found.values()) == sum(expected.values()) and not ordered
+    expected_units, observed_units = _unit_values(normal), _unit_values(window_text)
+    unit_conflict = any(len(values) == len(observed_units[unit]) == 1 and values != observed_units[unit]
+                        for unit, values in expected_units.items() if unit in observed_units)
     return {"wording": round(match.score, 1), "coverage": round((match.src_end - match.src_start) / len(words), 2), "dest": (match.dest_start, match.dest_end),
             "span_chars": sum(char != "#" for char in words[match.src_start:match.src_end]),
             "spans": [i for i, (start, end) in enumerate(read["ranges"]) if start < match.dest_end and end > match.dest_start],
-            "numbers": {"expected": sum(expected.values()), "found": sum(found.values())}}
+            "numbers": {"expected": sum(expected.values()), "found": sum(found.values())}, "number_order_conflict": order_conflict or unit_conflict}
 
 
 def _equation(math: dict[str, str] | None, lines: list[dict]) -> str | None:
@@ -134,13 +158,18 @@ def match(extraction: dict, compilation: Compilation) -> dict:
         numbers = max((a["numbers"] for a in strong), key=lambda n: n["found"])
         equation = _equation(instance.math, extraction["lines"])
         places.sort(key=lambda place: place[0].id)
+        contradictions = []
+        if equation == "operators_differ":
+            contradictions.append("The arithmetic operators differ from the evidence.")
+        if all(a["number_order_conflict"] for a in strong):
+            contradictions.append("The printed numbers appear in a different order or with conflicting units.")
         candidates.append({
             "instance_id": instance_id, "family_id": instance.family_id, "form_ids": [form.id for form, _ in places],
             "batch_ids": sorted({form.batch_id for form, _ in places if form.batch_id}), "storage_site_ids": sorted({form.storage_site_id for form, _ in places}),
             "question_numbers": {form.id: number for form, number in places}, "language": language, "stem": getattr(instance.stem, language),
             "channels": {"code": any(form.id in codes for form, _ in places), "wording": aligned["wording"], "coverage": aligned["coverage"], "numbers": numbers,
                          "equation": equation, "semantic_rank": None, "semantic_cosine": None},
-            "spans": sorted({i for a in strong for i in a["spans"]}), "contradictions": ["The arithmetic operators differ from the evidence."] if equation == "operators_differ" else []})
+            "spans": sorted({i for a in strong for i in a["spans"]}), "contradictions": contradictions})
         detail[instance_id] = {"dest": aligned["dest"], "dests": [a["dest"] for a in strong], "span_chars": aligned["span_chars"], "math": instance.math is not None}
     return {"reading": read, "decoded": sorted(form.id for form in compilation.forms if form.id in codes), "candidates": candidates, "detail": detail}
 
@@ -152,7 +181,7 @@ def _all_read(numbers: dict) -> bool:
 def _level(candidate: dict, detail: dict) -> str:
     channels, numbers = candidate["channels"], candidate["channels"]["numbers"]
     wording = channels["wording"] >= WORDING and channels["coverage"] >= COVERAGE
-    if not candidate["contradictions"] and ((wording and numbers["found"] == numbers["expected"]) or channels["equation"] == "exact"
+    if not candidate["contradictions"] and ((wording and _all_read(numbers)) or channels["equation"] == "exact"
                                             or (numbers["expected"] >= 2 and _all_read(numbers) and channels["semantic_rank"] == 1 and channels["wording"] >= PARAPHRASE_WORDING)):
         return "instance"
     if wording and not detail["math"] and detail["span_chars"] >= FAMILY_SPAN:
@@ -252,9 +281,11 @@ def _lead(ranked: list[dict], decoded: list[str], forms: dict[str, ExamForm], re
     if questions:
         leads, reason = _question_leads(questions, decoded, forms)
         return leads, reason, None
+    matched = [c for c in ranked if c["level"] == "family"]
+    if decoded and matched and not set(decoded) & {form_id for c in matched for form_id in c["form_ids"]}:
+        return [], None, CODE_CONFLICT
     if len(decoded) == 1:
         return [_scope(forms[decoded[0]])], "Only the printed code identifies this paper; no printed question met the thresholds.", None
-    matched = [c for c in ranked if c["level"] == "family"]
     families = list(dict.fromkeys(c["family_id"] for c in matched))
     if len(families) == 1:
         return [{"type": "family", "id": families[0]}], "The wording matches one question family, but its printed numbers were not all found, so no single question is identified.", None
@@ -349,6 +380,10 @@ def fuse(extraction: dict, compilation: Compilation, semantic: dict, *, matched:
     shown += [{"type": "paper", "id": form_id} for form_id in decoded]
     contradictions = ([abstention] if abstention == CODE_CONFLICT else []) \
         + [f"{_capital(describe({'type': 'instance', 'id': c['instance_id']}, compilation))}: {text}" for c in listed for text in c["contradictions"]]
+    if decoded and abstention != CODE_CONFLICT:
+        other_families = sorted({c["family_id"] for c in ranked if c["level"] == "family" and not set(c["form_ids"]) & set(decoded)})
+        if other_families:
+            contradictions.append("Family-level wording also matches content outside the decoded paper; the evidence may contain multiple papers.")
     families: dict[str, dict] = {}
     for candidate in listed:
         families.setdefault(candidate["family_id"], candidate)

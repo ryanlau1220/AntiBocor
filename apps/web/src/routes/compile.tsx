@@ -112,12 +112,15 @@ function Paper({ form, scenario, index }: { form: ExamForm; scenario: Scenario; 
   const batch = batchOf(scenario, form.batch_id)
   const site = siteOf(scenario, form.storage_site_id)
   const artifact = scenario.artifacts.find((a) => a.form_id === form.id && a.kind === 'paper') as { sha256?: string } | undefined
+  const sitting = scenario.active_sittings[form.id]
+  const date = sitting && new Date(sitting.starts_at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' })
   return (
     <article className="paper-sheet rise flex flex-col p-5" style={{ animationDelay: `${index * 70}ms` }}>
       <div className="flex items-start justify-between gap-2 border-b pb-3">
         <div>
           <p className={cn('stamp', form.is_reserve ? 'border-ochre text-ochre' : 'border-intaglio text-intaglio')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
           <p className="mt-2 font-mono text-[11px] text-muted-foreground">{paperName(scenario, form.id)} · {site?.name}</p>
+          {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {date} MYT</p>}
         </div>
         <div className="text-right"><p className="numeral text-2xl text-ink">{form.total_marks}</p><p className="text-[10px] text-muted-foreground">marks</p></div>
       </div>

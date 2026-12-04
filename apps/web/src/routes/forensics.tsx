@@ -77,7 +77,7 @@ function Forensics() {
   return (
     <>
       <PageTitle eyebrow="3 · AI leak forensics" title="Trace leaked evidence to the papers that carry it.">
-        Every variant differs, so a readable question identifies its paper even when the printed code is cropped away. OCR, printed codes, wording, numbers, equations and multilingual semantic retrieval run locally, and their agreement ranks the leads. A lead is for an examiner, never an accusation.
+        A readable question can narrow the candidates even when the printed code is cropped away; similar or shared content may remain ambiguous. OCR, printed codes, wording, numbers, equations and multilingual semantic retrieval run locally, and their agreement ranks the leads. A lead is for an examiner, never an accusation.
       </PageTitle>
       {!data.compilation ? (
         <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">Compile papers first.</p><Button asChild className="mt-3"><Link to="/compile">Go to the compiler</Link></Button></div>
@@ -119,7 +119,7 @@ function Forensics() {
   )
 }
 
-const position = { before_sitting: ['Seen before the sitting', 'bg-oxblood-soft text-oxblood'], during_sitting: ['Seen during the sitting', 'bg-ochre-soft text-ochre'], after_sitting: ['Seen after the sitting ended', 'bg-verdigris-soft text-verdigris'] } as const
+const position = { before_sitting: ['Seen before the sitting', 'bg-oxblood-soft text-oxblood'], during_sitting: ['Seen during the sitting', 'bg-ochre-soft text-ochre'], after_sitting: ['Seen after the sitting ended', 'bg-verdigris-soft text-verdigris'], undetermined: ['Multiple sitting windows · verify timing', 'bg-ochre-soft text-ochre'] } as const
 
 function IncidentView({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const report = incident.report
@@ -251,6 +251,18 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
         <p className="mt-3 text-[10.5px] text-muted-foreground">{fusion.score_note}</p>
         <p className="mt-1 text-[11px] text-muted-foreground">Semantic channel ({report.semantic.model ?? 'local'}): {report.semantic.status}{report.semantic.candidates[0] ? ` · top ${shortId(report.semantic.candidates[0].instance_id)} cosine ${report.semantic.candidates[0].cosine_similarity}` : report.semantic.reason ? ` · ${report.semantic.reason}` : ''}</p>
       </div>
+      {report.historical && <div className="rounded-lg border bg-card p-5">
+        <p className="eyebrow mb-2">Historical papers</p>
+        <p className="text-xs text-muted-foreground">{report.historical.complete ? `${report.historical.searched_forms} historical papers searched.` : 'Historical search incomplete: the archive exceeds the search limit.'} These are possible matches, not current exposure or proof of where the leak originated. Historical matching does not use semantic ranking.</p>
+        {report.historical.matches.length > 0 && <ul className="mt-3 space-y-2">{report.historical.matches.map((match) => <li key={match.form_id} className="rounded-md border p-3 text-xs">
+          <p className="font-mono break-all">{match.form_id}</p>
+          <p className="mt-1 text-muted-foreground">Compilation {match.compilation_id} · {evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
+          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-intaglio underline">Open historical paper</a>
+          {match.current_content_matches.length > 0 && <p className="mt-1 text-ochre">Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.</p>}
+          {match.contradictions.map((text) => <p key={text} className="mt-1 text-oxblood">{text}</p>)}
+        </li>)}</ul>}
+        {report.historical.complete && report.historical.searched_forms > 0 && report.historical.matches.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No evidence-backed historical matches met the thresholds.</p>}
+      </div>}
     </>
   )
 }

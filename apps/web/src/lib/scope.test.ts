@@ -89,6 +89,15 @@ describe('scopeOptions', () => {
   })
 
   it('offers nothing for an incident without a report', () => expect(scopeOptions({ report: null } as unknown as Incident, scenario())).toEqual([]))
+
+  it('offers only explicitly reviewable current content from a historical paper', () => {
+    const old = { report: { fusion: fusion(), historical: { matches: [{ form_id: 'old-paper', current_content_matches: [{ type: 'instance', id: sgr2.instance_id }, { type: 'family', id: sgr2.family_id }] }] } } } as unknown as Incident
+    const groups = scopeOptions(old, scenario())
+    expect(groups).toHaveLength(1)
+    expect(groups[0].title).toContain('Possible current content also on historical paper')
+    expect(groups[0].options.map((option) => option.key)).toEqual([`instance:${sgr2.instance_id}`, `family:${sgr2.family_id}`])
+    expect(groups[0].options.every((option) => option.scope === 'instance' || option.scope === 'family')).toBe(true)
+  })
 })
 
 describe('lead labels', () => {

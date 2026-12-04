@@ -25,6 +25,8 @@ import time
 
 import httpx
 
+from output_paths import new_output
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
@@ -74,7 +76,7 @@ def main() -> None:
     parser.add_argument("--objective", action="append", choices=[o.id for o in OBJECTIVES], help="repeatable; default all (for smoke runs)")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    output = args.output or ROOT / "evals" / "studio-results" / f"{args.model.replace(':', '-').replace('/', '-')}.json"
+    output = args.output or new_output("studio")
     objectives = [o for o in OBJECTIVES if not args.objective or o.id in args.objective]
     started_at, load_start = datetime.now(timezone.utc), os.getloadavg()
     families, rows = demo_families(), []
@@ -111,6 +113,7 @@ def main() -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({**summary, "rows": rows}, indent=1, ensure_ascii=False) + "\n")
     print(f"pydantic-ai {args.model}: {len(passed)}/{len(rows)} drafts passed every gate; median {summary['median_seconds']} s", flush=True)
+    print(f"Report: {output}", flush=True)
 
 
 if __name__ == "__main__":

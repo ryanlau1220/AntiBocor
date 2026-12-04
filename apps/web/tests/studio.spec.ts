@@ -18,20 +18,20 @@ test('draft a family, edit and re-check it, then approve it with exactly one mod
   await expect(surface.getByText('Bahasa Melayu', { exact: true })).toBeVisible()
   await expect(surface.getByText('English', { exact: true })).toBeVisible()
 
-  await editor.getByLabel('p max').fill('12')
+  await editor.getByLabel('p max').fill('11')
   await editor.getByRole('button', { name: 'Resample' }).click()
-  await expect(editor.getByText('88 of 88 valid · 8 answers')).toBeVisible()
+  await expect(editor.getByText('80 of 80 valid · 8 answers')).toBeVisible()
   await expect(editor.getByText(/^Answer RM \d+$/)).toHaveCount(3)
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   await expect(page.getByText('Version 2 passes every check')).toBeVisible()
   // Only the review run can deliver version 2's surface; the authoring run composed version 1.
   await expect(surface.getByText('Version 2 · passes every check')).toBeVisible()
-  await expect(surface.getByText('p from 2 to 12')).toBeVisible()
+  await expect(surface.getByText('p from 2 to 11')).toBeVisible()
 
   await editor.getByLabel('k max').fill('2')
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   await expect(editor.getByText('failed checks')).toBeVisible()
-  await expect(editor.getByText(/Only 11 parameter combinations exist/)).toBeVisible()
+  await expect(editor.getByText(/Only 10 parameter combinations exist/)).toBeVisible()
   await expect(editor.getByRole('button', { name: 'Approve family' })).toBeDisabled()
   await expect(surface.getByText('Version 3 · fails a check')).toBeVisible()
 

@@ -14,7 +14,7 @@ from antibocor.compiler.fixtures import demo_request
 from antibocor.compiler.pdf import render_pdf
 from antibocor.compiler.service import compile_exam
 from antibocor.forensics import extract, fuse, semantic, semantic_match, synthetic
-from antibocor.forensics.fusion import _operator_conflict
+from antibocor.forensics.fusion import _align, _level, _operator_conflict, reading
 from antibocor.forensics.preprocess import derive, page_outline
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
 from antibocor.recovery.service import exposure, impact, plan
@@ -101,6 +101,38 @@ def test_code_from_another_paper_abstains(compiled):
     assert {"type": "paper", "id": other.id} in result["shown"]
 
 
+def test_code_conflicting_with_redacted_family_abstains(compiled):
+    other = primary(compiled, "batch-prk")
+    form = primary(compiled, "batch-sgr")
+    item = next(item for item in form.instances if item.math is None)
+    redacted = re.sub(r"\d+", "", item.stem.en)
+    result = fuse(text_evidence(redacted, [other.id]), compiled, SKIPPED)
+    assert result["lead"] is None
+    assert "conflicts" in result["abstention_reason"]
+    assert {"type": "family", "id": item.family_id} in result["shown"]
+
+
+def test_reordered_quantities_do_not_identify_instance(compiled):
+    item = next(item for form in compiled.forms for item in form.instances
+                if item.math is None and len(set(re.findall(r"\d+", item.stem.en))) >= 2)
+    numbers = list(re.finditer(r"\d+", item.stem.en))
+    first = numbers[0]
+    second = next(match for match in numbers[1:] if match.group() != first.group())
+    changed = item.stem.en[:first.start()] + second.group() + item.stem.en[first.end():second.start()] + first.group() + item.stem.en[second.end():]
+    result = fuse(text_evidence(changed), compiled, SKIPPED)
+    assert result["lead"] != {"type": "instance", "id": item.id}
+    candidate = next(candidate for candidate in result["instances"] if candidate["instance_id"] == item.id)
+    assert "different order" in " ".join(candidate["contradictions"])
+
+
+def test_same_number_order_with_changed_units_is_a_conflict():
+    stem = "A force of 72 N acts at 3 cm and then at 6 cm."
+    altered = "At 72 cm the force is 3 N, and then at 6 cm."
+    match = _align(stem, reading([{"text": altered}]))
+    assert match["numbers"] == {"expected": 3, "found": 3}
+    assert match["number_order_conflict"]
+
+
 def test_operator_change_abstains(compiled):
     item = next(i for f in compiled.forms for i in f.instances if i.math and " + " in i.stem.en)
     result = fuse(text_evidence(item.stem.en.replace(" + ", " - ", 1)), compiled, SKIPPED)
@@ -120,6 +152,11 @@ def test_generic_and_unrelated_text_abstain(compiled):
     assert fuse(text_evidence("x"), compiled, SKIPPED)["abstention_reason"] == "No readable text was found."
 
 
+def test_wording_without_numbers_cannot_prove_exact_instance():
+    candidate = {"contradictions": [], "channels": {"wording": 100, "coverage": 1, "numbers": {"expected": 0, "found": 0}, "equation": None, "semantic_rank": None}}
+    assert _level(candidate, {"math": False, "span_chars": 50}) == "family"
+
+
 def test_typed_evidence_text_is_read_by_ocr():
     image = Image.new("RGB", (900, 120), "white")
     ImageDraw.Draw(image).text((20, 40), "Selesaikan persamaan linear berikut. 7x + 3 = 24", fill="black", font=ImageFont.load_default(size=28))
@@ -134,6 +171,28 @@ def test_evidence_validation():
             extract(data, mime)
 
 
+def test_oversized_pdf_page_is_rejected_before_render():
+    from antibocor.forensics.extract import render_pdf_page
+    import pypdfium2 as pdfium
+
+    class OversizedPage:
+        def get_size(self):
+            return 10_000, 10_000
+
+        def render(self, **kwargs):
+            pytest.fail("The oversized PDF must not be rasterized")
+
+    with pytest.raises(ValueError, match="pixel limit"):
+        render_pdf_page(OversizedPage())
+    pdf = pdfium.PdfDocument.new()
+    pdf.new_page(10_000, 10_000)
+    data = BytesIO()
+    pdf.save(data)
+    pdf.close()
+    with pytest.raises(ValueError, match="pixel limit"):
+        extract(data.getvalue(), "application/pdf")
+
+
 class EmbedResponse:
     def __init__(self, embeddings):
         self.embeddings = embeddings
@@ -146,6 +205,7 @@ class EmbedResponse:
 
 
 def test_semantic_rank_alone_never_leads(compiled, clean, monkeypatch):
+    monkeypatch.setattr(semantic.ollama, "model_digest", lambda model: "sha256:" + "a" * 64)
     def post(*args, **kwargs):
         return EmbedResponse([[1.0, 0.0]] + [[0.0, 1.0]] * (len(kwargs["json"]["input"]) - 1))
     monkeypatch.setattr(semantic.httpx, "post", post)
@@ -163,6 +223,7 @@ def test_semantic_rank_alone_never_leads(compiled, clean, monkeypatch):
 
 
 def test_instance_embeddings_are_cached_by_stem_hash(compiled, clean, monkeypatch):
+    monkeypatch.setattr(semantic.ollama, "model_digest", lambda model: "sha256:" + "a" * 64)
     sent = []
 
     def post(*args, **kwargs):
@@ -174,6 +235,9 @@ def test_instance_embeddings_are_cached_by_stem_hash(compiled, clean, monkeypatc
     instances = {item.id for form in compiled.forms for item in form.instances}
     assert [len(texts) for texts in sent] == [1 + 2 * len(instances), 1] and sent[1] == ["Hitung harga pen yang dibeli oleh Siti"]
     assert first["status"] == second["status"] == "completed" and first["candidates"] == second["candidates"]
+    monkeypatch.setattr(semantic.ollama, "model_digest", lambda model: "sha256:" + "b" * 64)
+    assert semantic_match("Hitung harga pen yang dibeli oleh Siti", compiled)["status"] == "completed"
+    assert len(sent[-1]) == 1 + 2 * len(instances)
 
 
 def test_paraphrase_with_all_numbers_needs_semantic_rank_one(compiled):
