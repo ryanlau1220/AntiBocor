@@ -1,18 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, PenLine, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
 import { DependencyGraph } from '@/components/dependency-graph'
 import { RecoveryComparison } from '@/components/recovery-options'
+import { ShortageCapacity } from '@/components/shortage-capacity'
 import { AssignmentChanges } from '@/components/recovery-preview'
 import { IncidentTimeline } from '@/components/recovery-timeline'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
-import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
+import { api, batchOf, nf, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { mytSitting } from '@/lib/recovery'
 import { reservesNeeded, toggleReserve } from '@/lib/reserves'
@@ -263,7 +264,7 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
       {plan && plan.status !== 'recompilation_available' && (
         <div className="mt-4 space-y-2 rounded-md bg-compromise-soft p-3 text-sm text-compromise">
           <p><TriangleAlert className="mr-1 inline size-4" />{plan.shortages?.length ? 'Not enough independent families remain. Authority intervention is required until more are approved.' : plan.reason}</p>
-          {plan.shortages?.map((s) => <Button key={s.objective_id} asChild size="sm" variant="outline" className="bg-card"><Link to="/studio" search={{ objective: s.objective_id }}><PenLine /> Author {s.needed - s.available} {objectiveTitle(scenario, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></Button>)}
+          {plan.shortages?.length ? <ShortageCapacity incident={incident} scenario={scenario} shortages={plan.shortages} /> : null}
           {plan.shortages?.length ? <Button size="sm" variant="ghost" className="text-compromise" onClick={() => setPlan(null)}>Try again after approval</Button> : null}
         </div>
       )}

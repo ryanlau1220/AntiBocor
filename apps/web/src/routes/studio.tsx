@@ -8,6 +8,7 @@ import { objectiveCount, FamilyLibrary, ObjectiveCard, SourcePanel } from '@/com
 import { ApprovalActions, RevisionHistory, SourceCitations, ValidationEvidence } from '@/components/studio-evidence'
 import { DraftPreview } from '@/components/studio-preview'
 import { Loading, PageTitle } from '@/components/page'
+import { RecoveryReturn } from '@/components/recovery-return'
 import { SplitPane } from '@/components/split-pane'
 import { StepTimeline } from '@/components/steps'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -19,13 +20,13 @@ import { useT } from '@/lib/i18n'
 
 export const Route = createFileRoute('/studio')({
   component: Studio,
-  validateSearch: (search: Record<string, unknown>) => ({ objective: typeof search.objective === 'string' ? search.objective : undefined }),
+  validateSearch: (search: Record<string, unknown>): { objective: string | undefined; incident?: string } => ({ objective: typeof search.objective === 'string' ? search.objective : undefined, incident: typeof search.incident === 'string' ? search.incident : undefined }),
 })
 
 function Studio() {
   const t = useT()
   const { data } = useScenario()
-  const { objective: requested } = Route.useSearch()
+  const { objective: requested, incident } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
   const [sourceId, setSourceId] = useState<string>()
   const [selectedId, setSelectedId] = useState<string>()
@@ -58,6 +59,7 @@ function Studio() {
   return (
     <>
       <PageTitle title={t.pages.studio} />
+      <RecoveryReturn incident={incident} />
       <div aria-label="Objective capacity" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {data.objectives.map((objective) => (
           <ObjectiveCard key={objective.id} objective={objective} selected={focus === objective.id} count={objectiveCount(data, objective.id)} papers={papers} onSelect={() => setSelected(objective.id)} />
