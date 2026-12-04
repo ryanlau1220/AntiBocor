@@ -314,12 +314,46 @@ export type BinaryInputContent = {
 
 /**
  * Blueprint
+ *
+ * One stored version of a scenario's blueprint.
  */
 export type Blueprint = {
     /**
      * Id
      */
-    id?: string;
+    id: string;
+    title: BilingualText;
+    /**
+     * Slots
+     */
+    slots: Array<BlueprintSlot>;
+    sitting: Sitting;
+    /**
+     * Max Shared Families
+     */
+    max_shared_families: number;
+    /**
+     * Max Shared Instances
+     */
+    max_shared_instances: number;
+    /**
+     * Reserve Count
+     */
+    reserve_count: number;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * BlueprintContent
+ */
+export type BlueprintContent = {
+    /**
+     * Id
+     */
+    id: string;
     title: BilingualText;
     /**
      * Slots
@@ -334,6 +368,10 @@ export type Blueprint = {
      * Max Shared Instances
      */
     max_shared_instances?: number;
+    /**
+     * Reserve Count
+     */
+    reserve_count?: number;
 };
 
 /**
@@ -515,18 +553,6 @@ export type CompileOptions = {
      * Mode
      */
     mode?: 'isolated' | 'shared';
-    /**
-     * Max Shared Families
-     */
-    max_shared_families?: number;
-    /**
-     * Max Shared Instances
-     */
-    max_shared_instances?: number;
-    /**
-     * Reserve Count
-     */
-    reserve_count?: number;
     /**
      * Seed
      */
@@ -2607,6 +2633,8 @@ export type RunAgentInput = {
  * ScenarioResponse
  */
 export type ScenarioResponse = {
+    scenario: ScenarioSummary;
+    blueprint: Blueprint;
     /**
      * Objectives
      */
@@ -2669,6 +2697,33 @@ export type ScenarioState = {
      * Replacement Ids
      */
     replacement_ids: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
+ * ScenarioSummary
+ */
+export type ScenarioSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Preset
+     */
+    preset: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Issued
+     */
+    issued: boolean;
     [key: string]: unknown;
 };
 
@@ -3824,6 +3879,98 @@ export type RejectDraftApiDraftsDraftIdRejectPostResponses = {
 };
 
 export type RejectDraftApiDraftsDraftIdRejectPostResponse = RejectDraftApiDraftsDraftIdRejectPostResponses[keyof RejectDraftApiDraftsDraftIdRejectPostResponses];
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/blueprint';
+};
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetError = ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors[keyof ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors];
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blueprint;
+};
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponse = ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses[keyof ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses];
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostData = {
+    body: BlueprintContent;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/blueprint';
+};
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostError = SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors[keyof SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors];
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blueprint;
+};
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostResponse = SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses[keyof SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses];
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/blueprint/versions';
+};
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetError = ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors[keyof ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors];
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses = {
+    /**
+     * Response Scenario Blueprint Versions Api Scenarios  Scenario Id  Blueprint Versions Get
+     *
+     * Successful Response
+     */
+    200: Array<Blueprint>;
+};
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponse = ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses[keyof ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses];
 
 export type CompileFormsApiCompilePostData = {
     body: CompileOptions;
