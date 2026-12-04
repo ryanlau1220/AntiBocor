@@ -628,6 +628,316 @@
         }
       }
     },
+    "/api/drafts": {
+      "get": {
+        "summary": "List Drafts",
+        "description": "Drafts, newest first.",
+        "operationId": "list_drafts_api_drafts_get",
+        "parameters": [
+          {
+            "name": "objective_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Objective Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "failed",
+                    "validated",
+                    "approved",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Draft"
+                  },
+                  "title": "Response List Drafts Api Drafts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts/{draft_id}": {
+      "get": {
+        "summary": "Get Draft",
+        "operationId": "get_draft_api_drafts__draft_id__get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts/{draft_id}/compare": {
+      "get": {
+        "summary": "Compare Draft",
+        "description": "Field, check and flag changes from version ``base`` to version ``head``.",
+        "operationId": "compare_draft_api_drafts__draft_id__compare_get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Base"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Head"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDiff"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/families": {
+      "get": {
+        "summary": "Family Inventory",
+        "description": "Approved families with their sources, independence and use, and the capacity left per blueprint objective.",
+        "operationId": "family_inventory_api_families_get",
+        "parameters": [
+          {
+            "name": "objective_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Objective Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "numeric",
+                    "multiple_choice"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "approved",
+                    "in_use",
+                    "exposed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyInventory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/drafts/{draft_id}/revisions": {
       "post": {
         "summary": "Revise Draft",
@@ -1914,6 +2224,44 @@
         ],
         "title": "Check"
       },
+      "CheckChange": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "before",
+          "after"
+        ],
+        "title": "CheckChange"
+      },
       "Compilation": {
         "properties": {
           "id": {
@@ -2523,6 +2871,9 @@
           "source": {
             "$ref": "#/components/schemas/SourceSummary"
           },
+          "inventory": {
+            "$ref": "#/components/schemas/InventorySnapshot"
+          },
           "retrieved": {
             "items": {
               "$ref": "#/components/schemas/RetrievedChunk"
@@ -2577,6 +2928,17 @@
             ],
             "title": "Approved Version"
           },
+          "approved_inventory_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Inventory Sha256"
+          },
           "family_record_id": {
             "anyOf": [
               {
@@ -2599,6 +2961,7 @@
           "brief",
           "status",
           "source",
+          "inventory",
           "retrieved",
           "embedding_model",
           "attempts",
@@ -2606,6 +2969,7 @@
           "created_at",
           "decided_at",
           "approved_version",
+          "approved_inventory_sha256",
           "family_record_id"
         ],
         "title": "Draft"
@@ -2872,6 +3236,177 @@
         "additionalProperties": false,
         "type": "object",
         "title": "FairnessTolerances"
+      },
+      "FamilyEntry": {
+        "properties": {
+          "family_id": {
+            "type": "string",
+            "title": "Family Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "versions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "numeric",
+              "multiple_choice"
+            ],
+            "title": "Kind"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "in_use",
+              "exposed"
+            ],
+            "title": "Status"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "same_structure_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Same Structure Ids"
+          },
+          "sibling_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sibling Ids"
+          },
+          "stem": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "fixture",
+              "studio"
+            ],
+            "title": "Origin"
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "family_id",
+          "version",
+          "versions",
+          "kind",
+          "objective_id",
+          "status",
+          "source_ids",
+          "structure",
+          "same_structure_ids",
+          "sibling_ids",
+          "stem",
+          "origin",
+          "draft_id"
+        ],
+        "title": "FamilyEntry"
+      },
+      "FamilyInventory": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyEntry"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "capacity": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectiveCapacity"
+            },
+            "type": "array",
+            "title": "Capacity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "families",
+          "capacity"
+        ],
+        "title": "FamilyInventory"
+      },
+      "FamilyKey": {
+        "properties": {
+          "family_id": {
+            "type": "string",
+            "title": "Family Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "family_id",
+          "version"
+        ],
+        "title": "FamilyKey"
+      },
+      "FieldChange": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "before": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "after": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "FieldChange"
       },
       "FunctionCall": {
         "properties": {
@@ -3720,6 +4255,30 @@
         ],
         "title": "InstanceCheck"
       },
+      "InventorySnapshot": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyKey"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "families",
+          "sha256"
+        ],
+        "title": "InventorySnapshot",
+        "description": "The approved family versions a draft was checked against; ``sha256`` hashes the sorted list."
+      },
+      "JsonValue": {},
       "Label": {
         "properties": {
           "ms": {
@@ -4444,6 +5003,50 @@
         ],
         "title": "Objective"
       },
+      "ObjectiveCapacity": {
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          },
+          "exposed": {
+            "type": "integer",
+            "title": "Exposed"
+          },
+          "on_active_papers": {
+            "type": "integer",
+            "title": "On Active Papers"
+          },
+          "usable": {
+            "type": "integer",
+            "title": "Usable"
+          },
+          "needed_per_paper": {
+            "type": "integer",
+            "title": "Needed Per Paper"
+          },
+          "papers_supported": {
+            "type": "integer",
+            "title": "Papers Supported"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective_id",
+          "approved",
+          "exposed",
+          "on_active_papers",
+          "usable",
+          "needed_per_paper",
+          "papers_supported"
+        ],
+        "title": "ObjectiveCapacity"
+      },
       "OcrLine": {
         "properties": {
           "text": {
@@ -5129,6 +5732,13 @@
             "maximum": 2147483647.0,
             "minimum": 0.0,
             "title": "Seed"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 3
           }
         },
         "additionalProperties": false,
@@ -5832,6 +6442,10 @@
           },
           "validation": {
             "$ref": "#/components/schemas/Validation"
+          },
+          "inventory_sha256": {
+            "type": "string",
+            "title": "Inventory Sha256"
           }
         },
         "additionalProperties": false,
@@ -5842,9 +6456,61 @@
           "at",
           "notes",
           "family",
-          "validation"
+          "validation",
+          "inventory_sha256"
         ],
         "title": "Revision"
+      },
+      "RevisionDiff": {
+        "properties": {
+          "base": {
+            "type": "integer",
+            "title": "Base"
+          },
+          "head": {
+            "type": "integer",
+            "title": "Head"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckChange"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "flags_before": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFlag"
+            },
+            "type": "array",
+            "title": "Flags Before"
+          },
+          "flags_after": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFlag"
+            },
+            "type": "array",
+            "title": "Flags After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base",
+          "head",
+          "changes",
+          "checks",
+          "flags_before",
+          "flags_after"
+        ],
+        "title": "RevisionDiff"
       },
       "RevisionRequest": {
         "properties": {
@@ -6472,6 +7138,10 @@
             "type": "string",
             "title": "Id"
           },
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -6501,6 +7171,7 @@
         "type": "object",
         "required": [
           "id",
+          "revision_id",
           "title",
           "attribution",
           "license",

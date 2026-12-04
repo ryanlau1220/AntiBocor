@@ -469,6 +469,24 @@ export type Check = {
 };
 
 /**
+ * CheckChange
+ */
+export type CheckChange = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Before
+     */
+    before: boolean | null;
+    /**
+     * After
+     */
+    after: boolean | null;
+};
+
+/**
  * Compilation
  */
 export type Compilation = {
@@ -831,6 +849,7 @@ export type Draft = {
      */
     status: 'failed' | 'validated' | 'approved' | 'rejected';
     source: SourceSummary;
+    inventory: InventorySnapshot;
     /**
      * Retrieved
      */
@@ -859,6 +878,10 @@ export type Draft = {
      * Approved Version
      */
     approved_version: number | null;
+    /**
+     * Approved Inventory Sha256
+     */
+    approved_inventory_sha256: string | null;
     /**
      * Family Record Id
      */
@@ -1022,6 +1045,101 @@ export type FairnessTolerances = {
      * Answer Digits
      */
     answer_digits?: number;
+};
+
+/**
+ * FamilyEntry
+ */
+export type FamilyEntry = {
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Versions
+     */
+    versions: Array<number>;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'multiple_choice';
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Status
+     */
+    status: 'approved' | 'in_use' | 'exposed';
+    /**
+     * Source Ids
+     */
+    source_ids: Array<string>;
+    /**
+     * Structure
+     */
+    structure: string;
+    /**
+     * Same Structure Ids
+     */
+    same_structure_ids: Array<string>;
+    /**
+     * Sibling Ids
+     */
+    sibling_ids: Array<string>;
+    stem: BilingualText;
+    /**
+     * Origin
+     */
+    origin: 'fixture' | 'studio';
+    /**
+     * Draft Id
+     */
+    draft_id: string | null;
+};
+
+/**
+ * FamilyInventory
+ */
+export type FamilyInventory = {
+    /**
+     * Families
+     */
+    families: Array<FamilyEntry>;
+    /**
+     * Capacity
+     */
+    capacity: Array<ObjectiveCapacity>;
+};
+
+/**
+ * FamilyKey
+ */
+export type FamilyKey = {
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * FieldChange
+ */
+export type FieldChange = {
+    /**
+     * Field
+     */
+    field: string;
+    before: JsonValue;
+    after: JsonValue;
 };
 
 /**
@@ -1487,6 +1605,24 @@ export type InstanceCheck = {
 };
 
 /**
+ * InventorySnapshot
+ *
+ * The approved family versions a draft was checked against; ``sha256`` hashes the sorted list.
+ */
+export type InventorySnapshot = {
+    /**
+     * Families
+     */
+    families: Array<FamilyKey>;
+    /**
+     * Sha256
+     */
+    sha256: string;
+};
+
+export type JsonValue = unknown;
+
+/**
  * Label
  *
  * The bilingual name of a quantity, used to write and check the question.
@@ -1927,6 +2063,40 @@ export type Objective = {
 };
 
 /**
+ * ObjectiveCapacity
+ */
+export type ObjectiveCapacity = {
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Approved
+     */
+    approved: number;
+    /**
+     * Exposed
+     */
+    exposed: number;
+    /**
+     * On Active Papers
+     */
+    on_active_papers: number;
+    /**
+     * Usable
+     */
+    usable: number;
+    /**
+     * Needed Per Paper
+     */
+    needed_per_paper: number;
+    /**
+     * Papers Supported
+     */
+    papers_supported: number;
+};
+
+/**
  * OcrLine
  */
 export type OcrLine = {
@@ -2322,6 +2492,10 @@ export type PreviewRequest = {
      * Seed
      */
     seed: number;
+    /**
+     * Count
+     */
+    count?: number;
 };
 
 /**
@@ -2699,6 +2873,40 @@ export type Revision = {
     notes: Array<string>;
     family: QuestionFamily | null;
     validation: Validation;
+    /**
+     * Inventory Sha256
+     */
+    inventory_sha256: string;
+};
+
+/**
+ * RevisionDiff
+ */
+export type RevisionDiff = {
+    /**
+     * Base
+     */
+    base: number;
+    /**
+     * Head
+     */
+    head: number;
+    /**
+     * Changes
+     */
+    changes: Array<FieldChange>;
+    /**
+     * Checks
+     */
+    checks: Array<CheckChange>;
+    /**
+     * Flags Before
+     */
+    flags_before: Array<ReviewFlag>;
+    /**
+     * Flags After
+     */
+    flags_after: Array<ReviewFlag>;
 };
 
 /**
@@ -3041,6 +3249,10 @@ export type SourceSummary = {
      * Id
      */
     id: string;
+    /**
+     * Revision Id
+     */
+    revision_id: string;
     /**
      * Title
      */
@@ -3910,6 +4122,161 @@ export type StudioReviewRunApiAgentsStudioReviewPostResponses = {
      */
     200: unknown;
 };
+
+export type ListDraftsApiDraftsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Objective Id
+         */
+        objective_id?: string | null;
+        /**
+         * Status
+         */
+        status?: 'failed' | 'validated' | 'approved' | 'rejected' | null;
+    };
+    url: '/api/drafts';
+};
+
+export type ListDraftsApiDraftsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListDraftsApiDraftsGetError = ListDraftsApiDraftsGetErrors[keyof ListDraftsApiDraftsGetErrors];
+
+export type ListDraftsApiDraftsGetResponses = {
+    /**
+     * Response List Drafts Api Drafts Get
+     *
+     * Successful Response
+     */
+    200: Array<Draft>;
+};
+
+export type ListDraftsApiDraftsGetResponse = ListDraftsApiDraftsGetResponses[keyof ListDraftsApiDraftsGetResponses];
+
+export type GetDraftApiDraftsDraftIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/drafts/{draft_id}';
+};
+
+export type GetDraftApiDraftsDraftIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDraftApiDraftsDraftIdGetError = GetDraftApiDraftsDraftIdGetErrors[keyof GetDraftApiDraftsDraftIdGetErrors];
+
+export type GetDraftApiDraftsDraftIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Draft;
+};
+
+export type GetDraftApiDraftsDraftIdGetResponse = GetDraftApiDraftsDraftIdGetResponses[keyof GetDraftApiDraftsDraftIdGetResponses];
+
+export type CompareDraftApiDraftsDraftIdCompareGetData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query: {
+        /**
+         * Base
+         */
+        base: number;
+        /**
+         * Head
+         */
+        head: number;
+    };
+    url: '/api/drafts/{draft_id}/compare';
+};
+
+export type CompareDraftApiDraftsDraftIdCompareGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CompareDraftApiDraftsDraftIdCompareGetError = CompareDraftApiDraftsDraftIdCompareGetErrors[keyof CompareDraftApiDraftsDraftIdCompareGetErrors];
+
+export type CompareDraftApiDraftsDraftIdCompareGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RevisionDiff;
+};
+
+export type CompareDraftApiDraftsDraftIdCompareGetResponse = CompareDraftApiDraftsDraftIdCompareGetResponses[keyof CompareDraftApiDraftsDraftIdCompareGetResponses];
+
+export type FamilyInventoryApiFamiliesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Objective Id
+         */
+        objective_id?: string | null;
+        /**
+         * Kind
+         */
+        kind?: 'numeric' | 'multiple_choice' | null;
+        /**
+         * Status
+         */
+        status?: 'approved' | 'in_use' | 'exposed' | null;
+        /**
+         * Source Id
+         */
+        source_id?: string | null;
+        /**
+         * Version
+         */
+        version?: number | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/families';
+};
+
+export type FamilyInventoryApiFamiliesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FamilyInventoryApiFamiliesGetError = FamilyInventoryApiFamiliesGetErrors[keyof FamilyInventoryApiFamiliesGetErrors];
+
+export type FamilyInventoryApiFamiliesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: FamilyInventory;
+};
+
+export type FamilyInventoryApiFamiliesGetResponse = FamilyInventoryApiFamiliesGetResponses[keyof FamilyInventoryApiFamiliesGetResponses];
 
 export type ReviseDraftApiDraftsDraftIdRevisionsPostData = {
     body: RevisionRequest;
