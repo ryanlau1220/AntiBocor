@@ -1,0 +1,923 @@
+{
+  "started_at": "2026-12-04T10:15:11.658949+00:00",
+  "finished_at": "2026-12-04T10:15:33.881243+00:00",
+  "commit": "5113850c4679eecbb2be898c381e0e61292f1700",
+  "dirty": false,
+  "pdf": {
+    "name": "dskp-math-t4-5-en.pdf",
+    "sha256": "1de8ad1cfc23fd7bf0ff9df3e13d0af016af8c6f22d424113824347eada83919",
+    "pages": 138,
+    "labelled": true,
+    "chunks": 127,
+    "chunk_pages": 39,
+    "standards": 127,
+    "import_seconds": 4.84
+  },
+  "embedding": {
+    "model": "bge-m3",
+    "weights_digest": "sha256:daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+    "manifest_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+    "quantization": "F16",
+    "first_embedding_seconds": 14.95,
+    "resident_bytes": 1142427648,
+    "size_vram": 0
+  },
+  "abstain_semantic": 0.66,
+  "hardware": {
+    "cpu": "AMD Ryzen AI 7 350 w/ Radeon 860M",
+    "logical_cpus": 16,
+    "memory_bytes": 29427417088,
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "ollama": "ollama version is 0.17.7"
+  },
+  "load_start": {
+    "load_average": [
+      1.9,
+      2.38,
+      2.29
+    ],
+    "top_processes": [
+      "90.0 python3",
+      "68.2 pytest",
+      "10.7 MainThread",
+      " 1.2 warp-svc",
+      " 0.9 zsh"
+    ]
+  },
+  "load_end": {
+    "load_average": [
+      3.19,
+      2.65,
+      2.39
+    ],
+    "top_processes": [
+      " 535 ollama",
+      "67.4 pytest",
+      "24.9 python3",
+      "10.7 MainThread",
+      " 1.2 warp-svc"
+    ]
+  },
+  "objectives": {
+    "algebra.linear": {
+      "title": "Linear equations in one variable",
+      "standards": [],
+      "relevant_chunks": 0,
+      "dskp": {
+        "titles_only": {
+          "best_score": 0.615,
+          "best_semantic": 0.67,
+          "best_relevant_semantic": null,
+          "best_irrelevant_semantic": 0.67,
+          "relevant_in_top_3": 0,
+          "first_relevant_rank": null,
+          "best_relevant_score": null,
+          "best_irrelevant_score": 0.615,
+          "top": [
+            {
+              "chunk_id": "p69-6-2-4",
+              "code": "6.2.4",
+              "page": 69,
+              "heading": "6.2 Systems of Linear Inequalities in Two Variables",
+              "excerpt": "6.2 Systems of Linear Inequalities in Two Variables 6.2.4 Solve problems involving systems of linear inequalities in two variables",
+              "lexical": 0.564,
+              "semantic": 0.667,
+              "score": 0.615,
+              "relevant": false
+            },
+            {
+              "chunk_id": "p68-6-1-1",
+              "code": "6.1.1",
+              "page": 68,
+              "heading": "6.1 Linear Inequalities in Two Variables",
+              "excerpt": "6.1 Linear Inequalities in Two Variables 6.1.1 Represent situations in the form of linear inequalities.",
+              "lexical": 0.55,
+              "semantic": 0.67,
+              "score": 0.61,
+              "relevant": false
+            },
+            {
+              "chunk_id": "p68-6-1-3",
+              "code": "6.1.3",
+              "page": 68,
+              "heading": "6.1 Linear Inequalities in Two Variables",
+              "excerpt": "6.1 Linear Inequalities in Two Variables 6.1.3 Determine and shade the region that satisfies a linear inequality.",
+              "lexical": 0.52,
+              "semantic": 0.648,
+              "score": 0.584,
+              "relevant": false
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.56,
+          "best_semantic": 0.644,
+          "best_relevant_semantic": null,
+          "best_irrelevant_semantic": 0.644,
+          "relevant_in_top_3": 0,
+          "first_relevant_rank": null,
+          "best_relevant_score": null,
+          "best_irrelevant_score": 0.56,
+          "top": [
+            {
+              "chunk_id": "p68-6-1-1",
+              "code": "6.1.1",
+              "page": 68,
+              "heading": "6.1 Linear Inequalities in Two Variables",
+              "excerpt": "6.1 Linear Inequalities in Two Variables 6.1.1 Represent situations in the form of linear inequalities.",
+              "lexical": 0.475,
+              "semantic": 0.644,
+              "score": 0.56,
+              "relevant": false
+            },
+            {
+              "chunk_id": "p46-1-1-1",
+              "code": "1.1.1",
+              "page": 46,
+              "heading": "1.1 Quadratic Functions and Equations",
+              "excerpt": "1.1 Quadratic Functions and Equations 1.1.1 Identify and describe the characteristics of quadratic expressions in one variable.",
+              "lexical": 0.483,
+              "semantic": 0.623,
+              "score": 0.553,
+              "relevant": false
+            },
+            {
+              "chunk_id": "p96-2-1-1",
+              "code": "2.1.1",
+              "page": 96,
+              "heading": "2.1 Matrices",
+              "excerpt": "2.1 Matrices 2.1.1 Represent information from real situations in the form of matrices.",
+              "lexical": 0.478,
+              "semantic": 0.557,
+              "score": 0.517,
+              "relevant": false
+            }
+          ]
+        }
+      },
+      "synthetic_untagged": {
+        "titles_only": {
+          "best_score": 0.864,
+          "best_semantic": 0.728,
+          "best_relevant_semantic": 0.728,
+          "best_irrelevant_semantic": 0.493,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.864,
+          "best_irrelevant_score": 0.449,
+          "top": [
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 1.0,
+              "semantic": 0.728,
+              "score": 0.864,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-2-variation",
+              "code": null,
+              "page": null,
+              "heading": "§2 Ubahan / Variation",
+              "excerpt": "§2 Ubahan / Variation Murid menerangkan ubahan langsung y = kx, ubahan dengan kuasa dua y = kx², ubahan songsang y = k/x, ubahan songsang kuasa dua y = k/x² dan ubahan bergabung z = kxy. Murid menent…",
+              "lexical": 0.405,
+              "semantic": 0.493,
+              "score": 0.449,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-3-consumer",
+              "code": null,
+              "page": null,
+              "heading": "§3 Matematik pengguna / Consumer mathematics",
+              "excerpt": "§3 Matematik pengguna / Consumer mathematics Murid mengira diskaun dan harga jualan, cukai jualan, faedah mudah I = Prt, komisen, peratus perubahan dan pampasan insurans selepas deduktibel, menggunak…",
+              "lexical": 0.255,
+              "semantic": 0.422,
+              "score": 0.338,
+              "relevant": false
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.843,
+          "best_semantic": 0.853,
+          "best_relevant_semantic": 0.853,
+          "best_irrelevant_semantic": 0.556,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.843,
+          "best_irrelevant_score": 0.543,
+          "top": [
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.834,
+              "semantic": 0.853,
+              "score": 0.843,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-2-variation",
+              "code": null,
+              "page": null,
+              "heading": "§2 Ubahan / Variation",
+              "excerpt": "§2 Ubahan / Variation Murid menerangkan ubahan langsung y = kx, ubahan dengan kuasa dua y = kx², ubahan songsang y = k/x, ubahan songsang kuasa dua y = k/x² dan ubahan bergabung z = kxy. Murid menent…",
+              "lexical": 0.53,
+              "semantic": 0.556,
+              "score": 0.543,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-4-motion",
+              "code": null,
+              "page": null,
+              "heading": "§4 Laju, jarak dan masa / Speed, distance and time",
+              "excerpt": "§4 Laju, jarak dan masa / Speed, distance and time Murid mengira laju purata, jarak dan masa, termasuk masa dalam minit dan laju purata bagi perjalanan dua bahagian. Bagi pecutan seragam, murid mengi…",
+              "lexical": 0.469,
+              "semantic": 0.522,
+              "score": 0.495,
+              "relevant": false
+            }
+          ]
+        }
+      },
+      "retrieval": {
+        "dskp": {
+          "abstained": true,
+          "best_semantic": 0.644,
+          "chunks": []
+        },
+        "synthetic": {
+          "mapped": true,
+          "abstained": false,
+          "best_semantic": 0.853
+        }
+      }
+    },
+    "relations.variation": {
+      "title": "Variation",
+      "standards": [
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 5 (2019, English edition)",
+          "code": "1.1",
+          "title": "Direct Variation"
+        },
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 5 (2019, English edition)",
+          "code": "1.2",
+          "title": "Inverse Variation"
+        },
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 5 (2019, English edition)",
+          "code": "1.3",
+          "title": "Combined variation"
+        }
+      ],
+      "relevant_chunks": 9,
+      "dskp": {
+        "titles_only": {
+          "best_score": 0.62,
+          "best_semantic": 0.552,
+          "best_relevant_semantic": 0.552,
+          "best_irrelevant_semantic": 0.517,
+          "relevant_in_top_3": 3,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.62,
+          "best_irrelevant_score": 0.387,
+          "top": [
+            {
+              "chunk_id": "p93-1-3-2",
+              "code": "1.3.2",
+              "page": 93,
+              "heading": "1.3 Combined variation",
+              "excerpt": "1.3 Combined variation 1.3.2 Solve problems involving combined variation.",
+              "lexical": 0.72,
+              "semantic": 0.521,
+              "score": 0.62,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p93-1-2-3",
+              "code": "1.2.3",
+              "page": 93,
+              "heading": "1.2 Inverse Variation",
+              "excerpt": "1.2 Inverse Variation 1.2.3 Solve problems involving inverse variation.",
+              "lexical": 0.72,
+              "semantic": 0.51,
+              "score": 0.615,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p93-1-3-1",
+              "code": "1.3.1",
+              "page": 93,
+              "heading": "1.3 Combined variation",
+              "excerpt": "1.3 Combined variation 1.3.1 Determine the relation between three or more variables for a combined variation.",
+              "lexical": 0.72,
+              "semantic": 0.5,
+              "score": 0.61,
+              "relevant": true
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.769,
+          "best_semantic": 0.691,
+          "best_relevant_semantic": 0.691,
+          "best_irrelevant_semantic": 0.631,
+          "relevant_in_top_3": 3,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.769,
+          "best_irrelevant_score": 0.615,
+          "top": [
+            {
+              "chunk_id": "p93-1-3-2",
+              "code": "1.3.2",
+              "page": 93,
+              "heading": "1.3 Combined variation",
+              "excerpt": "1.3 Combined variation 1.3.2 Solve problems involving combined variation.",
+              "lexical": 0.915,
+              "semantic": 0.622,
+              "score": 0.769,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p93-1-2-1",
+              "code": "1.2.1",
+              "page": 93,
+              "heading": "1.2 Inverse Variation",
+              "excerpt": "1.2 Inverse Variation 1.2.1 Explain the meaning of inverse variation.",
+              "lexical": 0.911,
+              "semantic": 0.622,
+              "score": 0.767,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p92-1-0-1",
+              "code": "1.0.1",
+              "page": 92,
+              "heading": "1.0.1",
+              "excerpt": "1.0.1 1.0.1 Explain the meaning of direct variation.",
+              "lexical": 0.835,
+              "semantic": 0.691,
+              "score": 0.763,
+              "relevant": true
+            }
+          ]
+        }
+      },
+      "synthetic_untagged": {
+        "titles_only": {
+          "best_score": 0.789,
+          "best_semantic": 0.578,
+          "best_relevant_semantic": 0.578,
+          "best_irrelevant_semantic": 0.451,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.789,
+          "best_irrelevant_score": 0.259,
+          "top": [
+            {
+              "chunk_id": "sec-2-variation",
+              "code": null,
+              "page": null,
+              "heading": "§2 Ubahan / Variation",
+              "excerpt": "§2 Ubahan / Variation Murid menerangkan ubahan langsung y = kx, ubahan dengan kuasa dua y = kx², ubahan songsang y = k/x, ubahan songsang kuasa dua y = k/x² dan ubahan bergabung z = kxy. Murid menent…",
+              "lexical": 1.0,
+              "semantic": 0.578,
+              "score": 0.789,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.066,
+              "semantic": 0.451,
+              "score": 0.259,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-5-notice",
+              "code": null,
+              "page": null,
+              "heading": "This is a synthetic teaching fixture written for the AntiBocor demonstration. It is not an official Malaysian curriculum document.",
+              "excerpt": "This is a synthetic teaching fixture written for the AntiBocor demonstration. It is not an official Malaysian curriculum document.",
+              "lexical": 0.168,
+              "semantic": 0.347,
+              "score": 0.257,
+              "relevant": false
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.731,
+          "best_semantic": 0.808,
+          "best_relevant_semantic": 0.808,
+          "best_irrelevant_semantic": 0.642,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.731,
+          "best_irrelevant_score": 0.607,
+          "top": [
+            {
+              "chunk_id": "sec-2-variation",
+              "code": null,
+              "page": null,
+              "heading": "§2 Ubahan / Variation",
+              "excerpt": "§2 Ubahan / Variation Murid menerangkan ubahan langsung y = kx, ubahan dengan kuasa dua y = kx², ubahan songsang y = k/x, ubahan songsang kuasa dua y = k/x² dan ubahan bergabung z = kxy. Murid menent…",
+              "lexical": 0.654,
+              "semantic": 0.808,
+              "score": 0.731,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.573,
+              "semantic": 0.642,
+              "score": 0.607,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-4-motion",
+              "code": null,
+              "page": null,
+              "heading": "§4 Laju, jarak dan masa / Speed, distance and time",
+              "excerpt": "§4 Laju, jarak dan masa / Speed, distance and time Murid mengira laju purata, jarak dan masa, termasuk masa dalam minit dan laju purata bagi perjalanan dua bahagian. Bagi pecutan seragam, murid mengi…",
+              "lexical": 0.462,
+              "semantic": 0.532,
+              "score": 0.497,
+              "relevant": false
+            }
+          ]
+        }
+      },
+      "retrieval": {
+        "dskp": {
+          "abstained": false,
+          "best_semantic": 0.691,
+          "chunks": [
+            "p93-1-3-2",
+            "p93-1-2-1",
+            "p92-1-0-1"
+          ]
+        },
+        "synthetic": {
+          "mapped": true,
+          "abstained": false,
+          "best_semantic": 0.808
+        }
+      }
+    },
+    "consumer.money": {
+      "title": "Consumer mathematics",
+      "standards": [
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 4 (2019, English edition)",
+          "code": "10.1",
+          "title": "Financial Planning and Management"
+        },
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 5 (2019, English edition)",
+          "code": "3.1",
+          "title": "Risk and insurance coverage"
+        },
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 5 (2019, English edition)",
+          "code": "4.1",
+          "title": "Taxation"
+        }
+      ],
+      "relevant_chunks": 9,
+      "dskp": {
+        "titles_only": {
+          "best_score": 0.485,
+          "best_semantic": 0.554,
+          "best_relevant_semantic": 0.521,
+          "best_irrelevant_semantic": 0.554,
+          "relevant_in_top_3": 0,
+          "first_relevant_rank": 19,
+          "best_relevant_score": 0.412,
+          "best_irrelevant_score": 0.485,
+          "top": [
+            {
+              "chunk_id": "p126-8-1-1",
+              "code": "8.1.1",
+              "page": 126,
+              "heading": "8.1 Mathematical Modeling",
+              "excerpt": "8.1 Mathematical Modeling 8.1.1 Explain Mathematical Modeling.",
+              "lexical": 0.455,
+              "semantic": 0.516,
+              "score": 0.485,
+              "relevant": false
+            },
+            {
+              "chunk_id": "p96-2-1-1",
+              "code": "2.1.1",
+              "page": 96,
+              "heading": "2.1 Matrices",
+              "excerpt": "2.1 Matrices 2.1.1 Represent information from real situations in the form of matrices.",
+              "lexical": 0.4,
+              "semantic": 0.509,
+              "score": 0.455,
+              "relevant": false
+            },
+            {
+              "chunk_id": "p54-3-1-3",
+              "code": "3.1.3",
+              "page": 54,
+              "heading": "3.1 Statement",
+              "excerpt": "3.1 Statement 3.1.3 Determine the truth value of a compound statement.",
+              "lexical": 0.385,
+              "semantic": 0.501,
+              "score": 0.443,
+              "relevant": false
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.49,
+          "best_semantic": 0.683,
+          "best_relevant_semantic": 0.683,
+          "best_irrelevant_semantic": 0.568,
+          "relevant_in_top_3": 3,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.49,
+          "best_irrelevant_score": 0.446,
+          "top": [
+            {
+              "chunk_id": "p102-3-1-2",
+              "code": "3.1.2",
+              "page": 102,
+              "heading": "3.1 Risk and insurance coverage",
+              "excerpt": "3.1 Risk and insurance coverage 3.1.2 Investigate, interpret and perform calculations involving insurance rates and premiums.",
+              "lexical": 0.297,
+              "semantic": 0.683,
+              "score": 0.49,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p102-3-1-3",
+              "code": "3.1.3",
+              "page": 102,
+              "heading": "3.1 Risk and insurance coverage",
+              "excerpt": "3.1 Risk and insurance coverage 3.1.3 Solve problems involving insurance including deductible and co-insurance.",
+              "lexical": 0.281,
+              "semantic": 0.666,
+              "score": 0.474,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p86-10-1-2",
+              "code": "10.1.2",
+              "page": 86,
+              "heading": "10.1 Financial Planning and Management",
+              "excerpt": "10.1 Financial Planning and Management 10.1.2 Construct and present personal financial plans to achieve short-term and long-term financial goals, hence evaluate the feasibility of the financial plans.",
+              "lexical": 0.344,
+              "semantic": 0.603,
+              "score": 0.473,
+              "relevant": true
+            }
+          ]
+        }
+      },
+      "synthetic_untagged": {
+        "titles_only": {
+          "best_score": 0.82,
+          "best_semantic": 0.639,
+          "best_relevant_semantic": 0.639,
+          "best_irrelevant_semantic": 0.521,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.82,
+          "best_irrelevant_score": 0.375,
+          "top": [
+            {
+              "chunk_id": "sec-3-consumer",
+              "code": null,
+              "page": null,
+              "heading": "§3 Matematik pengguna / Consumer mathematics",
+              "excerpt": "§3 Matematik pengguna / Consumer mathematics Murid mengira diskaun dan harga jualan, cukai jualan, faedah mudah I = Prt, komisen, peratus perubahan dan pampasan insurans selepas deduktibel, menggunak…",
+              "lexical": 1.0,
+              "semantic": 0.639,
+              "score": 0.82,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-5-notice",
+              "code": null,
+              "page": null,
+              "heading": "This is a synthetic teaching fixture written for the AntiBocor demonstration. It is not an official Malaysian curriculum document.",
+              "excerpt": "This is a synthetic teaching fixture written for the AntiBocor demonstration. It is not an official Malaysian curriculum document.",
+              "lexical": 0.313,
+              "semantic": 0.436,
+              "score": 0.375,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.13,
+              "semantic": 0.521,
+              "score": 0.325,
+              "relevant": false
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.71,
+          "best_semantic": 0.786,
+          "best_relevant_semantic": 0.786,
+          "best_irrelevant_semantic": 0.606,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.71,
+          "best_irrelevant_score": 0.532,
+          "top": [
+            {
+              "chunk_id": "sec-3-consumer",
+              "code": null,
+              "page": null,
+              "heading": "§3 Matematik pengguna / Consumer mathematics",
+              "excerpt": "§3 Matematik pengguna / Consumer mathematics Murid mengira diskaun dan harga jualan, cukai jualan, faedah mudah I = Prt, komisen, peratus perubahan dan pampasan insurans selepas deduktibel, menggunak…",
+              "lexical": 0.634,
+              "semantic": 0.786,
+              "score": 0.71,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.457,
+              "semantic": 0.606,
+              "score": 0.532,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-4-motion",
+              "code": null,
+              "page": null,
+              "heading": "§4 Laju, jarak dan masa / Speed, distance and time",
+              "excerpt": "§4 Laju, jarak dan masa / Speed, distance and time Murid mengira laju purata, jarak dan masa, termasuk masa dalam minit dan laju purata bagi perjalanan dua bahagian. Bagi pecutan seragam, murid mengi…",
+              "lexical": 0.47,
+              "semantic": 0.527,
+              "score": 0.499,
+              "relevant": false
+            }
+          ]
+        }
+      },
+      "retrieval": {
+        "dskp": {
+          "abstained": false,
+          "best_semantic": 0.683,
+          "chunks": [
+            "p102-3-1-2",
+            "p102-3-1-3",
+            "p86-10-1-2"
+          ]
+        },
+        "synthetic": {
+          "mapped": true,
+          "abstained": false,
+          "best_semantic": 0.786
+        }
+      }
+    },
+    "measurement.motion": {
+      "title": "Speed, distance and time",
+      "standards": [
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 4 (2019, English edition)",
+          "code": "7.1",
+          "title": "Distance-Time Graphs"
+        },
+        {
+          "curriculum": "DSKP KSSM Mathematics Form 4 (2019, English edition)",
+          "code": "7.2",
+          "title": "Speed-Time Graphs"
+        }
+      ],
+      "relevant_chunks": 6,
+      "dskp": {
+        "titles_only": {
+          "best_score": 0.514,
+          "best_semantic": 0.6,
+          "best_relevant_semantic": 0.6,
+          "best_irrelevant_semantic": 0.502,
+          "relevant_in_top_3": 3,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.514,
+          "best_irrelevant_score": 0.451,
+          "top": [
+            {
+              "chunk_id": "p72-7-2-1",
+              "code": "7.2.1",
+              "page": 72,
+              "heading": "7.2 Speed-Time Graphs",
+              "excerpt": "7.2 Speed-Time Graphs 7.2.1 Draw speed-time graphs.",
+              "lexical": 0.471,
+              "semantic": 0.557,
+              "score": 0.514,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p72-7-2-2",
+              "code": "7.2.2",
+              "page": 72,
+              "heading": "7.2 Speed-Time Graphs",
+              "excerpt": "7.2 Speed-Time Graphs 7.2.2 Make a relationship between the area under speed-time graph and the distance travelled, and hence determine the distance.",
+              "lexical": 0.421,
+              "semantic": 0.6,
+              "score": 0.511,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p72-7-1-2",
+              "code": "7.1.2",
+              "page": 72,
+              "heading": "7.1 Distance-Time Graphs",
+              "excerpt": "7.1 Distance-Time Graphs 7.1.2 Interpret distance-time graphs and describe the motion based on the graphs.",
+              "lexical": 0.429,
+              "semantic": 0.553,
+              "score": 0.491,
+              "relevant": true
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.77,
+          "best_semantic": 0.753,
+          "best_relevant_semantic": 0.753,
+          "best_irrelevant_semantic": 0.626,
+          "relevant_in_top_3": 3,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.77,
+          "best_irrelevant_score": 0.607,
+          "top": [
+            {
+              "chunk_id": "p72-7-1-1",
+              "code": "7.1.1",
+              "page": 72,
+              "heading": "7.1 Distance-Time Graphs",
+              "excerpt": "7.1 Distance-Time Graphs 7.1.1 Draw distance-time graphs.",
+              "lexical": 0.868,
+              "semantic": 0.672,
+              "score": 0.77,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p72-7-2-1",
+              "code": "7.2.1",
+              "page": 72,
+              "heading": "7.2 Speed-Time Graphs",
+              "excerpt": "7.2 Speed-Time Graphs 7.2.1 Draw speed-time graphs.",
+              "lexical": 0.857,
+              "semantic": 0.657,
+              "score": 0.757,
+              "relevant": true
+            },
+            {
+              "chunk_id": "p72-7-1-2",
+              "code": "7.1.2",
+              "page": 72,
+              "heading": "7.1 Distance-Time Graphs",
+              "excerpt": "7.1 Distance-Time Graphs 7.1.2 Interpret distance-time graphs and describe the motion based on the graphs.",
+              "lexical": 0.724,
+              "semantic": 0.741,
+              "score": 0.733,
+              "relevant": true
+            }
+          ]
+        }
+      },
+      "synthetic_untagged": {
+        "titles_only": {
+          "best_score": 0.835,
+          "best_semantic": 0.669,
+          "best_relevant_semantic": 0.669,
+          "best_irrelevant_semantic": 0.418,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.835,
+          "best_irrelevant_score": 0.344,
+          "top": [
+            {
+              "chunk_id": "sec-4-motion",
+              "code": null,
+              "page": null,
+              "heading": "§4 Laju, jarak dan masa / Speed, distance and time",
+              "excerpt": "§4 Laju, jarak dan masa / Speed, distance and time Murid mengira laju purata, jarak dan masa, termasuk masa dalam minit dan laju purata bagi perjalanan dua bahagian. Bagi pecutan seragam, murid mengi…",
+              "lexical": 1.0,
+              "semantic": 0.669,
+              "score": 0.835,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.269,
+              "semantic": 0.418,
+              "score": 0.344,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-2-variation",
+              "code": null,
+              "page": null,
+              "heading": "§2 Ubahan / Variation",
+              "excerpt": "§2 Ubahan / Variation Murid menerangkan ubahan langsung y = kx, ubahan dengan kuasa dua y = kx², ubahan songsang y = k/x, ubahan songsang kuasa dua y = k/x² dan ubahan bergabung z = kxy. Murid menent…",
+              "lexical": 0.269,
+              "semantic": 0.416,
+              "score": 0.342,
+              "relevant": false
+            }
+          ]
+        },
+        "expanded": {
+          "best_score": 0.789,
+          "best_semantic": 0.838,
+          "best_relevant_semantic": 0.838,
+          "best_irrelevant_semantic": 0.531,
+          "relevant_in_top_3": 1,
+          "first_relevant_rank": 1,
+          "best_relevant_score": 0.789,
+          "best_irrelevant_score": 0.484,
+          "top": [
+            {
+              "chunk_id": "sec-4-motion",
+              "code": null,
+              "page": null,
+              "heading": "§4 Laju, jarak dan masa / Speed, distance and time",
+              "excerpt": "§4 Laju, jarak dan masa / Speed, distance and time Murid mengira laju purata, jarak dan masa, termasuk masa dalam minit dan laju purata bagi perjalanan dua bahagian. Bagi pecutan seragam, murid mengi…",
+              "lexical": 0.739,
+              "semantic": 0.838,
+              "score": 0.789,
+              "relevant": true
+            },
+            {
+              "chunk_id": "sec-1-linear",
+              "code": null,
+              "page": null,
+              "heading": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable",
+              "excerpt": "§1 Persamaan linear dalam satu pemboleh ubah / Linear equations in one variable Murid menyelesaikan persamaan linear berbentuk ax + b = c, persamaan dengan tanda kurung, persamaan dengan pecahan sepe…",
+              "lexical": 0.437,
+              "semantic": 0.531,
+              "score": 0.484,
+              "relevant": false
+            },
+            {
+              "chunk_id": "sec-2-variation",
+              "code": null,
+              "page": null,
+              "heading": "§2 Ubahan / Variation",
+              "excerpt": "§2 Ubahan / Variation Murid menerangkan ubahan langsung y = kx, ubahan dengan kuasa dua y = kx², ubahan songsang y = k/x, ubahan songsang kuasa dua y = k/x² dan ubahan bergabung z = kxy. Murid menent…",
+              "lexical": 0.44,
+              "semantic": 0.517,
+              "score": 0.478,
+              "relevant": false
+            }
+          ]
+        }
+      },
+      "retrieval": {
+        "dskp": {
+          "abstained": false,
+          "best_semantic": 0.753,
+          "chunks": [
+            "p72-7-1-1",
+            "p72-7-2-1",
+            "p72-7-1-2"
+          ]
+        },
+        "synthetic": {
+          "mapped": true,
+          "abstained": false,
+          "best_semantic": 0.838
+        }
+      }
+    }
+  }
+}
