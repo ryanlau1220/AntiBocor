@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, objectiveTitle, paperName, type Scenario } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** Structural features of some questions, with every flagged feature marked. */
@@ -36,19 +37,20 @@ export function FlagList({ flags, scenario }: { flags: FairnessFlag[]; scenario:
 
 /** The per-paper validation report of any issued paper, including recovery replacements. */
 export function ValidationReportDialog({ formId, scenario }: { formId: string; scenario: Scenario }) {
+  const v = useT().validation
   const [open, setOpen] = useState(false)
   const endpoint = `/forms/${formId}/validation-report`
   const report = useQuery({ queryKey: ['validation', formId], queryFn: () => api<ValidationReport>(endpoint), enabled: open, retry: false })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="ghost" size="sm"><ListChecks /> Validation</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="ghost" size="sm"><ListChecks /> {v.open}</Button></DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Validation report · {paperName(scenario, formId)}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{v.title(paperName(scenario, formId))}</DialogTitle></DialogHeader>
         {report.isError ? <p role="alert" className="text-sm text-compromise">{report.error.message}</p>
           : report.data ? <ValidationBody report={report.data} scenario={scenario} />
-          : <p className="text-sm text-muted-foreground">Checking…</p>}
+          : <p className="text-sm text-muted-foreground">{v.checking}</p>}
         <DialogFooter>
-          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><Download /> Download JSON</a></Button>
+          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><Download /> {v.download}</a></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -56,26 +58,27 @@ export function ValidationReportDialog({ formId, scenario }: { formId: string; s
 }
 
 function ValidationBody({ report, scenario }: { report: ValidationReport; scenario: Scenario }) {
+  const v = useT().validation
   const validated = report.instances.filter((i) => i.passed).length
   const exceeds = (o: Overlap) => !o.same_paper && (o.shared_families > report.max_shared_families || o.shared_instances > report.max_shared_instances)
-  const copyName = (id: string) => `${scenario.network.batches.find((b) => id.endsWith(`-${b.id}`))?.name ?? 'Unknown'} copy`
+  const copyName = (id: string) => `${v.copy(scenario.network.batches.find((b) => id.endsWith(`-${b.id}`))?.name ?? '?')}`
   return (
     <div className="space-y-5 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <Badge variant="outline" className={report.passed ? 'border-verified/40 bg-verified-soft text-verified' : 'border-compromise/40 bg-compromise-soft text-compromise'}>{report.passed ? 'Passed' : 'Failed'}</Badge>
-        <span>{validated} of {report.instances.length} questions validated</span>
-        {!report.blueprint_satisfied && <span className="text-compromise">Blueprint not met</span>}
+        <Badge variant="outline" className={report.passed ? 'border-verified/40 bg-verified-soft text-verified' : 'border-compromise/40 bg-compromise-soft text-compromise'}>{report.passed ? v.passed : v.failed}</Badge>
+        <span>{v.validated(validated, report.instances.length)}</span>
+        {!report.blueprint_satisfied && <span className="text-compromise">{v.blueprintNotMet}</span>}
       </div>
       <section>
-        <p className="eyebrow mb-1">Overlap</p>
+        <p className="eyebrow mb-1">{v.overlap}</p>
         <Table className="font-mono text-[11px]">
           <TableHeader>
-            <TableRow><TableHead>Paper</TableHead><TableHead>Families · cap {report.max_shared_families}</TableHead><TableHead>Questions · cap {report.max_shared_instances}</TableHead></TableRow>
+            <TableRow><TableHead>{v.paper}</TableHead><TableHead>{v.families(report.max_shared_families)}</TableHead><TableHead>{v.questions(report.max_shared_instances)}</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {report.overlap.map((o) => (
               <TableRow key={o.form_id} className={cn(exceeds(o) && 'bg-compromise-soft text-compromise')}>
-                <TableCell className="font-sans">{o.same_paper ? copyName(o.form_id) : paperName(scenario, o.form_id)}{o.same_paper && <Badge variant="outline" className="ml-2 text-muted-foreground">Same paper</Badge>}</TableCell>
+                <TableCell className="font-sans">{o.same_paper ? copyName(o.form_id) : paperName(scenario, o.form_id)}{o.same_paper && <Badge variant="outline" className="ml-2 text-muted-foreground">{v.samePaper}</Badge>}</TableCell>
                 <TableCell>{o.shared_families}</TableCell>
                 <TableCell>{o.shared_instances}</TableCell>
               </TableRow>
@@ -84,17 +87,17 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
         </Table>
       </section>
       <section className="space-y-2">
-        <p className="eyebrow">Structure</p>
+        <p className="eyebrow">{v.structure}</p>
         <ol className="space-y-1 font-mono text-[11px]">
-          {report.profile.questions.map((q, n) => <li key={q.instance_id}>Q{n + 1} · {objectiveTitle(scenario, q.objective_id)} · {q.marks} marks · <Structure questions={[q]} flagged={report.flags.filter((f) => f.objective_id === q.objective_id).map((f) => f.check)} /></li>)}
+          {report.profile.questions.map((q, n) => <li key={q.instance_id}>{v.marksOf(n + 1, objectiveTitle(scenario, q.objective_id), q.marks)} · <Structure questions={[q]} flagged={report.flags.filter((f) => f.objective_id === q.objective_id).map((f) => f.check)} /></li>)}
         </ol>
         {report.flags.length > 0 && <FlagList flags={report.flags} scenario={scenario} />}
       </section>
       <section className="space-y-1">
-        <p className="eyebrow">Artifacts</p>
+        <p className="eyebrow">{v.artifacts}</p>
         {report.artifacts.map((a) => (
           <p key={a.kind} className="font-mono text-[10.5px] break-all">
-            <span className={a.intact ? 'text-verified' : 'text-compromise'}>{a.intact ? 'Intact' : 'Altered'}</span> · {a.kind} · {a.sha256}
+            <span className={a.intact ? 'text-verified' : 'text-compromise'}>{a.intact ? v.intact : v.altered}</span> · {a.kind} · {a.sha256}
           </p>
         ))}
       </section>
