@@ -22,16 +22,18 @@ from antibocor.studio.service import Proposal, assess, author
 from antibocor.studio.sources import DEFAULT_SOURCE, Chunk, Source, excerpt, make_pdf_source, make_source
 
 VARIATION = OBJECTIVES[1]
-GOOD = {"answer": {"name": "k", "min": 2, "max": 9, "step": 1}, "givens": [{"name": "p", "min": 2, "max": 20, "step": 1}],
-        "computed": [{"name": "r", "expression": "k*p"}], "relation": "r = k*p", "show_relation": False,
-        "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-        "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-        "answer_unit": "RM", "source_chunk_ids": ["sec-2-variation"]}
-REVEALS = {**GOOD, "stem_ms": GOOD["stem_ms"] + " {k}", "stem_en": GOOD["stem_en"] + " {k}"}
-SAMPLED = {**GOOD, "relation": "r = k/p", "computed": [{"name": "z", "expression": "p + 1"}], "givens": GOOD["givens"] + [{"name": "r", "min": 1, "max": 60, "step": 1}]}
-NARROW = {**GOOD, "answer": {"name": "k", "min": 2, "max": 2, "step": 1}}
+GOOD = {"answer": {"name": "k", "min": 2, "max": 9, "step": 1, "unit": "RM", "label_ms": "pemalar ubahan k", "label_en": "constant of variation k"},
+        "givens": [{"name": "p", "min": 2, "max": 20, "step": 1, "unit": None, "label_ms": "bilangan helaian", "label_en": "number of sheets"}],
+        "computed": [{"name": "r", "expression": "k*p", "unit": "RM", "label_ms": "kos", "label_en": "cost", "shown": True}], "relation": "r = k*p", "show_relation": False,
+        "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+        "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
+        "source_chunk_ids": ["sec-2-variation"]}
+REVEALS = {**GOOD, "context_ms": GOOD["context_ms"] + " {k}", "context_en": GOOD["context_en"] + " {k}"}
+SAMPLED = {**GOOD, "relation": "r = k/p", "computed": [{"name": "z", "expression": "p + 1", "unit": None, "label_ms": "nilai bantuan", "label_en": "helper value", "shown": False}],
+           "givens": GOOD["givens"] + [{"name": "r", "min": 1, "max": 60, "step": 1, "unit": "RM", "label_ms": "kos", "label_en": "cost"}]}
+NARROW = {**GOOD, "answer": {**GOOD["answer"], "min": 2, "max": 2}}
 DIGEST = "sha256:" + "a" * 64
-GATES = ["language", "citations", "instances", "answers", "concealment", "siblings", "novelty"]
+GATES = ["language", "citations", "instances", "answers", "concealment", "siblings", "novelty", "target", "leakage", "units", "consistency"]
 
 
 def fake_embed(model, texts):
@@ -141,7 +143,8 @@ def test_gates_record_every_check_with_its_evidence():
 
 
 def test_gates_name_the_failing_check():
-    reveals = {**GOOD, "computed": GOOD["computed"] + [{"name": "s", "expression": "k"}], "stem_ms": GOOD["stem_ms"] + " ({s})", "stem_en": GOOD["stem_en"] + " ({s})"}
+    reveals = {**GOOD, "computed": GOOD["computed"] + [{"name": "s", "expression": "k", "unit": None, "label_ms": "nilai s", "label_en": "value s", "shown": True}],
+               "context_ms": GOOD["context_ms"] + " ({s})", "context_en": GOOD["context_en"] + " ({s})"}
     bad = [({**GOOD, "source_chunk_ids": ["sec-3-consumer"]}, "citations", "Cite only retrieved sources: sec-2-variation"),
            (SAMPLED, "instances", "sampled combinations give one positive whole-number answer; compute the shown values"),
            (NARROW, "instances", "Only 19 parameter combinations exist; at least 20 are needed. Widen the parameter ranges."),
@@ -159,12 +162,13 @@ def test_gates_name_the_failing_check():
 
 def test_answer_placeholder_becomes_its_symbol():
     family, validation, notes = assessed(REVEALS)
-    assert validation.passed and "{k}" not in family.stem.en and family.stem.en.endswith(" k")
+    assert validation.passed and "{k}" not in family.stem.en and "constant of variation k" in family.stem.en
     assert notes == ["Code wrote the answer as the symbol k instead of a value placeholder."]
 
 
 def test_code_computes_a_sampled_value_the_relation_determines():
-    sampled = {**GOOD, "givens": GOOD["givens"] + [{"name": "r", "min": 4, "max": 180, "step": 2}], "computed": [{"name": "z", "expression": "p + 1"}]}
+    sampled = {**GOOD, "givens": GOOD["givens"] + [{"name": "r", "min": 4, "max": 180, "step": 2, "unit": "RM", "label_ms": "kos", "label_en": "cost"}],
+               "computed": [{"name": "z", "expression": "p + 1", "unit": None, "label_ms": "nilai bantuan", "label_en": "helper value", "shown": False}]}
     family, validation, notes = assessed(sampled)
     assert validation.passed and validation.valid == validation.checked
     assert notes == ["Code computes r = k*p from the relation instead of sampling it."] and {d.name for d in family.derived} == {"r", "z"}

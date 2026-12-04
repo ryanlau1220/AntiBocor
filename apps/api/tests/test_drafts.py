@@ -40,7 +40,8 @@ def refused(status, call, *args):
 
 def test_a_saved_edit_is_a_new_revision_with_fresh_validation(monkeypatch):
     draft = drafted(monkeypatch)
-    wording = draft.current.family.stem.en + " Show your working."
+    # Prepend a note to the situation so the code-written question stays the final sentence.
+    wording = "Beri perhatian. " + draft.current.family.stem.en
     revised = revise(draft, revision(draft, {"p": {"max": 11}}, stem_en=wording), demo_families(), NOW)
     assert revised.status == "validated" and [r.version for r in revised.revisions] == [1, 2] and draft.revisions == revised.revisions[:1]
     latest = revised.current

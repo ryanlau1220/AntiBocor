@@ -48,7 +48,7 @@ def test_surface_shows_source_wording_samples_and_every_check():
     family, validation = d.current.family, d.current.validation
     texts = [plain(c["text"]) for c in items.values() if c["component"] == "Text"]
     assert {c["component"] for c in items.values()} <= {"Column", "Row", "Card", "Text"}
-    assert [c["id"] for c in items.values() if c["component"] == "Card"] == ["source", "wording", "structure", "samples", "checks"]
+    assert [c["id"] for c in items.values() if c["component"] == "Card"] == ["source", "wording", "quantities", "structure", "samples", "checks"]
     assert "2.1.1 · p. 3 · match 0.81 (lexical 1.00, semantic 0.62)" in texts
     assert d.retrieved[0].excerpt in texts and len(d.retrieved[0].excerpt) <= 200
     assert f"{DEFAULT_SOURCE.title} — {DEFAULT_SOURCE.attribution}" in texts
@@ -62,7 +62,7 @@ def test_surface_shows_source_wording_samples_and_every_check():
         cells = [items[c] for c in items[f"sample_{i}"]["children"]]
         assert [plain(c["text"]) for c in cells] == [item.stem.ms, item.stem.en, f"Answer RM {item.answer}"] and [c.get("weight") for c in cells] == [1, 1, None]
     checks = [t for t in texts if t.startswith(("Passed · ", "Failed · "))]
-    assert len(checks) == len(validation.checks) == 7 and all(t.startswith("Passed · ") for t in checks)
+    assert len(checks) == len(validation.checks) == 11 and all(t.startswith("Passed · ") for t in checks)
     assert "Passed · No structural sibling in the inventory: Shares its arithmetic structure with demo.variation.005, but the wording differs" in checks
     assert "Version 1 · passes every check" in texts
     event = review_event(d)
