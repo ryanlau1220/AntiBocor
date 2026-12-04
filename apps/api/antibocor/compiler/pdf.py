@@ -15,6 +15,7 @@ import re
 import qrcode
 import typst
 
+from antibocor.compiler.blueprints import assign, slot_specs
 from antibocor.compiler.service import answer_text, with_unit
 from antibocor.domain.models import OPTION_LABELS, Compilation, ExamForm, MultipleChoiceInstance
 
@@ -45,10 +46,25 @@ def _payload(compilation: Compilation, form: ExamForm, marking: bool) -> dict:
     site = next(s for s in compilation.storage_sites if s.id == form.storage_site_id)
     sitting = compilation.blueprint.sitting
     questions = []
+    section_by_item = {}
+    sections = compilation.blueprint.sections
+    if len(sections) > 1:
+        ordered = sorted(form.instances, key=lambda item: (item.family_id, item.id))
+        assigned = assign(ordered, slot_specs(compilation.blueprint))
+        if any(spec is None for spec in assigned):
+            raise ValueError("The form does not fill its blueprint sections")
+        section_by_item = {item.id: spec.section_id for item, spec in zip(ordered, assigned)}
+    section_titles = {section.id: section.title for section in sections}
+    previous_section = None
     for number, item in enumerate(form.instances, 1):
         choice = isinstance(item, MultipleChoiceInstance)
         options = [{"label": label, "text": with_unit(value, item.answer_unit)} for label, value in zip(OPTION_LABELS, item.options)] if choice else []
         question = {"number": number, "kind": item.kind, "prompt": {"ms": item.prompt.ms, "en": item.prompt.en}, "math": _math(item), "marks": item.marks, "options": options}
+        section = section_by_item.get(item.id)
+        if section and section != previous_section:
+            title = section_titles[section]
+            question["section"] = {"ms": title.ms, "en": title.en}
+            previous_section = section
         if marking:
             question["answer"] = answer_text(item)
             if choice:

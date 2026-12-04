@@ -7,6 +7,10 @@
 #text(size: 8.5pt)[Jawab semua soalan. Tunjukkan langkah kerja anda. \ #emph[Answer all questions. Show your working.]]
 
 #for q in data.questions {
+  if "section" in q {
+    v(5mm)
+    text(size: 11pt, weight: "bold")[#q.section.ms / #q.section.en]
+  }
   v(4mm)
   question(q, {
     // The options row is placed over the top of the working space, so a

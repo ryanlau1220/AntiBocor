@@ -466,8 +466,11 @@ def test_wrong_marking_steps_are_repaired_alone(clean, monkeypatch):
     wrong = {**GOOD, "steps": [{"expression": "r - p", "marks": 3, "label_ms": "tolak", "label_en": "subtract"}]}
     family, validation, _ = assessed(wrong)
     assert set(failing(validation)) >= {"instances", "working"} and "marking step" in failing(validation)["instances"]
-    _, _, draft = author_run(monkeypatch, [wrong, only(GOOD, "steps")])
+    sent, _, draft = author_run(monkeypatch, [wrong, only(GOOD, "steps")])
     assert draft.status == "validated" and [(a.kind, a.fields) for a in draft.attempts][1] == ("repair", ["steps"])
+    prompt = sent[1][0][-1].parts[0].content
+    assert "Values explicitly present in both contexts: p, r." in prompt
+    assert "The target is k; do not use it in marking steps or distractors." in prompt
 
 
 def test_the_brief_reaches_the_prompt_as_data(clean, monkeypatch):

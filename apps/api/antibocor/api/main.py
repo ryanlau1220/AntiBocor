@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from antibocor.api import incidents, scenarios, state, studio
+from antibocor.api import incidents, resilience, scenarios, state, studio
 from antibocor.api.common import Strict, active_scenario, lock
 from antibocor.api.contracts import ActiveDeployments, Deployment, Incident, Plan, ScenarioState, ScenarioSummary
 from antibocor.api.compiler_routes import router as compiler_router
@@ -42,6 +42,7 @@ class ScenarioResponse(Strict):
 
 app = FastAPI(title="AntiBocor", version="0.2.0")
 app.include_router(incidents.router)
+app.include_router(resilience.router)
 app.include_router(studio.router)
 app.include_router(compiler_router)
 app.include_router(scenarios.router)

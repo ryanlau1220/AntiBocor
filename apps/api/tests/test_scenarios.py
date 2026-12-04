@@ -1,5 +1,9 @@
 from itertools import combinations
+from io import BytesIO
+import json
+import zipfile
 
+import pypdfium2 as pdfium
 import pytest
 
 from antibocor.api import state
@@ -53,13 +57,42 @@ def test_each_preset_creates_a_valid_scenario_that_compiles(client, preset):
     assert len(compilation["forms"]) == len(network.batches) + blueprint.reserve_count
     families = [{item["family_id"] for item in form["instances"]} for form in compilation["forms"]]
     assert max(len(a & b) for a, b in combinations(families, 2)) <= blueprint.max_shared_families
+    if preset == "booklet":
+        assert len(workspace["families"]) == 60
+        assert blueprint.total_marks == 55
+        pdfs = {}
+        for form in compilation["forms"]:
+            assert len(form["instances"]) == 20
+            assert sum(item["kind"] == "multiple_choice" for item in form["instances"]) == 8
+            assert sum(item["kind"] == "numeric" for item in form["instances"]) == 12
+            assert form["total_marks"] == 55
+            for kind in ("paper", "marking-scheme"):
+                response = client.get(f"/api/forms/{form['id']}/{kind}")
+                assert response.status_code == 200 and response.content.startswith(b"%PDF-")
+                pdfs[(form["id"], kind)] = response.content
+                document = pdfium.PdfDocument(response.content)
+                try:
+                    text = "\n".join(document[i].get_textpage().get_text_range() for i in range(len(document)))
+                finally:
+                    document.close()
+                assert "Bahagian A / Section A" in text and "Bahagian B / Section B" in text
+                assert ("Jawapan / Answer:" in text) == (kind == "marking-scheme")
+        package = client.get(f"/api/compilations/{compilation['id']}/package")
+        assert package.status_code == 200 and package.headers["content-type"] == "application/zip"
+        with zipfile.ZipFile(BytesIO(package.content)) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["blueprint"]["total_marks"] == 55
+            assert len(manifest["batches"]) == 2 and len(manifest["reserves"]) == 1
+            for (form_id, kind), content in pdfs.items():
+                folder = "papers" if kind == "paper" else "marking-schemes"
+                assert archive.read(f"{folder}/{form_id}-{kind}.pdf") == content
     assert blueprint.max_shared_families == (1 if preset == "national" else 0)
     assert client.get("/api/scenario").json()["scenario"]["issued"]
 
 
 def test_presets_are_listed_from_the_backend(client):
     listed = client.get("/api/presets").json()
-    assert [p["id"] for p in listed] == ["quick", "school", "state", "national"]
+    assert [p["id"] for p in listed] == ["quick", "school", "state", "national", "booklet"]
     assert all("Synthetic" in p["description"] for p in listed)
 
 

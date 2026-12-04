@@ -6,6 +6,10 @@
 #title-block(data)
 
 #for q in data.questions {
+  if "section" in q {
+    v(5mm)
+    text(size: 11pt, weight: "bold")[#q.section.ms / #q.section.en]
+  }
   v(4mm)
   if q.kind == "multiple_choice" {
     question(q, {

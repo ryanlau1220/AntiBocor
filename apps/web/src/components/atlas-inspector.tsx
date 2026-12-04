@@ -1,12 +1,13 @@
 import { ArrowRight, FileSearch, Layers3 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { StatusStamp } from '@/components/paper'
-import { nf, paperName, type Impact, type Scenario } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { nf, paperName, totalCandidates, type Impact, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { Selection } from '@/components/atlas'
 
-/** The five-second story: what one leaked paper reaches under the current deployment versus the shared-paper baseline. */
+/** A summary of the current distribution and, when available, its shared-paper baseline. */
 export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileShared, busy }: {
   scenario: Scenario
   latest?: { id: string; impact: Impact }
@@ -16,67 +17,45 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
 }) {
   const t = useT()
   const deployed = scenario.active_deployments
-  const total = deployed?.total_candidate_count ?? 0
+  const total = deployed?.total_candidate_count ?? totalCandidates(scenario)
   const baseline = deployed?.shared_baseline
   const worst = deployed?.worst_reach_candidate_count ?? 0
   const isolated = scenario.compilation?.mode !== 'shared'
+  const headline = latest ? `${t.containment.affected}: ${nf.format(latest.impact.affected_candidate_count)} ${t.atlas.candidatesLabel}`
+    : deployed && isolated ? t.atlas.isolatedHeadline(scenario.network.batches.length, total)
+    : scenario.compilation ? t.atlas.sharedHeadline(total) : t.atlas.notCompiledHeadline
+  const detail = latest ? t.containment.summary(latest.impact.affected_candidate_count, latest.impact.total_candidate_count, Math.round(latest.impact.total_candidate_count ? latest.impact.affected_candidate_count / latest.impact.total_candidate_count * 100 : 0))
+    : deployed && isolated ? t.atlas.isolatedDetail(worst, total)
+    : scenario.compilation ? t.atlas.sharedDetail(total) : t.atlas.notCompiledDetail
   return (
-    <section aria-label={t.atlas.comparison} className="paper-sheet p-6">
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div>
-          <p className="eyebrow mb-2">{t.atlas.eyebrow}</p>
-          {latest ? (
-            <>
-              <h2 className="font-display text-2xl leading-tight text-ink">{t.containment.affected}: {nf.format(latest.impact.affected_candidate_count)} {t.atlas.candidatesLabel}</h2>
-              <p className="mt-2 max-w-prose text-sm text-ink-soft">{t.containment.summary(latest.impact.affected_candidate_count, latest.impact.total_candidate_count, Math.round(latest.impact.total_candidate_count ? latest.impact.affected_candidate_count / latest.impact.total_candidate_count * 100 : 0))}</p>
-            </>
-          ) : deployed && isolated ? (
-            <>
-              <h2 className="font-display text-2xl leading-tight text-ink">{t.atlas.isolatedHeadline(scenario.network.storage_sites.filter((s) => s.id !== scenario.network.reserve_storage_site_id).length, total)}</h2>
-              <p className="mt-2 max-w-prose text-sm text-ink-soft">{t.atlas.isolatedDetail(worst, total)}</p>
-            </>
-          ) : scenario.compilation ? (
-            <>
-              <h2 className="font-display text-2xl leading-tight text-ink">{t.atlas.sharedHeadline(total)}</h2>
-              <p className="mt-2 max-w-prose text-sm text-ink-soft">{t.atlas.sharedDetail(total)}</p>
-            </>
-          ) : (
-            <>
-              <h2 className="font-display text-2xl leading-tight text-ink">{t.atlas.notCompiledHeadline}</h2>
-              <p className="mt-2 max-w-prose text-sm text-ink-soft">{t.atlas.notCompiledDetail}</p>
-            </>
-          )}
-          <div className="mt-5 flex flex-wrap gap-2">
+    <section aria-label={t.atlas.comparison} className="overflow-hidden border border-ink bg-ink text-sheet">
+      <div className="grid md:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.6fr)]">
+        <div className="p-6 sm:p-8">
+          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.eyebrow}</p>
+          <h2 className="max-w-2xl font-display text-3xl leading-tight text-sheet sm:text-4xl">{headline}</h2>
+          <p className="mt-3 max-w-prose text-sm text-sheet/75">{detail}</p>
+          <div className="mt-6 flex flex-wrap gap-2">
             {!scenario.compilation || !isolated ? (
-              <button type="button" disabled={busy} onClick={onCompileIsolated} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50">
-                <Layers3 className="size-4" /> {busy ? '…' : t.atlas.compileIsolated}
-              </button>
+              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Layers3 /> {busy ? '…' : t.atlas.compileIsolated}</Button>
             ) : (
-              <Link to="/forensics" search={{ incident: undefined }} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
-                <FileSearch className="size-4" /> {t.atlas.investigate}
-              </Link>
+              <Button asChild className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Link to="/forensics" search={{ incident: undefined }}><FileSearch /> {t.atlas.investigate}</Link></Button>
             )}
-            {scenario.compilation && (
-              <button type="button" disabled={busy} onClick={onCompileShared} className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-4 text-sm font-medium shadow-sm hover:bg-canvas disabled:pointer-events-none disabled:opacity-50">
-                {busy ? '…' : t.atlas.compileShared}
-              </button>
-            )}
+            {scenario.compilation && <Button variant="outline" disabled={busy} onClick={onCompileShared} className="border-sheet/40 bg-transparent text-sheet hover:bg-sheet/10 hover:text-sheet">{busy ? '…' : t.atlas.compileShared}</Button>}
           </div>
         </div>
-        {deployed && baseline && isolated && (
-          <div aria-label={t.atlas.comparison} className="border-l border-rule pl-6">
-            <p className="eyebrow mb-3">{t.atlas.comparison}</p>
-            <dl className="space-y-4">
-              <div>
-                <dt className="text-sm text-ink-soft">{t.atlas.oneLeakReaches} · {t.pages.compile}</dt>
-                <dd className="numeral text-3xl text-verified">{nf.format(worst)}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-ink-soft">{t.atlas.oneLeakReaches} · {t.stage.sharedBaseline}</dt>
-                <dd className="numeral text-3xl text-compromise">{nf.format(baseline.reach_candidate_count)}</dd>
-              </div>
+        {deployed && baseline && isolated ? (
+          <div aria-label={t.atlas.comparison} className="border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
+            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.comparison}</p>
+            <dl className="grid grid-cols-2 gap-4">
+              <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches} · {t.atlas.compileIsolated}</dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(worst)}</dd></div>
+              <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches} · {t.stage.sharedBaseline}</dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(baseline.reach_candidate_count)}</dd></div>
             </dl>
-            <p className="mt-4 font-mono text-[11px] text-muted-foreground">{scenario.active?.forms.length ?? 0} {t.atlas.papersLabel} · {deployed.shared_families_between_papers} {t.atlas.sharedFamiliesLabel}</p>
+            <p className="mt-4 font-mono text-[11px] text-sheet/70">{scenario.active?.forms.length ?? 0} {t.atlas.papersLabel} · {deployed.shared_families_between_papers} {t.atlas.sharedFamiliesLabel}</p>
+          </div>
+        ) : (
+          <div className="flex items-end justify-between gap-4 border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
+            <div><p className="font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.population}</p><p className="numeral mt-2 text-5xl text-sheet">{nf.format(total)}</p><p className="mt-1 text-sm text-sheet/75">{t.atlas.candidatesLabel}</p></div>
+            <div className="text-right"><p className="numeral text-3xl text-sheet">{scenario.network.storage_sites.filter((site) => site.id !== scenario.network.reserve_storage_site_id).length}</p><p className="text-sm text-sheet/75">{t.atlas.vaultsLabel}</p></div>
           </div>
         )}
       </div>
@@ -102,8 +81,8 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
       const exposedBatches = batches.filter((b) => impact?.affected_batch_ids?.includes(b.id))
       const uncertainBatches = batches.filter((b) => impact?.related?.some((r) => r.batch_ids.includes(b.id) && !impact.affected_batch_ids.includes(b.id)))
       const population = batches.reduce((sum, b) => sum + b.centres.reduce((s, c) => s + c.candidate_count, 0), 0)
-      const form = scenario.active?.forms.find((f) => batches.some((b) => b.id === f.batch_id))
-      body = { title: site.name, kind: 'storage_site', paper: form ? paperName(scenario, form.id) : null, siteName: site.name,
+      const forms = scenario.active?.forms.filter((f) => batches.some((b) => b.id === f.batch_id)) ?? []
+      body = { title: site.name, kind: 'storage_site', paper: forms.length ? forms.map((f) => paperName(scenario, f.id)).join(', ') : null, siteName: site.name,
                population, centres: batches.reduce((sum, b) => sum + b.centres.length, 0),
                exposure: exposedBatches.length ? 'exposed' : uncertainBatches.length ? 'uncertain' : 'none' }
     }
@@ -146,7 +125,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.currentPaper}</dt>
-              <dd className="font-mono text-xs text-ink">{body.paper ?? t.network.noPaper}{body.paperSource && body.paperSource !== 'original' ? ` (${body.paperSource})` : ''}</dd>
+              <dd className="min-w-0 text-right font-mono text-xs break-words text-ink">{body.paper ?? t.network.noPaper}{body.paperSource && body.paperSource !== 'original' ? ` (${body.paperSource})` : ''}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.population}</dt>
@@ -165,6 +144,9 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
             <Link to="/recovery" search={{ incident: latestIncidentId }} className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-compromise bg-compromise-soft px-4 text-sm font-medium text-compromise hover:bg-compromise-soft/70">
               {t.atlas.openRecovery} <ArrowRight className="size-4" />
             </Link>
+          )}
+          {scenario.active && selection && (selection.kind === 'storage_site' || selection.kind === 'batch') && (
+            <a href={`/compile?simulation_type=${selection.kind}&simulation_id=${encodeURIComponent(selection.id)}#resilience-lab`} className="mt-4 inline-flex text-sm font-medium text-ink underline underline-offset-4 hover:text-verified">Explore this exposure <ArrowRight className="ml-2 size-4" /></a>
           )}
           <Link to="/network" className="mt-4 inline-flex text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t.atlas.editNetwork}</Link>
         </>

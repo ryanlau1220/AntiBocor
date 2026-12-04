@@ -36,14 +36,14 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
         const exposed = affected.has(batch.id)
         const doubtful = uncertain.has(batch.id)
         const siteBreached = breached.has(site.id)
-        const selected = selection?.kind === 'batch' && selection.id === batch.id || selection?.kind === 'storage_site' && selection.id === site.id
+        const selected = selection?.kind === 'storage_site' && selection.id === site.id
         return (
           <div key={batch.id} className="rise flex flex-col" style={{ animationDelay: `${index * 80}ms` }}>
             <button
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect(selection?.kind === 'storage_site' && selection.id === site.id ? null : { kind: 'storage_site', id: site.id })}
-              className={cn('relative w-full rounded-lg border bg-card px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+              className={cn('relative w-full border border-rule bg-card px-4 py-3 text-left transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                 siteBreached && 'border-compromise bg-compromise-soft pulse-ring', selected && 'outline-2 outline-offset-2 outline-ink')}
             >
               <span className="flex items-center gap-2">
@@ -53,24 +53,26 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
               </span>
               <span className="mt-1 block font-mono text-[11px] text-muted-foreground">{!form ? t.network.noPaper : form.storage_site_id === site.id ? t.network.holds(paperName(scenario, form.id)) : t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</span>
             </button>
-            <div className="flex justify-center py-1 text-border" aria-hidden="true">↓</div>
-            <button
-              type="button"
-              aria-pressed={selection?.kind === 'batch' && selection.id === batch.id}
-              onClick={() => onSelect(selection?.kind === 'batch' && selection.id === batch.id ? null : { kind: 'batch', id: batch.id })}
-              className={cn('flex-1 rounded-lg border bg-card p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+            <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
+            <div className={cn('flex flex-1 flex-col border border-rule bg-card transition-colors',
                 exposed && 'border-compromise/70 bg-compromise-soft/70', doubtful && 'border-dashed border-uncertain bg-uncertain-soft',
-                !exposed && !doubtful && switched && 'border-verified/60 bg-verified-soft/60',
-                selection?.kind === 'batch' && selection.id === batch.id && 'outline-2 outline-offset-2 outline-ink')}
-            >
-              <span className="flex items-start justify-between gap-2">
-                <span className="block">
-                  <span className="eyebrow block">{t.network.batch}</span>
-                  <span className="font-display text-xl font-medium text-ink">{batch.name}</span>
+                !exposed && !doubtful && switched && 'border-verified/60 bg-verified-soft/60')}>
+              <button
+                type="button"
+                aria-pressed={selection?.kind === 'batch' && selection.id === batch.id}
+                onClick={() => onSelect(selection?.kind === 'batch' && selection.id === batch.id ? null : { kind: 'batch', id: batch.id })}
+                className={cn('w-full px-4 pt-4 text-left hover:text-verified focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                  selection?.kind === 'batch' && selection.id === batch.id && 'outline-2 outline-offset-2 outline-ink')}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="block">
+                    <span className="eyebrow block">{t.network.batch}</span>
+                    <span className="font-display text-xl font-medium text-ink">{batch.name}</span>
+                  </span>
+                  {exposed ? <StatusStamp tone="compromise">{t.network.exposed}</StatusStamp> : doubtful ? <StatusStamp tone="uncertain">{t.network.uncertain}</StatusStamp> : switched ? <StatusStamp tone="verified">{sources.get(batch.id) === 'reserve' ? t.network.reserveActive : t.network.replaced}</StatusStamp> : form ? <StatusStamp tone="neutral">{t.network.sealed}</StatusStamp> : null}
                 </span>
-                {exposed ? <StatusStamp tone="compromise">{t.network.exposed}</StatusStamp> : doubtful ? <StatusStamp tone="uncertain">{t.network.uncertain}</StatusStamp> : switched ? <StatusStamp tone="verified">{sources.get(batch.id) === 'reserve' ? t.network.reserveActive : t.network.replaced}</StatusStamp> : form ? <StatusStamp tone="neutral">{t.network.sealed}</StatusStamp> : null}
-              </span>
-              <ul className="mt-3 space-y-1.5">
+              </button>
+              <ul className="mt-3 flex-1 space-y-1 px-3">
                 {batch.centres.map((centre) => {
                   const centreSelected = selection?.kind === 'centre' && selection.id === centre.id
                   return (
@@ -78,8 +80,8 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                       <button
                         type="button"
                         aria-pressed={centreSelected}
-                        onClick={(event) => { event.stopPropagation(); onSelect(centreSelected ? null : { kind: 'centre', id: centre.id }) }}
-                        className={cn('flex w-full items-center justify-between rounded px-2 py-0.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink', centreSelected && 'bg-canvas outline-1 outline-ink')}
+                        onClick={() => onSelect(centreSelected ? null : { kind: 'centre', id: centre.id })}
+                        className={cn('flex min-h-9 w-full items-center justify-between gap-2 px-2 py-1 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink', centreSelected && 'bg-muted outline-1 outline-ink')}
                       >
                         <span className="text-ink-soft">{centre.name}</span>
                         <span className="font-mono text-xs tabular-nums text-ink">{nf.format(centre.candidate_count)}</span>
@@ -88,26 +90,26 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                   )
                 })}
               </ul>
-              <span className="mt-3 flex items-center justify-between border-t pt-2">
+              <span className="mx-4 mt-3 flex items-center justify-between border-t pt-2 pb-3">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /> {t.network.candidates}</span>
                 <span className={cn('numeral text-2xl', exposed ? 'text-compromise' : doubtful ? 'text-uncertain' : 'text-ink')}>{nf.format(candidates(batch))}</span>
               </span>
-            </button>
+            </div>
           </div>
         )
       })}
       {reserveSite && (
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
-          <div className="rounded-lg border border-control bg-card px-4 py-3">
+          <div className="border border-control bg-card px-4 py-3">
             <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
             <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t.network.reserveApart}</p>
           </div>
-          <div className="flex justify-center py-1 text-border" aria-hidden="true">↓</div>
+          <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
           <button
             type="button"
             aria-pressed={selection?.kind === 'storage_site' && selection.id === reserveSite.id}
             onClick={() => onSelect(selection?.kind === 'storage_site' && selection.id === reserveSite.id ? null : { kind: 'storage_site', id: reserveSite.id })}
-            className="flex-1 rounded-lg border border-control bg-card p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="flex-1 border border-control bg-card p-4 hover:border-ink text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             <span className="eyebrow block">{t.network.sealedReserves}</span>
             <span className="numeral block text-3xl text-ink">{sealed.length}</span>

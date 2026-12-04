@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { FileText, Layers3, ScrollText } from 'lucide-react'
+import { FileArchive, FileText, Layers3, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { Blueprint, BlueprintCheck, BlueprintIssue, ReplayReport } from '@/client'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
+import { BlueprintEditor } from '@/components/blueprint-editor'
+import { ResilienceLab } from '@/components/resilience-lab'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -42,8 +44,8 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   const checkedBlueprint = { ...blueprint, ...Object.fromEntries(policyFields.map(([key]) => [key, policyValue(key)])) }
   // Live feasibility of the edited policy, exactly what compile would send; nothing is saved.
   const feasibility = useQuery({
-    queryKey: ['blueprint-check', data.scenario.id, checkedBlueprint.max_shared_families, checkedBlueprint.max_shared_instances, checkedBlueprint.reserve_count, options.mode],
-    queryFn: () => api<BlueprintCheck>(`/scenarios/${data.scenario.id}/blueprint/check`, { ...checkedBlueprint, mode: options.mode }),
+    queryKey: ['blueprint-check', data.scenario.id, data.blueprint.version, checkedBlueprint.max_shared_families, checkedBlueprint.max_shared_instances, checkedBlueprint.reserve_count, options.mode],
+    queryFn: () => api<BlueprintCheck>(`/scenarios/${data.scenario.id}/blueprint/check?mode=${options.mode}`, checkedBlueprint),
     enabled: edited,
     retry: false,
     staleTime: 30_000,
@@ -105,13 +107,16 @@ function CompileWorkspace({ data }: { data: Scenario }) {
               </div>
             )}
             <Button className="mt-2 w-full" size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>
+            {c && <a href="#resilience-lab" className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">Explore exposure <span aria-hidden="true">↓</span></a>}
             {c && (
               <div className="mt-3 space-y-2">
                 <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{c.solver_status} in {c.solver_seconds.toFixed(2)} s · objective {nf.format(c.solver_objective)} · {c.solver_settings.workers} worker · OR-Tools {c.solver_version} · seed {c.seed}</p>
                 <ReplayBadge compilation={c} />
+                <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><FileArchive /> Download distribution package</a></Button>
               </div>
             )}
           </div>
+          <div className="rounded-lg border bg-card p-5"><BlueprintEditor key={`${data.scenario.id}-${data.blueprint.version}`} scenario={data} /></div>
           {compile.isError && (
             <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">
               <p className="font-semibold">{t.printRoom.nothingPublished}</p>
@@ -146,6 +151,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
               </div>
             </section>
           )}
+          {c && <ResilienceLab key={`${data.scenario.id}-${data.state?.compilation_id}-${data.state?.version}`} scenario={data} />}
           {c && <Fairness compilation={c} scenario={data} />}
           {c && <p className="mt-4 text-xs text-muted-foreground">Same blueprint and marks on every paper. Items are uncalibrated: structural checks do not establish psychometric equivalence. <a className="underline" href={`/api/compilations/${c.id}/manifest`} target="_blank" rel="noreferrer">Open the manifest</a> for the input snapshot and artifact hashes.</p>}
         </section>

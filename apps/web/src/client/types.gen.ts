@@ -2428,7 +2428,7 @@ export type NewScenario = {
     /**
      * Preset
      */
-    preset: 'quick' | 'school' | 'state' | 'national' | 'generated';
+    preset: 'quick' | 'school' | 'state' | 'national' | 'booklet' | 'generated';
     generator?: NetworkGenerator | null;
 };
 
@@ -3209,13 +3209,178 @@ export type PlanRequest = {
 };
 
 /**
+ * Policy
+ */
+export type Policy = {
+    /**
+     * Mode
+     */
+    mode: 'isolated' | 'shared';
+    /**
+     * Reserve Count
+     */
+    reserve_count: number;
+    /**
+     * Max Shared Families
+     */
+    max_shared_families: number;
+    /**
+     * Max Shared Instances
+     */
+    max_shared_instances: number;
+};
+
+/**
+ * PolicyComparison
+ */
+export type PolicyComparison = {
+    /**
+     * Scenario Id
+     */
+    scenario_id: string;
+    /**
+     * Scenario Generation
+     */
+    scenario_generation: number;
+    /**
+     * Blueprint Version
+     */
+    blueprint_version: number;
+    /**
+     * Seed
+     */
+    seed: number;
+    /**
+     * Deterministic Time Limit
+     */
+    deterministic_time_limit: number;
+    /**
+     * Solver Wall Limit Seconds
+     */
+    solver_wall_limit_seconds: number;
+    /**
+     * Results
+     */
+    results: Array<PolicyResult>;
+};
+
+/**
+ * PolicyComparisonRequest
+ */
+export type PolicyComparisonRequest = {
+    /**
+     * Policies
+     */
+    policies: Array<Policy>;
+    /**
+     * Seed
+     */
+    seed?: number;
+    /**
+     * Deterministic Time Limit
+     */
+    deterministic_time_limit?: number;
+};
+
+/**
+ * PolicyResult
+ */
+export type PolicyResult = {
+    policy: Policy;
+    /**
+     * Status
+     */
+    status: 'feasible' | 'infeasible' | 'unknown' | 'unavailable';
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Compiler Code
+     */
+    compiler_code: string | null;
+    /**
+     * Shortages
+     */
+    shortages: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Solver Status
+     */
+    solver_status: 'OPTIMAL' | 'FEASIBLE' | null;
+    /**
+     * Solver Seconds
+     */
+    solver_seconds: number | null;
+    /**
+     * Solver Deterministic Time
+     */
+    solver_deterministic_time: number | null;
+    /**
+     * Total Candidates
+     */
+    total_candidates: number | null;
+    /**
+     * Shared Families Between Papers
+     */
+    shared_families_between_papers: number | null;
+    /**
+     * Fairness Flags
+     */
+    fairness_flags: number | null;
+    /**
+     * Worst Site Candidates
+     */
+    worst_site_candidates: number | null;
+    /**
+     * Worst Sites
+     */
+    worst_sites: Array<PolicyWorstSite>;
+};
+
+/**
+ * PolicyWorstSite
+ */
+export type PolicyWorstSite = {
+    /**
+     * Site Id
+     */
+    site_id: string;
+    /**
+     * Site Name
+     */
+    site_name: string;
+    /**
+     * Affected Candidates
+     */
+    affected_candidates: number;
+    /**
+     * Uncertain Related Candidates
+     */
+    uncertain_related_candidates: number;
+    /**
+     * Required Reserves
+     */
+    required_reserves: number;
+    /**
+     * Eligible Reserves
+     */
+    eligible_reserves: number;
+    /**
+     * Reserve Capacity Sufficient
+     */
+    reserve_capacity_sufficient: boolean | null;
+};
+
+/**
  * PresetSummary
  */
 export type PresetSummary = {
     /**
      * Id
      */
-    id: 'quick' | 'school' | 'state' | 'national';
+    id: 'quick' | 'school' | 'state' | 'national' | 'booklet';
     /**
      * Name
      */
@@ -3575,6 +3740,26 @@ export type Related = {
      */
     candidate_count: number;
     [key: string]: unknown;
+};
+
+/**
+ * Replacement
+ */
+export type Replacement = {
+    /**
+     * Status
+     */
+    status: 'recompilation_available' | 'intervention_required' | 'no_primary_affected';
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Shortages
+     */
+    shortages?: Array<{
+        [key: string]: unknown;
+    }>;
 };
 
 /**
@@ -4243,6 +4428,162 @@ export type Shortage = {
      */
     remaining_instances?: number | null;
     [key: string]: unknown;
+};
+
+/**
+ * SimulationImpact
+ */
+export type SimulationImpact = {
+    /**
+     * Affected Form Ids
+     */
+    affected_form_ids: Array<string>;
+    /**
+     * Affected Batch Ids
+     */
+    affected_batch_ids: Array<string>;
+    /**
+     * Affected Candidate Count
+     */
+    affected_candidate_count: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
+    /**
+     * Outside Recorded Exposure
+     */
+    outside_recorded_exposure: number;
+    /**
+     * Uncertain Related Candidate Count
+     */
+    uncertain_related_candidate_count: number;
+    /**
+     * Excluded Family Ids
+     */
+    excluded_family_ids: Array<string>;
+    /**
+     * Excluded Instance Ids
+     */
+    excluded_instance_ids: Array<string>;
+    /**
+     * Compromised Reserve Ids
+     */
+    compromised_reserve_ids: Array<string>;
+    /**
+     * Eligible Reserve Ids
+     */
+    eligible_reserve_ids: Array<string>;
+    /**
+     * Required Reserves
+     */
+    required_reserves: number;
+    /**
+     * Reserve Capacity Sufficient
+     */
+    reserve_capacity_sufficient: boolean | null;
+};
+
+/**
+ * SimulationRequest
+ */
+export type SimulationRequest = {
+    /**
+     * Scopes
+     */
+    scopes: Array<SimulationScope>;
+    /**
+     * Check Replacement
+     */
+    check_replacement?: boolean;
+};
+
+/**
+ * SimulationResult
+ */
+export type SimulationResult = {
+    /**
+     * Scenario Id
+     */
+    scenario_id: string;
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * View Version
+     */
+    view_version: number;
+    /**
+     * Scopes
+     */
+    scopes: Array<SimulationScope>;
+    current: SimulationImpact;
+    shared_baseline: SimulationImpact | null;
+    /**
+     * Shared Baseline Reason
+     */
+    shared_baseline_reason: string | null;
+    replacement: Replacement | null;
+};
+
+/**
+ * SimulationScope
+ */
+export type SimulationScope = {
+    /**
+     * Type
+     */
+    type: 'instance' | 'family' | 'batch' | 'paper' | 'storage_site';
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * SiteAnalysis
+ */
+export type SiteAnalysis = {
+    /**
+     * Scenario Id
+     */
+    scenario_id: string;
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * View Version
+     */
+    view_version: number;
+    /**
+     * Complete
+     */
+    complete: boolean;
+    /**
+     * Site Limit
+     */
+    site_limit: number;
+    /**
+     * Sites
+     */
+    sites: Array<SiteResult>;
+};
+
+/**
+ * SiteResult
+ */
+export type SiteResult = {
+    /**
+     * Site Id
+     */
+    site_id: string;
+    /**
+     * Site Name
+     */
+    site_name: string;
+    impact: SimulationImpact;
 };
 
 /**
@@ -5677,6 +6018,72 @@ export type ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses = {
 };
 
 export type ApplyPlanApiRecoveryPlansPlanIdApplyPostResponse = ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses[keyof ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses];
+
+export type SimulateApiResilienceSimulatePostData = {
+    body: SimulationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/resilience/simulate';
+};
+
+export type SimulateApiResilienceSimulatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SimulateApiResilienceSimulatePostError = SimulateApiResilienceSimulatePostErrors[keyof SimulateApiResilienceSimulatePostErrors];
+
+export type SimulateApiResilienceSimulatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SimulationResult;
+};
+
+export type SimulateApiResilienceSimulatePostResponse = SimulateApiResilienceSimulatePostResponses[keyof SimulateApiResilienceSimulatePostResponses];
+
+export type SitesApiResilienceSitesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/resilience/sites';
+};
+
+export type SitesApiResilienceSitesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SiteAnalysis;
+};
+
+export type SitesApiResilienceSitesGetResponse = SitesApiResilienceSitesGetResponses[keyof SitesApiResilienceSitesGetResponses];
+
+export type ComparePoliciesApiResilienceComparePoliciesPostData = {
+    body: PolicyComparisonRequest;
+    path?: never;
+    query?: never;
+    url: '/api/resilience/compare-policies';
+};
+
+export type ComparePoliciesApiResilienceComparePoliciesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ComparePoliciesApiResilienceComparePoliciesPostError = ComparePoliciesApiResilienceComparePoliciesPostErrors[keyof ComparePoliciesApiResilienceComparePoliciesPostErrors];
+
+export type ComparePoliciesApiResilienceComparePoliciesPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyComparison;
+};
+
+export type ComparePoliciesApiResilienceComparePoliciesPostResponse = ComparePoliciesApiResilienceComparePoliciesPostResponses[keyof ComparePoliciesApiResilienceComparePoliciesPostResponses];
 
 export type ImportSourceApiSourcesImportPostData = {
     body: BodyImportSourceApiSourcesImportPost;

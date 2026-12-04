@@ -21,7 +21,7 @@ Usage: ./manage.sh COMMAND [arguments]
   test              Run backend and frontend unit/integration tests
   e2e [args...]     Run browser tests (install Chromium first if needed)
   browser-install   Install Playwright's Chromium
-  eval NAME         Run containment, studio-gates, forensics, local-first, studio or network-scale
+  eval NAME         Run containment, studio-gates, forensics, forensics-holdout, local-first, studio or network-scale
   reset             Stop the API first; recreate the database with only the quick scenario
   clean             Remove disposable build and test caches, not data or dependencies
   help              Show this help
@@ -172,10 +172,11 @@ case "$command_name" in
       containment) script=containment.py ;;
       studio-gates) script=studio_gates.py ;;
       forensics) script=forensics.py ;;
+      forensics-holdout) script=forensics_holdout.py ;;
       local-first) script=local_first.py ;;
       studio) script=studio.py ;;
       network-scale) script=network_scale.py ;;
-      *) printf 'Usage: ./manage.sh eval {containment|studio-gates|forensics|local-first|studio|network-scale} [args...]\n' >&2; exit 2 ;;
+      *) printf 'Usage: ./manage.sh eval {containment|studio-gates|forensics|forensics-holdout|local-first|studio|network-scale} [args...]\n' >&2; exit 2 ;;
     esac
     shift
     # Commands run from apps/api; make explicit relative outputs relative to

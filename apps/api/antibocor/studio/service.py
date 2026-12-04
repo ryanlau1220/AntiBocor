@@ -200,11 +200,18 @@ def _failures(validation: Validation) -> list[str]:
 
 def _repair_prompt(objective: Objective, proposal: NumericProposal, validation: Validation, groups: Sequence[str], marks: int) -> str:
     fields = [f for group in groups for f in GROUPS[group]]
+    visible = set(re.findall(r"\{([a-z][a-z0-9_]*)\}", proposal.context_ms)) & set(re.findall(r"\{([a-z][a-z0-9_]*)\}", proposal.context_en))
+    shown = [name for name in visible if name != proposal.answer.name]
+    shown.sort()
+    guidance = ([f"Values explicitly present in both contexts: {', '.join(shown) or 'none'}. "
+                 f"The target is {proposal.answer.name}; do not use it in marking steps or distractors."]
+                if any(group in groups for group in ("steps", "distractors")) and "quantities" not in groups else [])
     return "\n".join([
         f"You repair a bilingual Malaysian secondary mathematics question family drafted as JSON for the objective {objective.title.en}.",
         f"Current draft: {proposal.model_dump_json()}",
         "It failed these checks:", *_failures(validation),
         f"Return only {', '.join(fields)}, corrected. Keep the names the other fields use. Rules:",
+        *guidance,
         *(f"- {rule}" for rule in _rules(groups, marks)),
     ]) + "\n"
 

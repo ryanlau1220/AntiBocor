@@ -152,7 +152,7 @@ function StageNav({ scenario }: { scenario?: Scenario }) {
   const t = useT()
   return (
     <nav aria-label={t.nav.label}>
-      <ol className="mx-auto grid w-full max-w-[1600px] grid-cols-6 px-4 sm:flex sm:px-6 lg:px-8">
+      <ol className="mx-auto grid w-full max-w-[1600px] grid-cols-3 px-4 sm:flex sm:px-6 lg:px-8">
         <li className="flex min-w-0 sm:mr-4">
           <Link to="/" activeOptions={{ exact: true }} className={navLink}>{t.nav.controlRoom}</Link>
         </li>

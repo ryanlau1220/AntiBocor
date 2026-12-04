@@ -29,7 +29,7 @@ test('long lead times recommend a reschedule, which assigns a fresh paper at a l
   await page.getByLabel('New sitting start (Malaysia time)').fill(myt(later))
   await page.getByLabel('New sitting end (Malaysia time)').fill(myt(later + 2.5 * 60 * 60 * 1000))
   await page.getByRole('button', { name: 'Preview rescheduled paper' }).click()
-  await expect(page.getByText('Before and after')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByRole('heading', { name: 'Before and after' })).toBeVisible({ timeout: 30000 })
   await page.getByLabel('Replacement papers can be printed in time').check()
   await page.getByLabel('Papers can be delivered to the affected centres in time for their sitting').check()
   await page.getByRole('button', { name: 'Apply reschedule' }).click()

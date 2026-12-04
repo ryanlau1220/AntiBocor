@@ -1,18 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { A2uiSurface } from '@/components/a2ui-surface'
-import { DraftEditor } from '@/components/draft-editor'
+import { DraftEditor, editOf, formOf } from '@/components/draft-editor'
 import { objectiveCount, FamilyLibrary, ObjectiveCard, SourcePanel } from '@/components/studio-left'
 import { ApprovalActions, RevisionHistory, SourceCitations, ValidationEvidence } from '@/components/studio-evidence'
 import { DraftPreview } from '@/components/studio-preview'
 import { Loading, PageTitle } from '@/components/page'
 import { RecoveryReturn } from '@/components/recovery-return'
 import { SplitPane } from '@/components/split-pane'
+import { SourceMapping } from '@/components/source-mapping'
 import { StepTimeline } from '@/components/steps'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAgentRun } from '@/lib/agent'
 import { useScenario, type Draft, type FamilyEdit } from '@/lib/api'
@@ -29,10 +32,14 @@ function Studio() {
   const { objective: requested, incident } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
   const [sourceId, setSourceId] = useState<string>()
+  const [format, setFormat] = useState<'numeric' | 'multiple_choice'>('numeric')
+  const [brief, setBrief] = useState('')
   const [selectedId, setSelectedId] = useState<string>()
+  const [pendingEdit, setPendingEdit] = useState<{ key: string; edit: FamilyEdit | null; changed: boolean }>()
+  const onEdit = useCallback((key: string, edit: FamilyEdit | null, changed: boolean) => setPendingEdit({ key, edit, changed }), [])
   // One review surface: the newest ACTIVITY_SNAPSHOT from either the authoring or the review run.
   const [surface, setSurface] = useState<unknown[] | null>(null)
-  const { run, start } = useAgentRun('/api/agents/studio/run')
+  const { run, start, cancel } = useAgentRun('/api/agents/studio/run')
   const { run: review, start: startReview } = useAgentRun('/api/agents/studio/review')
   const client = useQueryClient()
   useEffect(() => { if (requested) setSelected(requested) }, [requested])
@@ -44,11 +51,14 @@ function Studio() {
   useEffect(() => { if (run.activity) setSurface(run.activity) }, [run.activity])
   useEffect(() => { if (review.activity) setSurface(review.activity) }, [review.activity])
   const draft = data?.drafts.find((d) => d.id === selectedId)
+  const revision = draft?.revisions[draft.revisions.length - 1]
+  const editKey = draft && revision ? `${draft.id}:${revision.version}` : undefined
+  const currentEdit = pendingEdit && pendingEdit.key === editKey ? pendingEdit.edit : revision?.family ? editOf(formOf(revision.family)) : null
+  const hasUnsavedEdits = Boolean(pendingEdit && pendingEdit.key === editKey && pendingEdit.changed)
   const reviewed = draft && `${draft.id}:${draft.revisions.length}:${draft.status}`
   const reviewedId = draft?.id
   useEffect(() => { if (reviewed && reviewedId) void startReview({ draft_id: reviewedId }) }, [reviewed, reviewedId, startReview])
   if (!data) return <Loading />
-  const papers = (data.network.batches.length + (data.compilation?.forms.filter((f) => f.is_reserve).length ?? 2))
   const focus = selected ?? data.objectives[0].id
   const source = data.sources.some((s) => s.id === sourceId) ? sourceId! : data.sources[0].id
   function select(id: string | undefined) {
@@ -60,39 +70,45 @@ function Studio() {
     <>
       <PageTitle title={t.pages.studio} />
       <RecoveryReturn incident={incident} />
-      <div aria-label="Objective capacity" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div aria-label="Objectives" className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4 xl:gap-x-6">
         {data.objectives.map((objective) => (
-          <ObjectiveCard key={objective.id} objective={objective} selected={focus === objective.id} count={objectiveCount(data, objective.id)} papers={papers} onSelect={() => setSelected(objective.id)} />
+          <ObjectiveCard key={objective.id} objective={objective} selected={focus === objective.id} count={objectiveCount(data, objective.id)} onSelect={() => setSelected(objective.id)} />
         ))}
       </div>
-      <div className="mt-8">
+      <div className="mt-6">
         <SplitPane label={t.split.studio} columns="minmax(0,0.95fr) minmax(0,1.25fr) minmax(0,0.9fr)" panes={[
           { id: 'sources', title: 'Curriculum', content: (
             <section className="space-y-4" aria-label="Curriculum and sources">
               <SourcePanel scenario={data} />
+              <SourceMapping sourceId={source} objectiveId={focus} />
               <FamilyLibrary objectiveId={focus} scenario={data} />
             </section>
           ) },
           { id: 'draft', title: 'Authoring desk', content: (
             <section className="space-y-4" aria-label="Authoring desk">
-              <div className="paper-sheet flex flex-wrap items-center justify-between gap-4 p-5">
-                <div>
-                  <p className="eyebrow">Draft with the local model</p>
-                  <p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p>
+              <div className="paper-sheet p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
+                  <div><p className="eyebrow">Draft with the local model</p><p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p></div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select value={source} onValueChange={setSourceId} disabled={run.running}>
-                    <SelectTrigger aria-label="Curriculum source" className="max-w-64 bg-card"><SelectValue /></SelectTrigger>
+                <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-source">Curriculum source</Label><Select value={source} onValueChange={setSourceId} disabled={run.running}>
+                    <SelectTrigger id="studio-source" aria-label="Curriculum source" className="min-w-0 w-full bg-card [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
                     <SelectContent>{data.sources.map((s) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Button size="lg" disabled={run.running} onClick={() => { setSelectedId(undefined); setSurface(null); void start({ objective_id: focus, source_id: source }) }}><Sparkles /> {run.running ? 'Drafting…' : 'Draft a new family'}</Button>
+                  </Select></div>
+                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-format">Question format</Label><Select value={format} onValueChange={(value) => setFormat(value as 'numeric' | 'multiple_choice')} disabled={run.running}>
+                    <SelectTrigger id="studio-format" aria-label="Question format" className="min-w-0 w-full bg-card [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="numeric">Numeric</SelectItem><SelectItem value="multiple_choice">Multiple choice</SelectItem></SelectContent>
+                  </Select></div>
+                  <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="studio-brief">Brief <span className="font-normal text-ink-soft">(optional)</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={run.running} placeholder="Describe a context for the question" className="min-h-16 resize-y bg-card" /></div>
                 </div>
+                <Button size="lg" className="mt-4" disabled={run.running} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles /> {run.running ? 'Drafting…' : 'Draft a new family'}</Button>
+                {run.running && <Button type="button" variant="outline" className="mt-4 ml-2" onClick={cancel}>Cancel drafting</Button>}
               </div>
               <StepTimeline run={run} title="Authoring run" />
               <A2uiSurface messages={surface} />
               {review.error && <Alert variant="destructive"><AlertDescription>{review.error}</AlertDescription></Alert>}
-              {draft && <DraftEditor draft={draft} />}
-              {draft && editOf(draft) && <DraftPreview draft={draft} edit={editOf(draft)!} />}
+              {draft && <DraftEditor draft={draft} onEdit={onEdit} />}
+              {draft && revision?.family && <DraftPreview key={editKey} draft={draft} edit={currentEdit} />}
             </section>
           ) },
           { id: 'evidence', title: 'Evidence', content: (
@@ -102,7 +118,7 @@ function Studio() {
                   <ValidationEvidence draft={draft} revision={draft.revisions[draft.revisions.length - 1]} />
                   <SourceCitations chunks={draft.retrieved} />
                   <RevisionHistory draft={draft} selected />
-                  <ApprovalActions draft={draft} />
+                  <ApprovalActions draft={draft} unsaved={hasUnsavedEdits} />
                 </>
               ) : <DraftList drafts={data.drafts} selectedId={selectedId} onSelect={select} />}
             </section>
@@ -111,18 +127,6 @@ function Studio() {
       </div>
     </>
   )
-}
-
-/** The current draft's editable fields, in the shape the preview endpoint expects. */
-function editOf(draft: Draft): FamilyEdit | undefined {
-  const revision = draft.revisions[draft.revisions.length - 1]
-  const family = revision.family
-  if (!family) return undefined
-  return {
-    stem_ms: family.stem.ms, stem_en: family.stem.en, relation: family.relation,
-    parameters: family.parameters.map((p) => ({ name: p.name, min: p.min, max: p.max, step: p.step ?? 1 })),
-    derived: (family.derived ?? []).map((d) => ({ name: d.name, expression: d.expression })),
-  }
 }
 
 function DraftList({ drafts, selectedId, onSelect }: { drafts: Draft[]; selectedId: string | undefined; onSelect: (id: string | undefined) => void }) {

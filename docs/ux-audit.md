@@ -2,7 +2,7 @@
 
 ## Method
 
-- Code: base commit `c070f51`, before any visual change.
+- Code: before the visual changes.
 - Serving: the production build (`pnpm build`), served by `vite preview` on port 4317 with `/api` proxied to the dev API on port 8000. The audit only reads that data. It navigates and never clicks.
 - Script: `pnpm audit:routes --base <url> --out <dir>` (`apps/web/scripts/screenshots.mjs`). It visits `/`, `/studio`, `/compile`, `/forensics` and `/recovery`, waits for `networkidle` and an `h1`, and saves a full-page PNG per route and viewport plus `report.json`. The report holds console errors and warnings, page errors, failed requests (failed or status ≥ 400), horizontal overflow, and quick accessibility checks (h1 count, skipped heading levels, unnamed buttons and links, unlabelled fields, images without `alt`, first focus after one Tab).
 - Viewports: 1440×900, 1280×720, 1920×1080, and 390×844 as a mobile device (touch, device scale factor 2). Overflow is measured against the requested width, because a mobile browser widens `innerWidth` to fit overflowing content.
@@ -11,7 +11,7 @@
 
 ## Test baseline
 
-All runs on `c070f51` in this worktree. Raw output is outside git in `/tmp/atlas-baseline/`.
+Runs used the earlier visual baseline. Raw output is outside git in `/tmp/atlas-baseline/`.
 
 | Check | Before the serving fix | After the serving fix |
 |---|---|---|
@@ -121,7 +121,7 @@ These findings apply to every route:
 
 ## After the shell
 
-Captured with the same method on the shell commits (code at `7877b1c`, branch `feat/web-examination-atlas`) and the same read-only dev data: original sitting `MATH-DEMO-2`, 5 isolated papers, 24 approved families, no evidence reports. Output: [`screenshots/after-shell/`](screenshots/after-shell/) (20 PNGs and `report.json`).
+Captured with the same method on the earlier shell implementation and the same read-only dev data: original sitting `MATH-DEMO-2`, 5 isolated papers, 24 approved families, no evidence reports. Output: [`screenshots/after-shell/`](screenshots/after-shell/) (20 PNGs and `report.json`).
 
 ### Overflow and console, before and after
 

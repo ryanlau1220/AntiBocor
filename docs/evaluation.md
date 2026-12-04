@@ -234,7 +234,7 @@ Stem vectors are cached in pgvector, so an analysis embeds its evidence text and
 
 ## Network scale (`evals/network_scale.py`), 4 December 2026
 
-Measured at commit 80cbc1b on an AMD Ryzen AI 7 350 (16 logical CPUs, 27 GiB, WSL2) at load average 1.9–2.8, with the main checkout's dev server running; CP-SAT uses one search worker. The networks are synthetic, generated with seed 7, three centres per batch and 100 to 1,200 candidates per centre; every run compiles the quick blueprint (four questions of 3, 3, 3 and 2 marks, two reserves) against the 24 demonstration families, six per objective. Wall is the whole `compile_exam` call; solver and deterministic time are CP-SAT's.
+Measured on an AMD Ryzen AI 7 350 (16 logical CPUs, 27 GiB, WSL2) at load average 1.9–2.8, with the main checkout's dev server running; CP-SAT uses one search worker. The networks are synthetic, generated with seed 7, three centres per batch and 100 to 1,200 candidates per centre; every run compiles the quick blueprint (four questions of 3, 3, 3 and 2 marks, two reserves) against the 24 demonstration families, six per objective. Wall is the whole `compile_exam` call; solver and deterministic time are CP-SAT's.
 
 | Batches | Papers | Candidates | Shared families ≤ 0 | Shared families ≤ 1 |
 |---:|---:|---:|---|---|
@@ -248,7 +248,7 @@ With no family shared between papers, the demonstration inventory supports at mo
 
 ## Sprint 2, wave 2 regression (4 December 2026, at `main` + this sprint's working tree)
 
-- Backend: `uv run pytest -q` — **260 passed** in 267 s against a session database. Includes the Studio merge `636e8f9` (its post-merge suite had never been run; the two failures were test-side drift: `compile_inputs` missing `scenario_id`, and the old `printing_feasible` apply payload that REC-01 replaced with `assumptions`).
+- Backend: `uv run pytest -q` — **260 passed** in 267 s against a session database. Includes the Studio changes (its post-merge suite had never been run; the two failures were test-side drift: `compile_inputs` missing `scenario_id`, and the old `printing_feasible` apply payload that REC-01 replaced with `assumptions`).
 - Web unit: `pnpm test` — **393 passed** (335 after the Control Room i18n, growing to 393 as the Studio/Recovery/Network panes landed).
 - Browser: `./manage.sh e2e` — **14 of 14 passed** in 1.0 m on the production build with the fake Ollama, including the full loop (source import → draft → approve → compile → text evidence → confirm idempotence → replacement apply idempotence), the phone-photo → whole-Sabah-paper → twin-inclusion → shortage journey, the resit flow, and the 390 px viewport sweep with the Studio three-pane tab collapse.
 - `./manage.sh check` — API imports, typecheck and the production build all pass.
@@ -271,3 +271,9 @@ Honest state: the deterministic gates (all 21 regression cases in `evals/studio_
 ## Not yet measured
 
 Real photographs and real social-media captures, stacked fractions and handwriting in evidence, other OCR engines, BGE-M3 retrieval quality beyond these 39 cases and the four DSKP queries above, timings on an unshared CPU, larger vision models or a vision model with a working thinking switch, clean-machine setup, Studio authoring on an imported DSKP source, local models larger than 8B, the Ollama server's own network connections (the local-first benchmark sees only its own process), and examiner review of the seed families.
+
+## Local authoring smoke, 5 December 2026
+
+On this machine, the authoring pipeline was exercised with the fixed development briefs for linear numeric and variation multiple choice. Qwen3 8B and Qwen2.5 7B each passed 0 of 2 drafts through all deterministic gates. After adding explicit context-value guidance to step and distractor repairs, a further Qwen3 8B linear numeric attempt passed 0 of 1. The failed drafts and checks are retained in `artifacts/evals/studio-current-smoke.json`, `studio-alternative-smoke.json`, and `studio-guidance-smoke.json`. These are small smoke checks on a shared CPU while other tests ran, not a controlled benchmark or an estimate of examiner usability. No model default or validation threshold was changed; examiner review remains necessary.
+
+The same integration pass ran 314 backend tests, the later focused resilience and authoring checks, 402 frontend unit tests and 23 production-build browser tests successfully. The browser tests use fake Ollama and a separate database. A prior browser run encountered a transient `ERR_NETWORK_CHANGED`; the exact cause is not established. The new synthetic text holdout is described in [evals/README.md](../evals/README.md#forensics-holdout).

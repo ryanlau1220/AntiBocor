@@ -1,17 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Check, Clock3, FileSearch, QrCode, ScanText, Upload } from 'lucide-react'
+import { ArrowRight, FileSearch, QrCode, ScanText, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { EvidenceViewer } from '@/components/evidence-viewer'
+import { IncidentEvidence, reportIsCurrent } from '@/components/incident-evidence'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
-import { Question } from '@/components/question'
+import { MatchedPaper } from '@/components/matched-paper'
 import { StepTimeline } from '@/components/steps'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, questionLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
-import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
+import { capital, evidenceText, leadText, questionText, scopeOptions } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -30,9 +30,8 @@ const samples = [
   { kind: 'unrelated', label: 'Unrelated viral image' },
 ] as const
 
-function localNow() {
-  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-  return d.toISOString().slice(0, 16)
+function malaysiaNow() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(' ', 'T')
 }
 
 function Forensics() {
@@ -42,8 +41,9 @@ function Forensics() {
   const [selected, setSelected] = useState<string | undefined>(requested)
   const [file, setFile] = useState<File | null>(null)
   const [firstSeen, setFirstSeen] = useState('')
+  const [postedAt, setPostedAt] = useState('')
   const [uploading, setUploading] = useState(false)
-  const { run, start } = useAgentRun('/api/agents/forensics/run')
+  const { run, start, cancel } = useAgentRun('/api/agents/forensics/run')
   const client = useQueryClient()
   useEffect(() => { if (requested) setSelected(requested) }, [requested])
   useEffect(() => { if (!run.running && run.result) void client.invalidateQueries({ queryKey: ['scenario'] }) }, [run.running, run.result, client])
@@ -54,11 +54,13 @@ function Forensics() {
     try {
       const form = new FormData()
       form.append('file', evidence)
-      if (firstSeen) form.append('first_seen_at', firstSeen)
+      if (firstSeen) form.append('first_seen_at', `${firstSeen}+08:00`)
+      if (postedAt) form.append('reported_posted_at', `${postedAt}+08:00`)
       const incident = await api<Incident>('/evidence', form)
       setSelected(incident.id)
       await client.invalidateQueries({ queryKey: ['scenario'] })
       await start({ incident_id: incident.id })
+      await client.invalidateQueries({ queryKey: ['scenario'] })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
     } finally {
@@ -94,8 +96,12 @@ function Forensics() {
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <div className="mt-3 grid gap-1.5">
-                <Label htmlFor="first-seen" className="text-xs">First seen</Label>
-                <input id="first-seen" type="datetime-local" value={firstSeen} max={localNow()} onChange={(e) => setFirstSeen(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
+                <Label htmlFor="first-seen" className="text-xs">First seen · Malaysia time</Label>
+                <input id="first-seen" type="datetime-local" value={firstSeen} max={malaysiaNow()} onChange={(e) => setFirstSeen(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
+              </div>
+              <div className="mt-3 grid gap-1.5">
+                <Label htmlFor="reported-posted" className="text-xs">Reported post time · Malaysia time</Label>
+                <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
               <Button type="submit" className="mt-4 w-full" disabled={!file || busy}><FileSearch /> {busy ? 'Analysing…' : 'Analyse evidence'}</Button>
               <div className="mt-4 border-t pt-3">
@@ -103,6 +109,7 @@ function Forensics() {
                 <div className="grid gap-1.5">{samples.map((s) => <Button key={s.kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy} onClick={() => void useSample(s.kind)}>{s.label}</Button>)}</div>
               </div>
             </form>
+            {run.running && <Button type="button" variant="outline" onClick={cancel}>Cancel analysis</Button>}
             <StepTimeline run={run} title="Forensic run" />
             <div className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-2">Reports</p>
@@ -114,70 +121,29 @@ function Forensics() {
               </ul>
             </div>
           </aside>
-          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} /> : <EmptyState title="Submit evidence to begin." />}
+          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} busy={busy} onRerun={async () => { await start({ incident_id: incident.id }); await client.invalidateQueries({ queryKey: ['scenario'] }) }} /> : <EmptyState title="Submit evidence to begin." />}
         </div>
       )}
     </>
   )
 }
 
-const position = { before_sitting: ['Seen before the sitting', 'bg-compromise-soft text-compromise'], during_sitting: ['Seen during the sitting', 'bg-uncertain-soft text-uncertain'], after_sitting: ['Seen after the sitting ended', 'bg-verified-soft text-verified'], undetermined: ['Multiple sitting windows · verify timing', 'bg-uncertain-soft text-uncertain'] } as const
-
-function IncidentView({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
-  const t = useT()
-  const report = incident.report
-  const [timingText, timingTone] = position[incident.timing.position]
-  const evidence = incident.evidence[0]
-  const isImage = evidence.mime_type.startsWith('image/')
-  const passes = report?.extraction.passes ?? []
-  const used = passes.find((p) => p.chosen)
-  const chosen = used?.transform ? used : undefined
-  const [showOriginal, setShowOriginal] = useState(false)
-  const derived = isImage && chosen && !showOriginal
-  // Supporting lines are boxes on the pass used for matching, so they overlay only that image.
-  const lines = report && used && isImage && (derived || !chosen) ? leadSpans(report.fusion).map((i) => report.extraction.lines[i]).filter((line) => line?.box && line.page === used.page) : []
-  const original = `/api/incidents/${incident.id}/evidence/${evidence.sha256}`
-  const src = derived ? `${original}/derived/${chosen.name}?page=${chosen.page}` : original
+function IncidentView({ incident, scenario, busy, onRerun }: { incident: Incident; scenario: Scenario; busy: boolean; onRerun: () => Promise<void> }) {
+  const current = reportIsCurrent(incident)
+  const analysedVersion = typeof incident.analysed_view_version === 'number' ? incident.analysed_view_version : incident.view_version
+  const sameCompilation = scenario.state?.compilation_id === incident.compilation_id
+  const papersCurrent = sameCompilation && scenario.state?.version === analysedVersion
+  const reviewable = current && (papersCurrent || !!incident.scope)
   return (
     <section className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="paper-sheet overflow-hidden">
-          {isImage ? (
-            <EvidenceViewer
-              src={src}
-              alt={`Evidence ${evidence.filename}${derived ? ' · corrected copy' : ''}`}
-              badge={derived ? t.evidence.corrected : t.evidence.original}
-              overlays={used && lines.map((line, i) => {
-                const [x0, y0, x1, y1] = line.box!
-                return <span key={i} aria-hidden className="absolute rounded-sm border-2 border-uncertain bg-uncertain/15" style={{ left: `${(x0 / used.width) * 100}%`, top: `${(y0 / used.height) * 100}%`, width: `${((x1 - x0) / used.width) * 100}%`, height: `${((y1 - y0) / used.height) * 100}%` }} />
-              })}
-            />
-          ) : <pre className="max-h-[420px] overflow-auto p-4 font-mono text-xs whitespace-pre-wrap text-ink">{report?.extraction.text ?? 'Analysis pending'}</pre>}
-          {passes.length > 0 && (
-            <ul className="divide-y border-t text-xs">
-              {passes.map((p) => (
-                <li key={`${p.page}-${p.name}`} className={cn('flex items-baseline gap-3 px-3 py-1.5', p.chosen && 'bg-ink/5')}>
-                  <span className="w-24 shrink-0 font-mono text-ink">{p.name}{passes.some((q) => q.page > 0) ? ` · p${p.page + 1}` : ''}</span>
-                  <span className="min-w-0 flex-1 text-muted-foreground">{p.steps.join(' · ') || 'As received'}</span>
-                  <span className="shrink-0 font-mono text-muted-foreground">{p.lines.length} lines · {p.mean_score.toFixed(2)}</span>
-                  <span className="w-4 shrink-0">{p.chosen && <Check className="size-3.5 text-verified" aria-label="Used for matching" />}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-xs">
-            <span className="font-mono text-muted-foreground">{evidence.filename} · sha256 {evidence.sha256.slice(0, 12)}…</span>
-            <span className="flex items-center gap-2">
-              {isImage && chosen && <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={() => setShowOriginal((v) => !v)}>{showOriginal ? 'Show corrected copy' : 'Show original'}</Button>}
-              <span className={cn('flex items-center gap-1 rounded px-2 py-0.5', timingTone)}><Clock3 className="size-3" /> {timingText}</span>
-            </span>
-          </div>
-        </div>
+        <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} />
         <div className="space-y-4">
-          {report ? <Findings incident={incident} scenario={scenario} /> : <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">Analysis has not completed for this report.</div>}
+          {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? 'This report describes an earlier assignment.' : sameCompilation ? 'Papers changed. Run the analysis again before confirming a scope.' : 'This report belongs to an earlier compilation. Submit the evidence again for the current papers.'}</div>}
+          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? 'Evidence has changed. Run the analysis again to review the current findings.' : 'Analysis has not completed for this report.'}</div> : null}
         </div>
       </div>
-      {report && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
+      {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
       {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-4 text-sm"><span>Scope confirmed: <strong>{incident.scope.type.replace('_', ' ')} {shortId(incident.scope.id)}</strong></span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>Plan recovery <ArrowRight /></Link></Button></div>}
     </section>
   )
@@ -203,13 +169,10 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
 }
 
 function Findings({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
-  const t = useT()
   const report = incident.report!
   const fusion = report.fusion
   const decoded = fusion.papers.filter((p) => p.code)
   const top = fusion.instances.slice(0, 3)
-  const lead = fusion.lead ?? fusion.instances[0] ?? null
-  const matchedInstance = lead && (scenario.active?.forms ?? []).flatMap((f) => f.instances).find((item) => item.id === lead.instance_id)
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
@@ -225,12 +188,7 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
           {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
-        {matchedInstance && (
-          <div className="mt-3 rounded-md border border-ink/30 bg-canvas/60 p-3">
-            <p className="eyebrow mb-2">{t.evidence.matchesOriginal} · {questionLabel(scenario, matchedInstance.id)}</p>
-            <Question item={matchedInstance} showAnswer compact />
-          </div>
-        )}
+        <div className="mt-3"><MatchedPaper incident={incident} scenario={scenario} candidates={fusion.instances} /></div>
         <ul className="mt-3 space-y-2">
           {top.map((c) => (
             <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40')}>

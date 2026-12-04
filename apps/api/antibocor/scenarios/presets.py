@@ -10,12 +10,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, get_args
 
-from antibocor.compiler.fixtures import demo_batches, demo_blueprint, demo_sites
-from antibocor.domain.models import Batch, BlueprintContent, Centre, StorageSite
+from antibocor.compiler.fixtures import MARKS, OBJECTIVES, demo_batches, demo_blueprint, demo_sites
+from antibocor.domain.models import Batch, BilingualText, BlueprintContent, BlueprintSection, BlueprintSlot, Centre, StorageSite
 from antibocor.domain.network import Network
 from antibocor.scenarios.generator import NetworkGenerator, generate_network
 
-PresetId = Literal["quick", "school", "state", "national"]
+PresetId = Literal["quick", "school", "state", "national", "booklet"]
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,20 @@ def _blueprint(paper_code: str, **policy) -> Callable[[], BlueprintContent]:
         sitting = blueprint.sitting.model_copy(update={"paper_code": paper_code})
         return BlueprintContent.model_validate({**blueprint.model_dump(exclude={"version"}), "sitting": sitting.model_dump(), **policy})
     return build
+
+
+def _booklet_blueprint() -> BlueprintContent:
+    """A synthetic paper with two multiple-choice and three numeric questions per objective."""
+    base = _blueprint("MATH-BOOKLET-1", reserve_count=1)()
+    sections = [
+        BlueprintSection(id="A", title=BilingualText(ms="Bahagian A", en="Section A"),
+                         slots=[BlueprintSlot(objective_id=o.id, marks=MARKS[o.id], count=2, kind="multiple_choice") for o in OBJECTIVES]),
+        BlueprintSection(id="B", title=BilingualText(ms="Bahagian B", en="Section B"),
+                         slots=[BlueprintSlot(objective_id=o.id, marks=MARKS[o.id], count=3, kind="numeric") for o in OBJECTIVES]),
+    ]
+    return BlueprintContent.model_validate({**base.model_dump(), "id": "synthetic-booklet", "sections": sections,
+        "title": {"ms": "Matematik: Buku Soalan Sintetik", "en": "Mathematics: Synthetic Question Booklet"},
+        "total_marks": 5 * sum(MARKS.values())})
 
 
 def _batch(id: str, name: str, site: str, centres: list[tuple[str, str, int]]) -> Batch:
@@ -102,6 +116,8 @@ PRESETS: dict[str, Preset] = {
     "state": Preset("State", "Synthetic: three district vaults, five batches and 9,000 candidates.", _state, _blueprint("MATH-STATE-1", reserve_count=1)),
     "national": Preset("National", "Synthetic: six regional vaults, ten batches and 60,000 candidates; papers may share one question family.", _national,
                        _blueprint("MATH-NAT-1", reserve_count=2, max_shared_families=1)),
+    "booklet": Preset("20-question booklet", "Synthetic: two batches, one reserve, and a 20-question mathematics booklet.",
+                      _school, _booklet_blueprint),
 }
 assert set(PRESETS) == set(get_args(PresetId))
 

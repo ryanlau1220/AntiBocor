@@ -19,7 +19,7 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   await page.getByRole('button', { name: 'Cropped question, code cut off' }).click()
   await expect(page.getByText('Save forensic report')).toBeVisible({ timeout: 90000 })
   await expect(page.getByText(/Lead: question/)).toBeVisible({ timeout: 20000 })
-  await expect(page.getByText('Seen before the sitting')).toBeVisible()
+  await expect(page.getByText('Submitted before the sitting')).toBeVisible()
   const site = page.getByRole('button', { name: /Everything in this storage site/ })
   await expect(site).toContainText('1,640')
   await site.click()
@@ -29,7 +29,7 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   await expect(page.getByText('If every centre shared one paper')).toBeVisible()
   await page.getByRole('button', { name: 'Check eligible reserves' }).click()
   await page.getByRole('radio').first().check()
-  await expect(page.getByText('Before and after')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Before and after' })).toBeVisible()
   const preview = await request.get(`${API}/scenario`).then((r) => r.json())
   expect(preview.deployments.every((d: { active_form_id: string; original_form_id: string }) => d.active_form_id === d.original_form_id)).toBeTruthy()
   for (const name of ['The reserve copies are physically available in the required quantity', 'The reserve was stored and protected separately from the exposed site', 'Papers can be delivered to the affected centres in time for their sitting']) {

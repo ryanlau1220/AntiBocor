@@ -149,7 +149,7 @@ function formatCheck(value: boolean | null) {
 }
 
 /** Approve / reject actions, offered only when the current revision passes its checks. */
-export function ApprovalActions({ draft }: { draft: Draft }) {
+export function ApprovalActions({ draft, unsaved = false }: { draft: Draft; unsaved?: boolean }) {
   const revision = draft.revisions[draft.revisions.length - 1]
   const passing = draft.status === 'validated'
   const client = useQueryClient()
@@ -168,9 +168,10 @@ export function ApprovalActions({ draft }: { draft: Draft }) {
           <p className="text-sm text-ink-soft">The current revision {draft.status === 'failed' ? 'fails checks — fix the failing fields before approving' : 'has already been decided'}.</p>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button disabled={!passing || busy} onClick={() => approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, { onSuccess: refreshLibrary })}><Check /> Approve family</Button>
+          <Button disabled={!passing || busy || unsaved} onClick={() => approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, { onSuccess: refreshLibrary })}><Check /> Approve family</Button>
           {open && <Button variant="ghost" disabled={busy} onClick={() => reject.mutate({ path: `/drafts/${draft.id}/reject` }, { onSuccess: refreshLibrary })}><X /> Reject</Button>}
         </div>
+        {unsaved && <p className="text-sm text-ink-soft">Save and re-check edits before approval.</p>}
       </div>
     </DocumentSheet>
   )

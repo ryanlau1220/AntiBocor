@@ -11,7 +11,7 @@ test('a shared paper reaches every candidate; independent variants contain a lea
   await expect(page.getByText(/reaches all 3,560/)).toBeVisible({ timeout: 30000 })
   await page.getByRole('button', { name: 'Compile isolated variants' }).click()
   await expect(page.getByText(/reaches at most 1,640 of 3,560/)).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText('One leak reaches · Compile papers')).toBeVisible()
+  await expect(page.getByText('One leak reaches · Compile isolated variants')).toBeVisible()
 
   await page.getByRole('link', { name: /Compile/ }).first().click()
   await expect(page.getByText('Replay matches')).toBeVisible({ timeout: 30000 })
@@ -19,6 +19,7 @@ test('a shared paper reaches every candidate; independent variants contain a lea
   await expect(page.getByText('Uncalibrated', { exact: true })).toBeVisible()
   const scenario = await request.get(`${API}/scenario`).then((r) => r.json())
   expect(scenario.compilation.mode).toBe('isolated')
+  await expect(page.getByRole('link', { name: 'Download distribution package' })).toHaveAttribute('href', `/api/compilations/${scenario.compilation.id}/package`)
 
   await page.getByRole('button', { name: 'Validation' }).first().click()
   const dialog = page.getByRole('dialog')

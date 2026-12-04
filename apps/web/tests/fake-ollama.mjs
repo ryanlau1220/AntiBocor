@@ -20,11 +20,16 @@ const PROPOSAL = {
 
 const calls = { chat: 0, embed: 0, show: 0, tags: 0, generate: 0 }
 /** The proposal citing the first chunk listed under 'Sources:' in the user prompt, as '[<chunk id>] <text>'. */
-function proposal(messages) {
+function proposal(messages, responseFormat) {
   const content = messages.find((message) => message.role === 'user')?.content ?? ''
   const text = Array.isArray(content) ? content.map((part) => part.text ?? '').join('') : content
   const match = text.match(/\nSources:\n\[([a-z0-9-]+)\]/)
-  return { ...PROPOSAL, source_chunk_ids: [match[1]] }
+  const choice = JSON.stringify(responseFormat).includes('"distractors"')
+  return { ...PROPOSAL, source_chunk_ids: [match[1]], ...(choice ? { distractors: [
+    { expression: 'r - p', why_ms: 'menolak bukannya membahagi', why_en: 'subtracted instead of dividing' },
+    { expression: 'r*p', why_ms: 'mendarab bukannya membahagi', why_en: 'multiplied instead of dividing' },
+    { expression: 'r + p', why_ms: 'menambah bukannya membahagi', why_en: 'added instead of dividing' },
+  ] } : {}) }
 }
 
 /** Hashed bag-of-words vector with 64 dimensions, L2-normalised. */
@@ -44,7 +49,7 @@ const routes = {
       object: 'chat.completion',
       created: 0,
       model: body.model,
-      choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(proposal(body.messages)) }, finish_reason: 'stop' }],
+      choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(proposal(body.messages, body.response_format)) }, finish_reason: 'stop' }],
       usage: { prompt_tokens: 900, completion_tokens: 200, total_tokens: 1100 },
     }
   },

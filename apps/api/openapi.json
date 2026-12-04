@@ -978,6 +978,112 @@
         }
       }
     },
+    "/api/resilience/simulate": {
+      "post": {
+        "tags": [
+          "resilience"
+        ],
+        "summary": "Simulate",
+        "description": "Preview exposure and eligible reserves without creating an incident or changing deployments.\n\nA previously compiled shared baseline is comparable only for site/batch\nscopes on the same blueprint and network. A replacement check invokes the\nreal compiler but never persists its output.",
+        "operationId": "simulate_api_resilience_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resilience/sites": {
+      "get": {
+        "tags": [
+          "resilience"
+        ],
+        "summary": "Sites",
+        "description": "Assess every active storage site up to the stated bound; never claim a partial sample is exhaustive.",
+        "operationId": "sites_api_resilience_sites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteAnalysis"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resilience/compare-policies": {
+      "post": {
+        "tags": [
+          "resilience"
+        ],
+        "summary": "Compare Policies",
+        "description": "Solve up to three hypothetical policies against one scenario snapshot.\n\nResults are independent new compilations, not changes to issued papers.\nThe compiler's deterministic work limit is not a wall-time guarantee; its\nseparate 60-second wall limit also applies to each solve. A FEASIBLE result\nis a real solution but not proven optimal. No artifacts or plans are saved.",
+        "operationId": "compare_policies_api_resilience_compare_policies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyComparisonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyComparison"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/import": {
       "post": {
         "summary": "Import Source",
@@ -6915,7 +7021,8 @@
                   "quick",
                   "school",
                   "state",
-                  "national"
+                  "national",
+                  "booklet"
                 ]
               },
               {
@@ -8261,6 +8368,329 @@
         "type": "object",
         "title": "PlanRequest"
       },
+      "Policy": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated",
+              "shared"
+            ],
+            "title": "Mode"
+          },
+          "reserve_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Reserve Count"
+          },
+          "max_shared_families": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Families"
+          },
+          "max_shared_instances": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Instances"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "reserve_count",
+          "max_shared_families",
+          "max_shared_instances"
+        ],
+        "title": "Policy"
+      },
+      "PolicyComparison": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "scenario_generation": {
+            "type": "integer",
+            "title": "Scenario Generation"
+          },
+          "blueprint_version": {
+            "type": "integer",
+            "title": "Blueprint Version"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "deterministic_time_limit": {
+            "type": "number",
+            "title": "Deterministic Time Limit"
+          },
+          "solver_wall_limit_seconds": {
+            "type": "integer",
+            "title": "Solver Wall Limit Seconds"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "scenario_generation",
+          "blueprint_version",
+          "seed",
+          "deterministic_time_limit",
+          "solver_wall_limit_seconds",
+          "results"
+        ],
+        "title": "PolicyComparison"
+      },
+      "PolicyComparisonRequest": {
+        "properties": {
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/Policy"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Policies"
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 42
+          },
+          "deterministic_time_limit": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.1,
+            "title": "Deterministic Time Limit",
+            "default": 1.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policies"
+        ],
+        "title": "PolicyComparisonRequest"
+      },
+      "PolicyResult": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "feasible",
+              "infeasible",
+              "unknown",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "compiler_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compiler Code"
+          },
+          "shortages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Shortages"
+          },
+          "solver_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OPTIMAL",
+                  "FEASIBLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solver Status"
+          },
+          "solver_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solver Seconds"
+          },
+          "solver_deterministic_time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solver Deterministic Time"
+          },
+          "total_candidates": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Candidates"
+          },
+          "shared_families_between_papers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Families Between Papers"
+          },
+          "fairness_flags": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fairness Flags"
+          },
+          "worst_site_candidates": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Site Candidates"
+          },
+          "worst_sites": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyWorstSite"
+            },
+            "type": "array",
+            "title": "Worst Sites"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy",
+          "status",
+          "reason",
+          "compiler_code",
+          "shortages",
+          "solver_status",
+          "solver_seconds",
+          "solver_deterministic_time",
+          "total_candidates",
+          "shared_families_between_papers",
+          "fairness_flags",
+          "worst_site_candidates",
+          "worst_sites"
+        ],
+        "title": "PolicyResult"
+      },
+      "PolicyWorstSite": {
+        "properties": {
+          "site_id": {
+            "type": "string",
+            "title": "Site Id"
+          },
+          "site_name": {
+            "type": "string",
+            "title": "Site Name"
+          },
+          "affected_candidates": {
+            "type": "integer",
+            "title": "Affected Candidates"
+          },
+          "uncertain_related_candidates": {
+            "type": "integer",
+            "title": "Uncertain Related Candidates"
+          },
+          "required_reserves": {
+            "type": "integer",
+            "title": "Required Reserves"
+          },
+          "eligible_reserves": {
+            "type": "integer",
+            "title": "Eligible Reserves"
+          },
+          "reserve_capacity_sufficient": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Capacity Sufficient"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "site_id",
+          "site_name",
+          "affected_candidates",
+          "uncertain_related_candidates",
+          "required_reserves",
+          "eligible_reserves",
+          "reserve_capacity_sufficient"
+        ],
+        "title": "PolicyWorstSite"
+      },
       "PresetSummary": {
         "properties": {
           "id": {
@@ -8269,7 +8699,8 @@
               "quick",
               "school",
               "state",
-              "national"
+              "national",
+              "booklet"
             ],
             "title": "Id"
           },
@@ -8988,6 +9419,38 @@
         ],
         "title": "Related"
       },
+      "Replacement": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "recompilation_available",
+              "intervention_required",
+              "no_primary_affected"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "shortages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Shortages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "Replacement"
+      },
       "ReplayPaper": {
         "properties": {
           "form_id": {
@@ -9291,7 +9754,7 @@
           "status"
         ],
         "title": "ResumeEntry",
-        "description": "A per-interrupt response in the resume array of a RunAgentInput.\n\n``metadata`` carries envelope data about the response — signatures, routing\nkeys — as opposed to ``payload``, which is the answer the agent asked for\nand will act on."
+        "description": "A per-interrupt response in the resume array of a RunAgentInput.\n\n``metadata`` carries envelope data about the response \u2014 signatures, routing\nkeys \u2014 as opposed to ``payload``, which is the answer the agent asked for\nand will act on."
       },
       "Retrieval": {
         "properties": {
@@ -10250,6 +10713,287 @@
           "available"
         ],
         "title": "Shortage"
+      },
+      "SimulationImpact": {
+        "properties": {
+          "affected_form_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected Form Ids"
+          },
+          "affected_batch_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected Batch Ids"
+          },
+          "affected_candidate_count": {
+            "type": "integer",
+            "title": "Affected Candidate Count"
+          },
+          "total_candidate_count": {
+            "type": "integer",
+            "title": "Total Candidate Count"
+          },
+          "outside_recorded_exposure": {
+            "type": "integer",
+            "title": "Outside Recorded Exposure"
+          },
+          "uncertain_related_candidate_count": {
+            "type": "integer",
+            "title": "Uncertain Related Candidate Count"
+          },
+          "excluded_family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Family Ids"
+          },
+          "excluded_instance_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Instance Ids"
+          },
+          "compromised_reserve_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Compromised Reserve Ids"
+          },
+          "eligible_reserve_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eligible Reserve Ids"
+          },
+          "required_reserves": {
+            "type": "integer",
+            "title": "Required Reserves"
+          },
+          "reserve_capacity_sufficient": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Capacity Sufficient"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "affected_form_ids",
+          "affected_batch_ids",
+          "affected_candidate_count",
+          "total_candidate_count",
+          "outside_recorded_exposure",
+          "uncertain_related_candidate_count",
+          "excluded_family_ids",
+          "excluded_instance_ids",
+          "compromised_reserve_ids",
+          "eligible_reserve_ids",
+          "required_reserves",
+          "reserve_capacity_sufficient"
+        ],
+        "title": "SimulationImpact"
+      },
+      "SimulationRequest": {
+        "properties": {
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationScope"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Scopes"
+          },
+          "check_replacement": {
+            "type": "boolean",
+            "title": "Check Replacement",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scopes"
+        ],
+        "title": "SimulationRequest"
+      },
+      "SimulationResult": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "compilation_id": {
+            "type": "string",
+            "title": "Compilation Id"
+          },
+          "view_version": {
+            "type": "integer",
+            "title": "View Version"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationScope"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "current": {
+            "$ref": "#/components/schemas/SimulationImpact"
+          },
+          "shared_baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shared_baseline_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Baseline Reason"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Replacement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "compilation_id",
+          "view_version",
+          "scopes",
+          "current",
+          "shared_baseline",
+          "shared_baseline_reason",
+          "replacement"
+        ],
+        "title": "SimulationResult"
+      },
+      "SimulationScope": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "instance",
+              "family",
+              "batch",
+              "paper",
+              "storage_site"
+            ],
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "SimulationScope"
+      },
+      "SiteAnalysis": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "compilation_id": {
+            "type": "string",
+            "title": "Compilation Id"
+          },
+          "view_version": {
+            "type": "integer",
+            "title": "View Version"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "site_limit": {
+            "type": "integer",
+            "title": "Site Limit"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/SiteResult"
+            },
+            "type": "array",
+            "title": "Sites"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "compilation_id",
+          "view_version",
+          "complete",
+          "site_limit",
+          "sites"
+        ],
+        "title": "SiteAnalysis"
+      },
+      "SiteResult": {
+        "properties": {
+          "site_id": {
+            "type": "string",
+            "title": "Site Id"
+          },
+          "site_name": {
+            "type": "string",
+            "title": "Site Name"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/SimulationImpact"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "site_id",
+          "site_name",
+          "impact"
+        ],
+        "title": "SiteResult"
       },
       "Sitting": {
         "properties": {

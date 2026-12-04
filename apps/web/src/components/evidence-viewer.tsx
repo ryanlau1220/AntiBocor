@@ -8,10 +8,11 @@ type Props = {
   alt: string
   overlays?: ReactNode
   badge?: string
+  onImageError?: () => void
 }
 
 /** Zoom, pan and rotate the submitted evidence; overlays live in the image's coordinate space and follow the transform. */
-export function EvidenceViewer({ src, alt, overlays, badge }: Props) {
+export function EvidenceViewer({ src, alt, overlays, badge, onImageError }: Props) {
   const t = useT()
   const [zoom, setZoom] = useState(1)
   const [rotation, setRotation] = useState(0)
@@ -51,7 +52,7 @@ export function EvidenceViewer({ src, alt, overlays, badge }: Props) {
             if (event.key === 'ArrowDown') setOffset((o) => ({ ...o, y: o.y + 20 }))
           }}
         >
-          <img src={src} alt="" className="block max-h-[420px] max-w-full" draggable={false} />
+          <img src={src} alt="" onError={onImageError} className="block max-h-[420px] max-w-full" draggable={false} />
           {overlays && <div className="pointer-events-none absolute inset-0">{overlays}</div>}
         </div>
       </div>

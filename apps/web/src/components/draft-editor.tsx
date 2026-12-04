@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, RefreshCw, Save, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
@@ -21,22 +21,24 @@ export function DraftStatus({ status }: { status: Draft['status'] }) {
 /** Number fields stay text while typing; only whole numbers can be sent. */
 type Form = Omit<FamilyEdit, 'parameters'> & { parameters: { name: string; min: string; max: string; step: string }[] }
 
-function formOf(family: QuestionFamily): Form {
+export function formOf(family: QuestionFamily): Form {
   return {
     stem_ms: family.stem.ms, stem_en: family.stem.en, relation: family.relation,
     parameters: family.parameters.map((p) => ({ name: p.name, min: String(p.min), max: String(p.max), step: String(p.step ?? 1) })),
     derived: (family.derived ?? []).map((d) => ({ name: d.name, expression: d.expression })),
+    quantities: family.quantities.map((q) => ({ name: q.name, unit: q.unit ?? null, label_ms: q.label.ms, label_en: q.label.en })),
+    distractors: family.kind === 'multiple_choice' ? family.distractors.map((d) => ({ expression: d.expression, rationale_ms: d.rationale.ms, rationale_en: d.rationale.en })) : null,
   }
 }
 
-function editOf(form: Form): FamilyEdit {
+export function editOf(form: Form): FamilyEdit {
   return { ...form, parameters: form.parameters.map((p) => ({ name: p.name, min: Number(p.min), max: Number(p.max), step: Number(p.step) })) }
 }
 
 const whole = (value: string) => /^\d+$/.test(value)
 
 /** Examiner review of a draft's current revision: edit, resample, re-check and decide. */
-export function DraftEditor({ draft }: { draft: Draft }) {
+export function DraftEditor({ draft, onEdit }: { draft: Draft; onEdit: (key: string, edit: FamilyEdit | null, changed: boolean) => void }) {
   const revision = draft.revisions[draft.revisions.length - 1]
   const seconds = draft.attempts.reduce((sum, a) => sum + a.latency_ms, 0) / 1000
   return (
@@ -50,7 +52,7 @@ export function DraftEditor({ draft }: { draft: Draft }) {
         <DraftStatus status={draft.status} />
       </div>
       {revision.family
-        ? <FamilyForm key={`${draft.id}:${revision.version}`} draft={draft} revision={revision} family={revision.family} />
+        ? <FamilyForm key={`${draft.id}:${revision.version}`} draft={draft} revision={revision} family={revision.family} onEdit={onEdit} />
         : <Failures revision={revision} />}
       <ol className="mt-5 space-y-1 border-t pt-3">
         {[...draft.revisions].reverse().map((r) => (
@@ -67,10 +69,10 @@ export function DraftEditor({ draft }: { draft: Draft }) {
 function Failures({ revision }: { revision: Revision }) {
   const failures = revision.validation.checks.filter((c) => !c.passed)
   if (!failures.length) return null
-  return <ul className="space-y-1 text-sm text-compromise">{failures.map((c, i) => <li key={i}>{c.detail}</li>)}</ul>
+  return <div><ul className="space-y-1 text-sm text-compromise">{failures.map((c, i) => <li key={i}>{c.detail}</li>)}</ul><p className="mt-3 text-sm text-ink-soft">No editable family was produced. Adjust the brief and draft again.</p></div>
 }
 
-function FamilyForm({ draft, revision, family }: { draft: Draft; revision: Revision; family: QuestionFamily }) {
+function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revision: Revision; family: QuestionFamily; onEdit: (key: string, edit: FamilyEdit | null, changed: boolean) => void }) {
   const id = useId()
   const client = useQueryClient()
   const [initial] = useState(() => formOf(family))
@@ -80,9 +82,10 @@ function FamilyForm({ draft, revision, family }: { draft: Draft; revision: Revis
   const approve = useAction<QuestionFamily>((f) => `${f.family_id} approved for compilation`)
   const reject = useAction<Draft>('Draft rejected')
   const open = draft.status === 'validated' || draft.status === 'failed'
-  const complete = form.parameters.every((p) => whole(p.min) && whole(p.max) && whole(p.step))
+  const complete = form.parameters.every((p) => whole(p.min) && whole(p.max) && whole(p.step) && Number(p.step) > 0)
   const changed = JSON.stringify(editOf(form)) !== JSON.stringify(editOf(initial))
   const busy = save.isPending || approve.isPending || reject.isPending
+  useEffect(() => { onEdit(`${draft.id}:${revision.version}`, complete ? editOf(form) : null, changed) }, [draft.id, revision.version, form, complete, changed, onEdit])
 
   function update(change: Partial<Form>) {
     setForm((current) => ({ ...current, ...change }))
@@ -149,6 +152,29 @@ function FamilyForm({ draft, revision, family }: { draft: Draft; revision: Revis
           </tbody>
         </table>
       </div>
+      <details className="border-t pt-3">
+        <summary className="cursor-pointer font-medium text-ink">Quantities and units</summary>
+        <div className="mt-3 space-y-4">
+          {form.quantities?.map((quantity, i) => (
+            <fieldset key={quantity.name} className="grid gap-2 border-l-2 pl-3 sm:grid-cols-2">
+              <legend className="font-mono text-xs text-ink">{quantity.name} · {family.quantities[i].role}</legend>
+              <div className="grid gap-1"><Label htmlFor={`${id}-quantity-${i}-ms`}>Bahasa Melayu</Label><Input id={`${id}-quantity-${i}-ms`} value={quantity.label_ms} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_ms: e.target.value } : q) })} /></div>
+              <div className="grid gap-1"><Label htmlFor={`${id}-quantity-${i}-en`}>English</Label><Input id={`${id}-quantity-${i}-en`} value={quantity.label_en} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_en: e.target.value } : q) })} /></div>
+              <div className="grid gap-1 sm:col-span-2"><Label htmlFor={`${id}-quantity-${i}-unit`}>Unit</Label><Input id={`${id}-quantity-${i}-unit`} aria-label={`${quantity.name} unit`} value={quantity.unit ?? ''} readOnly={!open} placeholder="No unit" className="max-w-36 font-mono" onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, unit: e.target.value || null } : q) })} /></div>
+            </fieldset>
+          ))}
+        </div>
+      </details>
+      {form.distractors && <details className="border-t pt-3">
+        <summary className="cursor-pointer font-medium text-ink">Distractors</summary>
+        <div className="mt-3 space-y-4">{form.distractors.map((distractor, i) => (
+          <fieldset key={i} className="grid gap-2 border-l-2 pl-3 sm:grid-cols-2">
+            <legend className="text-xs font-medium text-ink">Distractor {i + 1}</legend>
+            <div className="grid gap-1 sm:col-span-2"><Label htmlFor={`${id}-distractor-${i}`}>Expression</Label><Input id={`${id}-distractor-${i}`} value={distractor.expression} maxLength={120} readOnly={!open} className="font-mono" onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, expression: e.target.value } : d) })} /></div>
+            {(['ms', 'en'] as const).map((lang) => <div key={lang} className="grid gap-1"><Label htmlFor={`${id}-distractor-${i}-${lang}`}>{lang === 'ms' ? 'Reason · Bahasa Melayu' : 'Reason · English'}</Label><Input id={`${id}-distractor-${i}-${lang}`} value={distractor[`rationale_${lang}`]} maxLength={200} readOnly={!open} onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, [`rationale_${lang}`]: e.target.value } : d) })} /></div>)}
+          </fieldset>
+        ))}</div>
+      </details>}
       <div className="flex flex-wrap items-start gap-3">
         <Button variant="outline" disabled={!complete || resample.isPending} onClick={() => resample.mutate(Math.floor(Math.random() * 2 ** 31))}><RefreshCw /> Resample</Button>
         {open && (

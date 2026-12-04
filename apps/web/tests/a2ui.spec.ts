@@ -42,7 +42,7 @@ for (const valid of [true, false]) {
       await route.fulfill({ status: 200, contentType: 'text/event-stream', body: stream(components, input.threadId, input.runId) })
     })
     await page.goto('/studio')
-    await expect(page.getByText(/families · \d+ spare/).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /Linear equations in one variable/ })).toBeVisible()
     await page.getByRole('button', { name: 'Draft a new family' }).click()
     const surface = page.getByRole('region', { name: 'Agent review surface' })
     await expect(surface).toBeVisible()

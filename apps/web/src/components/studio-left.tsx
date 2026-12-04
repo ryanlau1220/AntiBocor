@@ -12,29 +12,14 @@ import { cn } from '@/lib/utils'
 type LibraryFilters = { q: string; kind: 'all' | 'numeric' | 'multiple_choice'; status: 'all' | 'approved' | 'in_use' | 'exposed' }
 
 /** One curriculum objective: capacity, its learning standards, and its approved families. */
-export function ObjectiveCard({ objective, selected, count, papers, onSelect }: { objective: Objective; selected: boolean; count: number; papers: number; onSelect: () => void }) {
-  const spare = count - papers
+export function ObjectiveCard({ objective, selected, count, onSelect }: { objective: Objective; selected: boolean; count: number; onSelect: () => void }) {
   return (
     <button type="button" onClick={onSelect} aria-pressed={selected}
-      className={cn('paper-sheet p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md', selected && 'ring-2 ring-ink/30')}>
-      <p className="eyebrow">{objective.curriculum_ref}</p>
-      <p className="mt-1 font-display text-lg leading-tight text-ink">{objective.title.en}</p>
-      <p className="text-xs italic text-muted-foreground">{objective.title.ms}</p>
-      <div className="mt-3 flex gap-1" aria-hidden="true">
-        {Array.from({ length: Math.max(count, papers) }, (_, i) => (
-          <span key={i} className={cn('h-2 flex-1 rounded-full', i < Math.min(count, papers) ? 'bg-ink' : i < count ? 'bg-verified' : 'bg-compromise/30')} />
-        ))}
-      </div>
-      <p className="mt-2 text-xs text-ink-soft">{count} families · {spare >= 0 ? `${spare} spare for recovery` : `${-spare} short of full isolation`}</p>
-      {objective.standards.length > 0 && (
-        <ul className="mt-2 space-y-0.5 border-t pt-2">
-          {objective.standards.slice(0, 4).map((standard) => (
-            <li key={`${standard.curriculum}:${standard.code}`} className="font-mono text-[10px] text-ink-soft">
-              {standard.curriculum} {standard.code} · {standard.title}
-            </li>
-          ))}
-        </ul>
-      )}
+      className={cn('group relative flex min-h-32 flex-col border-t-2 px-1 pt-4 pb-3 text-left transition-colors hover:border-ink', selected ? 'border-ink' : 'border-rule')}>
+      <span className="font-mono text-[10px] tracking-wide text-ink-soft">{objective.curriculum_ref}</span>
+      <span className="mt-2 font-display text-xl leading-tight text-ink">{objective.title.en}</span>
+      <span className="mt-0.5 text-xs italic text-ink-soft">{objective.title.ms}</span>
+      <span className="mt-auto pt-4 font-mono text-xs text-ink-soft">{count} approved families</span>
     </button>
   )
 }
