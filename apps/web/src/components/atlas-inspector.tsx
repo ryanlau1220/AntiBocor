@@ -166,7 +166,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
               {t.atlas.openRecovery} <ArrowRight className="size-4" />
             </Link>
           )}
-          <Link to="/network" className="mt-4 inline-flex text-xs text-ink-soft underline underline-offset-2 hover:text-ink">Edit the distribution network</Link>
+          <Link to="/network" className="mt-4 inline-flex text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t.atlas.editNetwork}</Link>
         </>
       )}
     </aside>
