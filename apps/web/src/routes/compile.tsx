@@ -24,12 +24,17 @@ type PolicyKey = (typeof policyFields)[number][0]
 function CompilePage() {
   const t = useT()
   const { data } = useScenario()
+  if (!data) return <Loading />
+  // Keyed by scenario so unsaved policy edits never carry over to another scenario.
+  return <CompileWorkspace key={data.scenario.id} data={data} />
+}
+
+function CompileWorkspace({ data }: { data: Scenario }) {
   const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42 })
   // Edits to the blueprint policy; unedited fields show the latest blueprint version.
   const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})
   const savePolicy = useAction<Blueprint>()
   const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
-  if (!data) return <Loading />
   const { version: _, ...blueprint } = data.blueprint
   const policyValue = (key: PolicyKey) => policy[key] ?? blueprint[key]
   const run = async () => {
