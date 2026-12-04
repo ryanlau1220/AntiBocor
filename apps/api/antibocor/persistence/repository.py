@@ -70,6 +70,13 @@ def add_network(session, scenario_id: str, sites: Sequence[StorageSite], batches
                                              "candidate_count": centre.candidate_count} for batch in batches for j, centre in enumerate(batch.centres)])
 
 
+def replace_network(session, scenario_id: str, sites: Sequence[StorageSite], batches: Sequence[Batch]) -> None:
+    """Replace the scenario's whole network in the caller's transaction."""
+    for table in (schema.Centre, schema.Batch, schema.StorageSite):
+        session.execute(delete(table).where(table.scenario_id == scenario_id))
+    add_network(session, scenario_id, sites, batches)
+
+
 def network(session, scenario_id: str) -> tuple[list[StorageSite], list[Batch]]:
     site, batch, centre = schema.StorageSite, schema.Batch, schema.Centre
     sites = [StorageSite(id=row.id, name=row.name, kind=row.kind, region=row.region)

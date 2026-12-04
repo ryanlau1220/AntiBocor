@@ -74,6 +74,7 @@ def test_create_does_not_change_the_active_scenario(client):
     assert client.post("/api/scenarios", json={"name": "x", "preset": "galaxy"}).status_code == 422
     assert client.post("/api/scenarios/unknown/activate").status_code == 404
     assert client.post("/api/scenarios/unknown/duplicate", json={"name": "x"}).status_code == 404
+    assert client.get("/api/scenarios/unknown/network").status_code == 404
 
 
 def test_activate_switches_the_workspace_and_back(client):
@@ -156,3 +157,68 @@ def test_duplicate_copies_network_blueprint_and_families_only(client):
     activate(client, "quick")
     assert client.get("/api/scenario").json() == original
 
+
+def network(client, scenario_id="quick"):
+    return client.get(f"/api/scenarios/{scenario_id}/network").json()
+
+
+def test_network_replacement_accepts_several_batches_per_vault(client):
+    edited = network(client)
+    edited["batches"][1]["storage_site_id"] = "vault-prk-01"
+    edited["batches"].append({"id": "batch-prk-2", "name": "Perak 2", "storage_site_id": "vault-prk-01",
+                              "centres": [{"id": "prk-lumut", "name": "Lumut centre", "candidate_count": 300}]})
+    assert client.put("/api/scenarios/quick/network", json=edited).json() == edited
+    assert network(client) == edited
+    workspace = client.get("/api/scenario").json()
+    assert workspace["network"]["batches"] == edited["batches"]
+    compilation = client.post("/api/compile", json={}).json()
+    assert len(compilation["forms"]) == 4 + 2
+
+
+def _unknown_site(n):
+    n["batches"][0]["storage_site_id"] = "vault-nowhere"
+
+
+def _at_reserve(n):
+    n["batches"][0]["storage_site_id"] = "store-reserve"
+
+
+def _duplicate_centre(n):
+    n["batches"][1]["centres"][0]["id"] = n["batches"][0]["centres"][0]["id"]
+
+
+def _no_candidates(n):
+    for centre in n["batches"][0]["centres"]:
+        centre["candidate_count"] = 0
+
+
+def _negative(n):
+    n["batches"][0]["centres"][0]["candidate_count"] = -1
+
+
+def _two_reserves(n):
+    n["storage_sites"].append({"id": "store-second", "name": "Second reserve", "kind": "reserve_store", "region": "Perak"})
+
+
+@pytest.mark.parametrize("change", [_unknown_site, _at_reserve, _duplicate_centre, _no_candidates, _negative, _two_reserves])
+def test_invalid_networks_are_rejected_unchanged(client, change):
+    before = network(client)
+    edited = network(client)
+    change(edited)
+    response = client.put("/api/scenarios/quick/network", json=edited)
+    assert response.status_code == 422
+    assert network(client) == before
+
+
+def test_network_is_fixed_once_papers_are_issued(client):
+    client.post("/api/compile", json={}).raise_for_status()
+    before = network(client)
+    edited = network(client)
+    edited["batches"][0]["name"] = "Renamed"
+    response = client.put("/api/scenarios/quick/network", json=edited)
+    assert response.status_code == 409
+    assert response.json()["detail"] == "This scenario has issued papers; duplicate it to change its network"
+    assert network(client) == before
+    copy = client.post("/api/scenarios/quick/duplicate", json={"name": "Editable"}).json()
+    assert client.put(f"/api/scenarios/{copy['id']}/network", json=edited).status_code == 200
+    assert client.put("/api/scenarios/unknown/network", json=edited).status_code == 404

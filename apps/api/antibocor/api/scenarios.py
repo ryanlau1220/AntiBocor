@@ -1,12 +1,13 @@
-"""Scenario management: presets, create, duplicate and activate."""
+"""Scenario management: presets, create, duplicate, activate and the editable network."""
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from antibocor.api import state
 from antibocor.api.common import Strict, lock, require
 from antibocor.api.contracts import ScenarioSummary
+from antibocor.domain.network import Network
 from antibocor.persistence import repository
 from antibocor.persistence.db import Session
 from antibocor.scenarios.presets import PRESETS, PresetId
@@ -73,3 +74,22 @@ def activate_scenario(scenario_id: str):
         session.commit()
         return summary(session, scenario_id)
 
+
+@router.get("/scenarios/{scenario_id}/network", response_model=Network)
+def scenario_network(scenario_id: str):
+    with Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+        storage_sites, batches = repository.network(session, scenario_id)
+        return Network(storage_sites=storage_sites, batches=batches)
+
+
+@router.put("/scenarios/{scenario_id}/network", response_model=Network)
+def replace_network(scenario_id: str, network: Network):
+    """Replace the whole network. Issued papers name its batches and centres, so it is fixed after the first compilation."""
+    with lock, Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+        if repository.issued(session, scenario_id):
+            raise HTTPException(409, "This scenario has issued papers; duplicate it to change its network")
+        repository.replace_network(session, scenario_id, network.storage_sites, network.batches)
+        session.commit()
+        return network

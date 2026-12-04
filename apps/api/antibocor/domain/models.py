@@ -274,7 +274,7 @@ class ExamForm(StrictModel):
 class CompileRequest(StrictModel):
     blueprint: Blueprint
     families: list[QuestionFamily] = Field(min_length=1, max_length=200)
-    batches: list[Batch] = Field(min_length=1, max_length=20)
+    batches: list[Batch] = Field(min_length=1, max_length=100)
     storage_sites: list[StorageSite] = Field(min_length=1, max_length=40)
     reserve_storage_site_id: str
     reserve_count: int = Field(default=2, ge=0, le=10)
