@@ -118,7 +118,7 @@ function Paper({ form, scenario, index }: { form: ExamForm; scenario: Scenario; 
     <article className="paper-sheet rise flex flex-col p-5" style={{ animationDelay: `${index * 70}ms` }}>
       <div className="flex items-start justify-between gap-2 border-b pb-3">
         <div>
-          <p className={cn('stamp', form.is_reserve ? 'border-uncertain text-uncertain' : 'border-ink text-ink')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
+          <p className={cn('stamp', form.is_reserve ? 'border-control text-ink-soft' : 'border-ink text-ink')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
           <p className="mt-2 font-mono text-[11px] text-muted-foreground">{paperName(scenario, form.id)} · {site?.name}</p>
           {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {date} MYT</p>}
         </div>

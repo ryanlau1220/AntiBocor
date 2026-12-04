@@ -144,7 +144,7 @@ function Inventory({ families }: { families: QuestionFamily[] }) {
             </div>
             <p className="mt-1 text-sm leading-snug text-ink">{highlight(family.stem.en)}</p>
             <p className="text-xs leading-snug text-muted-foreground italic">{highlight(family.stem.ms)}</p>
-            {family.family_id.startsWith('ai.') && <Badge variant="outline" className="mt-1.5 border-uncertain/50 font-mono text-[10px] text-uncertain uppercase">AI drafted · examiner approved</Badge>}
+            {family.family_id.startsWith('ai.') && <Badge variant="outline" className="mt-1.5 border-control font-mono text-[10px] text-ink-soft uppercase">AI drafted · examiner approved</Badge>}
           </li>
         ))}
       </ul>
@@ -153,7 +153,7 @@ function Inventory({ families }: { families: QuestionFamily[] }) {
 }
 
 function highlight(template: string) {
-  return template.split(/(\{[a-z][a-z0-9_]*\})/g).map((part, i) => (part.startsWith('{') ? <mark key={i} className="rounded bg-uncertain-soft px-0.5 font-mono text-[0.85em] text-uncertain">{part.slice(1, -1)}</mark> : part))
+  return template.split(/(\{[a-z][a-z0-9_]*\})/g).map((part, i) => (part.startsWith('{') ? <mark key={i} className="rounded bg-muted px-0.5 font-mono text-[0.85em] text-ink">{part.slice(1, -1)}</mark> : part))
 }
 
 function SourcePanel({ scenario }: { scenario: Scenario }) {
