@@ -28,11 +28,26 @@ MIN_READING = 12        # normalised characters needed before wording is compare
 LEVELS = {"instance": 2, "family": 1, "none": 0}
 SCORE_NOTE = "Scores rank the evidence; they are heuristics, not probabilities. A lead is for examiner review and never confirms anything."
 CODE_CONFLICT = "The decoded paper code conflicts with the questions read."
+TOKEN = re.compile(r"(?:\w|(?<=\d)[.,](?=\d))+")      # words; a point or comma between digits stays in its number
+NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"  # 1,250.50, 2.5 and 72 are one number each
+TIMES = re.compile(r"(?<=\d)\s+[xX]\s+(?=\d)")  # 5 x 3; not the term 3x before a number, nor 3x2 read from 3x²
 
 
 def _normalize(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).casefold()
-    return " ".join(re.findall(r"\w+", value, flags=re.UNICODE))
+    return " ".join(TOKEN.findall(value))
+
+
+def _canonical(number: str) -> str:
+    """One spelling per value: grouping commas and trailing decimal zeros dropped (RM1,250.50 is 1250.5)."""
+    whole, _, fraction = number.replace(",", "").partition(".")
+    fraction = fraction.rstrip("0")
+    return f"{int(whole)}.{fraction}" if fraction else str(int(whole))
+
+
+def _numbers(text: str) -> list[tuple[int, int, str]]:
+    """Start, end and canonical value of every number in normalised text."""
+    return [(m.start(), m.end(), _canonical(m.group())) for m in re.finditer(NUMBER, text)]
 
 
 def _math_expressions(text: str) -> list[tuple[tuple[str, ...], tuple[str, ...]]]:
@@ -40,9 +55,10 @@ def _math_expressions(text: str) -> list[tuple[tuple[str, ...], tuple[str, ...]]
 
     Only explicit arithmetic operators are compared. If OCR omits an operator,
     extraction cannot establish a contradiction and other evidence must decide.
+    A spaced ``x`` between digits is a multiplication sign.
     """
     expressions = []
-    for match in re.finditer(r"\d[\dxX%()\s+\-−–×*/=]*", unicodedata.normalize("NFKC", text)):
+    for match in re.finditer(r"\d[\dxX%()\s+\-−–×*/=]*", TIMES.sub("×", unicodedata.normalize("NFKC", text))):
         value = match.group().replace("−", "-").replace("–", "-")
         numbers = tuple(re.findall(r"\d+", value))
         operators = tuple(re.findall(r"[+\-×*/=]", value))
@@ -61,18 +77,14 @@ def _operator_conflict(stem: str, observed: str) -> bool:
     return bool(comparable) and all(wanted != found for wanted, found in comparable)
 
 
-def _number(value: str) -> str:
-    return str(int(value))
-
-
 def _unit_values(text: str) -> dict[str, set[str]]:
     """Explicit adjacent units give extra evidence about what a number means."""
     found: dict[str, set[str]] = {}
-    pattern = r"\brm\s*(\d+)\b|\b(\d+)\s*(cm|mm|km|kg|ml|hours|hour|years|year|minutes|minute|min|n|m|g|s)\b"
+    pattern = rf"\brm\s*({NUMBER})\b|\b({NUMBER})\s*(cm|mm|km|kg|ml|hours|hour|years|year|minutes|minute|min|n|m|g|s)\b"
     for match in re.finditer(pattern, text):
         unit = "rm" if match.group(1) is not None else match.group(3)
         number = match.group(1) or match.group(2)
-        found.setdefault(unit, set()).add(_number(number))
+        found.setdefault(unit, set()).add(_canonical(number))
     return found
 
 
@@ -93,14 +105,14 @@ def reading(lines: list[dict]) -> dict:
         position += len(text)
     text = " ".join(parts)
     return {"text": text, "words": re.sub(r"\d", "#", text), "ranges": ranges,
-            "numbers": [(m.start(), m.end(), _number(m.group())) for m in re.finditer(r"\d+", text)]}
+            "numbers": _numbers(text)}
 
 
 def _align(stem: str, read: dict) -> dict:
     """Wording, coverage, supporting lines and numbers of one stem against the reading."""
     normal = _normalize(stem)
     words = re.sub(r"\d", "#", normal)
-    expected_order = [_number(n) for n in re.findall(r"\d+", normal)]
+    expected_order = [value for _, _, value in _numbers(normal)]
     expected = Counter(expected_order)
     if len(read["text"]) < MIN_READING or not words:
         return {"wording": 0.0, "coverage": 0.0, "dest": (0, 0), "span_chars": 0, "spans": [], "numbers": {"expected": sum(expected.values()), "found": 0}, "number_order_conflict": False}

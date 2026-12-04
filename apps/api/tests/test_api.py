@@ -13,7 +13,7 @@ def test_forensic_report_rejected_when_deployment_changes(client, monkeypatch):
     incident = client.post("/api/evidence", files={"file": ("leak.txt", b"synthetic question", "text/plain")}).json()
     captured = {}
 
-    async def capture_stream(data, mime, view, thread, run, save, **kwargs):
+    async def capture_stream(files, view, thread, run, save_file, save, **kwargs):
         captured["save"] = save
         if False:
             yield ""
@@ -40,7 +40,7 @@ def test_forensic_report_rejected_when_reserve_is_activated(client, monkeypatch)
     plan = client.post(f"/api/incidents/{first['id']}/plan", json={"reserve_ids": [reserve["id"]]}).json()
     assert plan["status"] == "reserve_available"
     captured = {}
-    async def capture_stream(data, mime, view, thread, run, save, **kwargs):
+    async def capture_stream(files, view, thread, run, save_file, save, **kwargs):
         captured["save"] = save
         if False:
             yield ""
@@ -61,7 +61,7 @@ def test_forensic_save_serializes_with_another_database_connection(client, monke
     client.post("/api/compile", json={}).raise_for_status()
     incident = client.post("/api/evidence", files={"file": ("leak.txt", b"synthetic question", "text/plain")}).json()
     captured = {}
-    async def capture_stream(data, mime, view, thread, run, save, **kwargs):
+    async def capture_stream(files, view, thread, run, save_file, save, **kwargs):
         captured["save"] = save
         if False:
             yield ""
@@ -101,7 +101,8 @@ def test_compile_detect_confirm_and_activate_reserve(client):
     item = active(client, "batch-prk")["instances"][1]
     incident = analyse(client, item["stem"]["en"], "2026-12-03T21:40")
     assert incident["report"]["fusion"]["lead"] == {"type": "instance", "id": item["id"]}
-    assert incident["timing"]["position"] == "before_sitting"
+    assert incident["timing"]["position"] == "before_sitting" and incident["timing"]["basis"] == "first_seen"
+    assert incident["report"]["basis"] == [{"sha256": incident["evidence"][0]["sha256"], "revision": None}]
     preview = client.post(f"/api/incidents/{incident['id']}/impact-preview", json={"scope": "storage_site", "target_id": "vault-prk-01"}).json()
     assert (preview["affected_candidate_count"], preview["total_candidate_count"]) == (1160, 3560)
     confirm = {"scope": "storage_site", "target_id": "vault-prk-01"}
@@ -227,6 +228,7 @@ def test_resit_keeps_its_own_sitting_and_subsequent_timing_is_not_misreported(cl
     later = client.post("/api/evidence", files={"file": ("later.txt", new_item["stem"]["en"].encode(), "text/plain")}).json()
     assert later["timing"]["position"] == "undetermined"
     assert later["timing"]["sitting_starts_at"] is None
+    assert (later["timing"]["first_seen_at"], later["timing"]["basis"], later["report"]) == (None, "submitted", None)
     client.post(f"/api/incidents/{later['id']}/confirm", json={"scope": "instance", "target_id": new_item["id"], "sitting_status": "not_yet_sat"}).raise_for_status()
     reserve = client.post(f"/api/incidents/{later['id']}/plan", json={}).json()
     assert reserve["status"] == "intervention_required" and not reserve["eligible_reserve_ids"]

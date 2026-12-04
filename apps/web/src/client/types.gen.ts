@@ -650,6 +650,24 @@ export type BlueprintSlot = {
 };
 
 /**
+ * Body_add_evidence_api_incidents__incident_id__evidence_post
+ */
+export type BodyAddEvidenceApiIncidentsIncidentIdEvidencePost = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * First Seen At
+     */
+    first_seen_at?: string | null;
+    /**
+     * Reported Posted At
+     */
+    reported_posted_at?: string | null;
+};
+
+/**
  * Body_evidence_api_evidence_post
  */
 export type BodyEvidenceApiEvidencePost = {
@@ -661,6 +679,10 @@ export type BodyEvidenceApiEvidencePost = {
      * First Seen At
      */
     first_seen_at?: string | null;
+    /**
+     * Reported Posted At
+     */
+    reported_posted_at?: string | null;
 };
 
 /**
@@ -1024,6 +1046,10 @@ export type Decision = {
      * Items
      */
     items?: Array<Included> | null;
+    /**
+     * Evidence
+     */
+    evidence?: Array<string> | null;
     [key: string]: unknown;
 };
 
@@ -1277,9 +1303,25 @@ export type Draft = {
 };
 
 /**
- * Evidence
+ * EvidenceAdded
  */
-export type Evidence = {
+export type EvidenceAdded = {
+    incident: Incident;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Duplicate
+     */
+    duplicate: boolean;
+    [key: string]: unknown;
+};
+
+/**
+ * EvidenceFile
+ */
+export type EvidenceFile = {
     /**
      * Sha256
      */
@@ -1296,6 +1338,24 @@ export type Evidence = {
      * Bytes
      */
     bytes: number;
+    /**
+     * Submissions
+     */
+    submissions: Array<Submission>;
+    timing: Timing;
+    /**
+     * Analysis Status
+     */
+    analysis_status: 'pending' | 'completed' | 'failed';
+    /**
+     * Failure Reason
+     */
+    failure_reason: string | null;
+    extraction: Extraction | null;
+    /**
+     * Revisions
+     */
+    revisions: Array<OcrRevision>;
     [key: string]: unknown;
 };
 
@@ -1798,7 +1858,10 @@ export type Incident = {
      * Created At
      */
     created_at: string;
-    evidence: Evidence;
+    /**
+     * Evidence
+     */
+    evidence: Array<EvidenceFile>;
     timing: Timing;
     report: Report | null;
     scope: ConfirmedScope | null;
@@ -2060,6 +2123,20 @@ export type Label = {
      * En
      */
     en: string;
+};
+
+/**
+ * LineEdit
+ */
+export type LineEdit = {
+    /**
+     * Line
+     */
+    line: number;
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -2600,6 +2677,25 @@ export type ObjectiveCapacity = {
 };
 
 /**
+ * OcrEdit
+ */
+export type OcrEdit = {
+    /**
+     * Line
+     */
+    line: number;
+    /**
+     * Original
+     */
+    original: string;
+    /**
+     * Text
+     */
+    text: string;
+    [key: string]: unknown;
+};
+
+/**
  * OcrLine
  */
 export type OcrLine = {
@@ -2624,6 +2720,14 @@ export type OcrLine = {
      * Page
      */
     page: number;
+    /**
+     * File
+     */
+    file?: number;
+    /**
+     * Revised
+     */
+    revised?: boolean;
     [key: string]: unknown;
 };
 
@@ -2676,7 +2780,50 @@ export type OcrPass = {
      * Text
      */
     text: string;
+    /**
+     * File
+     */
+    file?: number;
     [key: string]: unknown;
+};
+
+/**
+ * OcrRevision
+ */
+export type OcrRevision = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Edits
+     */
+    edits: Array<OcrEdit>;
+    /**
+     * Added
+     */
+    added: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
+ * OcrRevisionRequest
+ *
+ * Corrections against the raw OCR lines of one file; a revision is complete on its own.
+ */
+export type OcrRevisionRequest = {
+    /**
+     * Edits
+     */
+    edits?: Array<LineEdit>;
+    /**
+     * Added
+     */
+    added?: Array<string>;
 };
 
 /**
@@ -3502,6 +3649,25 @@ export type Report = {
     semantic: Semantic;
     fusion: Fusion;
     historical?: Historical | null;
+    /**
+     * Basis
+     */
+    basis?: Array<ReportBasis> | null;
+    [key: string]: unknown;
+};
+
+/**
+ * ReportBasis
+ */
+export type ReportBasis = {
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Revision
+     */
+    revision: number | null;
     [key: string]: unknown;
 };
 
@@ -4228,6 +4394,49 @@ export type SourceMapping = {
 };
 
 /**
+ * SourceMatch
+ */
+export type SourceMatch = {
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Instance Id
+     */
+    instance_id: string;
+    /**
+     * Language
+     */
+    language: 'ms' | 'en';
+    /**
+     * Located
+     */
+    located: boolean;
+    /**
+     * Page
+     */
+    page: number | null;
+    /**
+     * Page Count
+     */
+    page_count: number;
+    /**
+     * Page Width
+     */
+    page_width: number | null;
+    /**
+     * Page Height
+     */
+    page_height: number | null;
+    /**
+     * Words
+     */
+    words: Array<SourceWord>;
+    [key: string]: unknown;
+};
+
+/**
  * SourceRef
  */
 export type SourceRef = {
@@ -4285,6 +4494,34 @@ export type SourceSummary = {
      * Synthetic
      */
     synthetic: boolean;
+};
+
+/**
+ * SourceWord
+ */
+export type SourceWord = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Box
+     */
+    box: [
+        number,
+        number,
+        number,
+        number
+    ];
+    /**
+     * Kind
+     */
+    kind: 'word' | 'number' | 'equation';
+    /**
+     * Lines
+     */
+    lines: Array<number>;
+    [key: string]: unknown;
 };
 
 /**
@@ -4372,6 +4609,29 @@ export type StructuralSibling = {
 };
 
 /**
+ * Submission
+ */
+export type Submission = {
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Submitted At
+     */
+    submitted_at: string;
+    /**
+     * First Seen At
+     */
+    first_seen_at: string | null;
+    /**
+     * Reported Posted At
+     */
+    reported_posted_at: string | null;
+    [key: string]: unknown;
+};
+
+/**
  * SystemMessage
  *
  * A system message.
@@ -4434,11 +4694,15 @@ export type Timing = {
     /**
      * First Seen At
      */
-    first_seen_at: string;
+    first_seen_at: string | null;
     /**
      * Submitted At
      */
     submitted_at: string;
+    /**
+     * Reported Posted At
+     */
+    reported_posted_at: string | null;
     /**
      * Sitting Starts At
      */
@@ -4451,6 +4715,14 @@ export type Timing = {
      * Position
      */
     position: 'before_sitting' | 'during_sitting' | 'after_sitting' | 'undetermined';
+    /**
+     * Basis
+     */
+    basis: 'first_seen' | 'submitted';
+    /**
+     * Reported Position
+     */
+    reported_position: 'before_sitting' | 'during_sitting' | 'after_sitting' | 'undetermined' | null;
     [key: string]: unknown;
 };
 
@@ -4817,6 +5089,36 @@ export type EvidenceApiEvidencePostResponses = {
 
 export type EvidenceApiEvidencePostResponse = EvidenceApiEvidencePostResponses[keyof EvidenceApiEvidencePostResponses];
 
+export type AddEvidenceApiIncidentsIncidentIdEvidencePostData = {
+    body: BodyAddEvidenceApiIncidentsIncidentIdEvidencePost;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+    };
+    query?: never;
+    url: '/api/incidents/{incident_id}/evidence';
+};
+
+export type AddEvidenceApiIncidentsIncidentIdEvidencePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddEvidenceApiIncidentsIncidentIdEvidencePostError = AddEvidenceApiIncidentsIncidentIdEvidencePostErrors[keyof AddEvidenceApiIncidentsIncidentIdEvidencePostErrors];
+
+export type AddEvidenceApiIncidentsIncidentIdEvidencePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvidenceAdded;
+};
+
+export type AddEvidenceApiIncidentsIncidentIdEvidencePostResponse = AddEvidenceApiIncidentsIncidentIdEvidencePostResponses[keyof AddEvidenceApiIncidentsIncidentIdEvidencePostResponses];
+
 export type ForensicsAgentRunApiAgentsForensicsRunPostData = {
     body: RunAgentInput;
     path?: never;
@@ -4834,6 +5136,81 @@ export type ForensicsAgentRunApiAgentsForensicsRunPostErrors = {
 export type ForensicsAgentRunApiAgentsForensicsRunPostError = ForensicsAgentRunApiAgentsForensicsRunPostErrors[keyof ForensicsAgentRunApiAgentsForensicsRunPostErrors];
 
 export type ForensicsAgentRunApiAgentsForensicsRunPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type SourceMatchApiIncidentsIncidentIdSourceMatchGetData = {
+    body?: never;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+    };
+    query: {
+        /**
+         * Instance Id
+         */
+        instance_id: string;
+        /**
+         * Form Id
+         */
+        form_id: string;
+    };
+    url: '/api/incidents/{incident_id}/source-match';
+};
+
+export type SourceMatchApiIncidentsIncidentIdSourceMatchGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SourceMatchApiIncidentsIncidentIdSourceMatchGetError = SourceMatchApiIncidentsIncidentIdSourceMatchGetErrors[keyof SourceMatchApiIncidentsIncidentIdSourceMatchGetErrors];
+
+export type SourceMatchApiIncidentsIncidentIdSourceMatchGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SourceMatch;
+};
+
+export type SourceMatchApiIncidentsIncidentIdSourceMatchGetResponse = SourceMatchApiIncidentsIncidentIdSourceMatchGetResponses[keyof SourceMatchApiIncidentsIncidentIdSourceMatchGetResponses];
+
+export type SourcePageApiIncidentsIncidentIdSourceFormIdPagesPageGetData = {
+    body?: never;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+        /**
+         * Form Id
+         */
+        form_id: string;
+        /**
+         * Page
+         */
+        page: number;
+    };
+    query?: never;
+    url: '/api/incidents/{incident_id}/source/{form_id}/pages/{page}';
+};
+
+export type SourcePageApiIncidentsIncidentIdSourceFormIdPagesPageGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SourcePageApiIncidentsIncidentIdSourceFormIdPagesPageGetError = SourcePageApiIncidentsIncidentIdSourceFormIdPagesPageGetErrors[keyof SourcePageApiIncidentsIncidentIdSourceFormIdPagesPageGetErrors];
+
+export type SourcePageApiIncidentsIncidentIdSourceFormIdPagesPageGetResponses = {
     /**
      * Successful Response
      */
@@ -4868,41 +5245,85 @@ export type DemoEvidenceApiDemoEvidenceKindGetResponses = {
     200: unknown;
 };
 
-export type OriginalEvidenceApiIncidentsIncidentIdEvidenceGetData = {
+export type OriginalEvidenceApiIncidentsIncidentIdEvidenceSha256GetData = {
     body?: never;
     path: {
         /**
          * Incident Id
          */
         incident_id: string;
+        /**
+         * Sha256
+         */
+        sha256: string;
     };
     query?: never;
-    url: '/api/incidents/{incident_id}/evidence';
+    url: '/api/incidents/{incident_id}/evidence/{sha256}';
 };
 
-export type OriginalEvidenceApiIncidentsIncidentIdEvidenceGetErrors = {
+export type OriginalEvidenceApiIncidentsIncidentIdEvidenceSha256GetErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type OriginalEvidenceApiIncidentsIncidentIdEvidenceGetError = OriginalEvidenceApiIncidentsIncidentIdEvidenceGetErrors[keyof OriginalEvidenceApiIncidentsIncidentIdEvidenceGetErrors];
+export type OriginalEvidenceApiIncidentsIncidentIdEvidenceSha256GetError = OriginalEvidenceApiIncidentsIncidentIdEvidenceSha256GetErrors[keyof OriginalEvidenceApiIncidentsIncidentIdEvidenceSha256GetErrors];
 
-export type OriginalEvidenceApiIncidentsIncidentIdEvidenceGetResponses = {
+export type OriginalEvidenceApiIncidentsIncidentIdEvidenceSha256GetResponses = {
     /**
      * Successful Response
      */
     200: unknown;
 };
 
-export type DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetData = {
+export type EvidencePageApiIncidentsIncidentIdEvidenceSha256PagesPageGetData = {
     body?: never;
     path: {
         /**
          * Incident Id
          */
         incident_id: string;
+        /**
+         * Sha256
+         */
+        sha256: string;
+        /**
+         * Page
+         */
+        page: number;
+    };
+    query?: never;
+    url: '/api/incidents/{incident_id}/evidence/{sha256}/pages/{page}';
+};
+
+export type EvidencePageApiIncidentsIncidentIdEvidenceSha256PagesPageGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type EvidencePageApiIncidentsIncidentIdEvidenceSha256PagesPageGetError = EvidencePageApiIncidentsIncidentIdEvidenceSha256PagesPageGetErrors[keyof EvidencePageApiIncidentsIncidentIdEvidenceSha256PagesPageGetErrors];
+
+export type EvidencePageApiIncidentsIncidentIdEvidenceSha256PagesPageGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DerivedEvidenceApiIncidentsIncidentIdEvidenceSha256DerivedPassNameGetData = {
+    body?: never;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+        /**
+         * Sha256
+         */
+        sha256: string;
         /**
          * Pass Name
          */
@@ -4914,19 +5335,19 @@ export type DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetData = {
          */
         page?: number;
     };
-    url: '/api/incidents/{incident_id}/derived/{pass_name}';
+    url: '/api/incidents/{incident_id}/evidence/{sha256}/derived/{pass_name}';
 };
 
-export type DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetErrors = {
+export type DerivedEvidenceApiIncidentsIncidentIdEvidenceSha256DerivedPassNameGetErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetError = DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetErrors[keyof DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetErrors];
+export type DerivedEvidenceApiIncidentsIncidentIdEvidenceSha256DerivedPassNameGetError = DerivedEvidenceApiIncidentsIncidentIdEvidenceSha256DerivedPassNameGetErrors[keyof DerivedEvidenceApiIncidentsIncidentIdEvidenceSha256DerivedPassNameGetErrors];
 
-export type DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetResponses = {
+export type DerivedEvidenceApiIncidentsIncidentIdEvidenceSha256DerivedPassNameGetResponses = {
     /**
      * Successful Response
      */
@@ -4960,6 +5381,40 @@ export type ReportApiIncidentsIncidentIdReportGetResponses = {
      */
     200: unknown;
 };
+
+export type ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostData = {
+    body: OcrRevisionRequest;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+        /**
+         * Sha256
+         */
+        sha256: string;
+    };
+    query?: never;
+    url: '/api/incidents/{incident_id}/evidence/{sha256}/revisions';
+};
+
+export type ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostError = ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostErrors[keyof ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostErrors];
+
+export type ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: Incident;
+};
+
+export type ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostResponse = ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostResponses[keyof ReviseApiIncidentsIncidentIdEvidenceSha256RevisionsPostResponses];
 
 export type PreviewImpactApiIncidentsIncidentIdImpactPreviewPostData = {
     body: Confirmation;

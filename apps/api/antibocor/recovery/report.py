@@ -43,8 +43,10 @@ def incident_report(incident: dict, plans: Sequence[dict], history: Sequence[dic
     if impact:
         lines.append(f"- Affected candidates: {impact['affected_candidate_count']} of {impact['total_candidate_count']}")
     lines.append(f"- Recovery: {applied['kind']} applied {applied['applied_at']}" if applied else "- Recovery: none applied")
-    lines += ["", "## Evidence", "", f"- File: {evidence['filename']} ({evidence['mime_type']}, {evidence['bytes']} bytes)", f"- SHA-256: {evidence['sha256']}",
-              f"- First seen: {timing['first_seen_at']}", f"- Submitted: {timing['submitted_at']}",
+    lines += ["", "## Evidence", ""]
+    lines += [f"- File: {item['filename']} ({item['mime_type']}, {item['bytes']} bytes), SHA-256 {item['sha256']}" for item in evidence]
+    lines += [f"- First seen: {timing['first_seen_at'] or 'unknown'} (timing basis: {timing['basis'].replace('_', ' ')})", f"- Submitted: {timing['submitted_at']}",
+              f"- Reported post time: {timing['reported_posted_at'] or 'unknown'}",
               f"- Analysed: {incident.get('analysed_at') or 'not analysed'}", f"- Timing: first seen {POSITIONS[timing['position']]}"]
     lines += ["", "## Forensic finding", ""]
     if fusion.get("lead"):

@@ -100,6 +100,8 @@ class OcrLine(Document):
     score: float | None
     box: tuple[int, int, int, int] | None
     page: int
+    file: int = 0
+    revised: bool = False
 
 
 class OcrTransform(Document):
@@ -121,6 +123,7 @@ class OcrPass(Document):
     elapsed_ms: int
     chosen: bool
     text: str
+    file: int = 0
 
 
 class Extraction(Document):
@@ -175,11 +178,17 @@ class Historical(Document):
     limitations: list[str]
 
 
+class ReportBasis(Document):
+    sha256: str
+    revision: int | None
+
+
 class Report(Document):
     extraction: Extraction
     semantic: Semantic
     fusion: Fusion
     historical: Historical | None = None
+    basis: list[ReportBasis] | None = None
 
 
 class Related(IncludableItem):
@@ -225,21 +234,54 @@ class Decision(Document):
     scope: ConfirmedScope | None = None
     sitting_status: Literal["not_yet_sat", "sat"] | None = None
     items: list[Included] | None = None
+    evidence: list[str] | None = None
 
 
-class Evidence(Document):
+Position = Literal["before_sitting", "during_sitting", "after_sitting", "undetermined"]
+
+
+class Timing(Document):
+    first_seen_at: str | None
+    submitted_at: str
+    reported_posted_at: str | None
+    sitting_starts_at: str | None
+    sitting_ends_at: str | None
+    position: Position
+    basis: Literal["first_seen", "submitted"]
+    reported_position: Position | None
+
+
+class Submission(Document):
+    filename: str
+    submitted_at: str
+    first_seen_at: str | None
+    reported_posted_at: str | None
+
+
+class OcrEdit(Document):
+    line: int
+    original: str
+    text: str
+
+
+class OcrRevision(Document):
+    number: int
+    at: str
+    edits: list[OcrEdit]
+    added: list[str]
+
+
+class EvidenceFile(Document):
     sha256: str
     filename: str
     mime_type: str
     bytes: int
-
-
-class Timing(Document):
-    first_seen_at: str
-    submitted_at: str
-    sitting_starts_at: str | None
-    sitting_ends_at: str | None
-    position: Literal["before_sitting", "during_sitting", "after_sitting", "undetermined"]
+    submissions: list[Submission]
+    timing: Timing
+    analysis_status: Literal["pending", "completed", "failed"]
+    failure_reason: str | None
+    extraction: Extraction | None
+    revisions: list[OcrRevision]
 
 
 class Incident(Document):
@@ -247,7 +289,7 @@ class Incident(Document):
     compilation_id: str
     status: Literal["uploaded", "investigating", "confirmed", "planned", "resolved"]
     created_at: str
-    evidence: Evidence
+    evidence: list[EvidenceFile]
     timing: Timing
     report: Report | None
     scope: ConfirmedScope | None
@@ -257,6 +299,31 @@ class Incident(Document):
     included: list[Included] | None = None
     decisions: list[Decision] | None = None
     analysed_at: str | None = None
+
+
+class EvidenceAdded(Document):
+    incident: Incident
+    sha256: str
+    duplicate: bool
+
+
+class SourceWord(Document):
+    text: str
+    box: tuple[float, float, float, float]
+    kind: Literal["word", "number", "equation"]
+    lines: list[int]
+
+
+class SourceMatch(Document):
+    form_id: str
+    instance_id: str
+    language: Literal["ms", "en"]
+    located: bool
+    page: int | None
+    page_count: int
+    page_width: float | None
+    page_height: float | None
+    words: list[SourceWord]
 
 
 class Shortage(Document):

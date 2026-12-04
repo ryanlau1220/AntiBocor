@@ -43,6 +43,56 @@
         }
       }
     },
+    "/api/incidents/{incident_id}/evidence": {
+      "post": {
+        "summary": "Add Evidence",
+        "description": "Add a file to an open incident; the same bytes again are recorded as another submission of that file.",
+        "operationId": "add_evidence_api_incidents__incident_id__evidence_post",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_evidence_api_incidents__incident_id__evidence_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceAdded"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/forensics/run": {
       "post": {
         "summary": "Forensics Agent Run",
@@ -57,6 +107,120 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/source-match": {
+      "get": {
+        "summary": "Source Match",
+        "description": "Where a candidate question is printed on its paper, with the words its evidence lines confirm.",
+        "operationId": "source_match_api_incidents__incident_id__source_match_get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Instance Id"
+            }
+          },
+          {
+            "name": "form_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Form Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceMatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/source/{form_id}/pages/{page}": {
+      "get": {
+        "summary": "Source Page",
+        "description": "A page of one of the incident's generated papers rendered as an image.",
+        "operationId": "source_page_api_incidents__incident_id__source__form_id__pages__page__get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "form_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Form Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Page"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -126,10 +290,10 @@
         }
       }
     },
-    "/api/incidents/{incident_id}/evidence": {
+    "/api/incidents/{incident_id}/evidence/{sha256}": {
       "get": {
         "summary": "Original Evidence",
-        "operationId": "original_evidence_api_incidents__incident_id__evidence_get",
+        "operationId": "original_evidence_api_incidents__incident_id__evidence__sha256__get",
         "parameters": [
           {
             "name": "incident_id",
@@ -138,6 +302,15 @@
             "schema": {
               "type": "string",
               "title": "Incident Id"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
             }
           }
         ],
@@ -163,11 +336,11 @@
         }
       }
     },
-    "/api/incidents/{incident_id}/derived/{pass_name}": {
+    "/api/incidents/{incident_id}/evidence/{sha256}/pages/{page}": {
       "get": {
-        "summary": "Derived Evidence",
-        "description": "Recompute a derived copy from the untouched original using the recorded transform.",
-        "operationId": "derived_evidence_api_incidents__incident_id__derived__pass_name__get",
+        "summary": "Evidence Page",
+        "description": "A page of PDF evidence rendered as an image.",
+        "operationId": "evidence_page_api_incidents__incident_id__evidence__sha256__pages__page__get",
         "parameters": [
           {
             "name": "incident_id",
@@ -176,6 +349,71 @@
             "schema": {
               "type": "string",
               "title": "Incident Id"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/evidence/{sha256}/derived/{pass_name}": {
+      "get": {
+        "summary": "Derived Evidence",
+        "description": "Recompute a derived copy from the untouched original using the transform recorded in that file's extraction.",
+        "operationId": "derived_evidence_api_incidents__incident_id__evidence__sha256__derived__pass_name__get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
             }
           },
           {
@@ -241,6 +479,65 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/evidence/{sha256}/revisions": {
+      "post": {
+        "summary": "Revise",
+        "description": "Record an OCR correction of one file as a new revision; the raw extraction is never changed.",
+        "operationId": "revise_api_incidents__incident_id__evidence__sha256__revisions_post",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
               }
             }
           },
@@ -3470,6 +3767,43 @@
         "title": "BlueprintSlot",
         "description": "``count`` questions on one objective and mark value; a kind or cognitive level, when set, is required of each."
       },
+      "Body_add_evidence_api_incidents__incident_id__evidence_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "first_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen At"
+          },
+          "reported_posted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Posted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_add_evidence_api_incidents__incident_id__evidence_post"
+      },
       "Body_evidence_api_evidence_post": {
         "properties": {
           "file": {
@@ -3488,6 +3822,17 @@
               }
             ],
             "title": "First Seen At"
+          },
+          "reported_posted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Posted At"
           }
         },
         "type": "object",
@@ -4139,6 +4484,20 @@
               }
             ],
             "title": "Items"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
           }
         },
         "additionalProperties": true,
@@ -4583,7 +4942,30 @@
         ],
         "title": "Draft"
       },
-      "Evidence": {
+      "EvidenceAdded": {
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "incident",
+          "sha256",
+          "duplicate"
+        ],
+        "title": "EvidenceAdded"
+      },
+      "EvidenceFile": {
         "properties": {
           "sha256": {
             "type": "string",
@@ -4600,6 +4982,53 @@
           "bytes": {
             "type": "integer",
             "title": "Bytes"
+          },
+          "submissions": {
+            "items": {
+              "$ref": "#/components/schemas/Submission"
+            },
+            "type": "array",
+            "title": "Submissions"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/Timing"
+          },
+          "analysis_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "completed",
+              "failed"
+            ],
+            "title": "Analysis Status"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "extraction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Extraction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/OcrRevision"
+            },
+            "type": "array",
+            "title": "Revisions"
           }
         },
         "additionalProperties": true,
@@ -4608,9 +5037,15 @@
           "sha256",
           "filename",
           "mime_type",
-          "bytes"
+          "bytes",
+          "submissions",
+          "timing",
+          "analysis_status",
+          "failure_reason",
+          "extraction",
+          "revisions"
         ],
-        "title": "Evidence"
+        "title": "EvidenceFile"
       },
       "ExamForm": {
         "properties": {
@@ -5475,7 +5910,11 @@
             "title": "Created At"
           },
           "evidence": {
-            "$ref": "#/components/schemas/Evidence"
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFile"
+            },
+            "type": "array",
+            "title": "Evidence"
           },
           "timing": {
             "$ref": "#/components/schemas/Timing"
@@ -5970,6 +6409,27 @@
         ],
         "title": "Label",
         "description": "The bilingual name of a quantity, used to write and check the question."
+      },
+      "LineEdit": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line",
+          "text"
+        ],
+        "title": "LineEdit"
       },
       "MarkingStep": {
         "properties": {
@@ -6882,6 +7342,30 @@
         ],
         "title": "ObjectiveCapacity"
       },
+      "OcrEdit": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "line",
+          "original",
+          "text"
+        ],
+        "title": "OcrEdit"
+      },
       "OcrLine": {
         "properties": {
           "text": {
@@ -6929,6 +7413,16 @@
           "page": {
             "type": "integer",
             "title": "Page"
+          },
+          "file": {
+            "type": "integer",
+            "title": "File",
+            "default": 0
+          },
+          "revised": {
+            "type": "boolean",
+            "title": "Revised",
+            "default": false
           }
         },
         "additionalProperties": true,
@@ -7007,6 +7501,11 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "file": {
+            "type": "integer",
+            "title": "File",
+            "default": 0
           }
         },
         "additionalProperties": true,
@@ -7026,6 +7525,66 @@
           "text"
         ],
         "title": "OcrPass"
+      },
+      "OcrRevision": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/OcrEdit"
+            },
+            "type": "array",
+            "title": "Edits"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "number",
+          "at",
+          "edits",
+          "added"
+        ],
+        "title": "OcrRevision"
+      },
+      "OcrRevisionRequest": {
+        "properties": {
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/LineEdit"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Edits"
+          },
+          "added": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Added"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OcrRevisionRequest",
+        "description": "Corrections against the raw OCR lines of one file; a revision is complete on its own."
       },
       "OcrTransform": {
         "properties": {
@@ -8569,6 +9128,20 @@
                 "type": "null"
               }
             ]
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportBasis"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
           }
         },
         "additionalProperties": true,
@@ -8579,6 +9152,32 @@
           "fusion"
         ],
         "title": "Report"
+      },
+      "ReportBasis": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "sha256",
+          "revision"
+        ],
+        "title": "ReportBasis"
       },
       "ReserveState": {
         "properties": {
@@ -9891,6 +10490,88 @@
         ],
         "title": "SourceMapping"
       },
+      "SourceMatch": {
+        "properties": {
+          "form_id": {
+            "type": "string",
+            "title": "Form Id"
+          },
+          "instance_id": {
+            "type": "string",
+            "title": "Instance Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ms",
+              "en"
+            ],
+            "title": "Language"
+          },
+          "located": {
+            "type": "boolean",
+            "title": "Located"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "page_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Width"
+          },
+          "page_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Height"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/SourceWord"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "form_id",
+          "instance_id",
+          "language",
+          "located",
+          "page",
+          "page_count",
+          "page_width",
+          "page_height",
+          "words"
+        ],
+        "title": "SourceMatch"
+      },
       "SourceRef": {
         "properties": {
           "document_version_id": {
@@ -9975,6 +10656,59 @@
           "synthetic"
         ],
         "title": "SourceSummary"
+      },
+      "SourceWord": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Box"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "word",
+              "number",
+              "equation"
+            ],
+            "title": "Kind"
+          },
+          "lines": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "text",
+          "box",
+          "kind",
+          "lines"
+        ],
+        "title": "SourceWord"
       },
       "StandardRef": {
         "properties": {
@@ -10100,6 +10834,49 @@
         ],
         "title": "StructuralSibling"
       },
+      "Submission": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "submitted_at": {
+            "type": "string",
+            "title": "Submitted At"
+          },
+          "first_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen At"
+          },
+          "reported_posted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Posted At"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "filename",
+          "submitted_at",
+          "first_seen_at",
+          "reported_posted_at"
+        ],
+        "title": "Submission"
+      },
       "SystemMessage": {
         "properties": {
           "metadata": {
@@ -10195,12 +10972,30 @@
       "Timing": {
         "properties": {
           "first_seen_at": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "First Seen At"
           },
           "submitted_at": {
             "type": "string",
             "title": "Submitted At"
+          },
+          "reported_posted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Posted At"
           },
           "sitting_starts_at": {
             "anyOf": [
@@ -10233,6 +11028,31 @@
               "undetermined"
             ],
             "title": "Position"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "first_seen",
+              "submitted"
+            ],
+            "title": "Basis"
+          },
+          "reported_position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "before_sitting",
+                  "during_sitting",
+                  "after_sitting",
+                  "undetermined"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Position"
           }
         },
         "additionalProperties": true,
@@ -10240,9 +11060,12 @@
         "required": [
           "first_seen_at",
           "submitted_at",
+          "reported_posted_at",
           "sitting_starts_at",
           "sitting_ends_at",
-          "position"
+          "position",
+          "basis",
+          "reported_position"
         ],
         "title": "Timing"
       },

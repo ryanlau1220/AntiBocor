@@ -41,7 +41,7 @@ function Forensics() {
   const { incident: requested } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
   const [file, setFile] = useState<File | null>(null)
-  const [firstSeen, setFirstSeen] = useState(localNow)
+  const [firstSeen, setFirstSeen] = useState('')
   const [uploading, setUploading] = useState(false)
   const { run, start } = useAgentRun('/api/agents/forensics/run')
   const client = useQueryClient()
@@ -54,7 +54,7 @@ function Forensics() {
     try {
       const form = new FormData()
       form.append('file', evidence)
-      form.append('first_seen_at', firstSeen)
+      if (firstSeen) form.append('first_seen_at', firstSeen)
       const incident = await api<Incident>('/evidence', form)
       setSelected(incident.id)
       await client.invalidateQueries({ queryKey: ['scenario'] })
@@ -108,7 +108,7 @@ function Forensics() {
               <p className="eyebrow mb-2">Reports</p>
               <ul className="space-y-1">
                 {[...data.incidents].reverse().map((i) => (
-                  <li key={i.id}><button type="button" onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted', incident?.id === i.id && 'bg-muted')}><span className="truncate">{shortId(i.id)} · {i.evidence.filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
+                  <li key={i.id}><button type="button" onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted', incident?.id === i.id && 'bg-muted')}><span className="truncate">{shortId(i.id)} · {i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
                 ))}
                 {!data.incidents.length && <li className="text-sm text-muted-foreground">No evidence yet.</li>}
               </ul>
@@ -127,7 +127,8 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
   const t = useT()
   const report = incident.report
   const [timingText, timingTone] = position[incident.timing.position]
-  const isImage = incident.evidence.mime_type.startsWith('image/')
+  const evidence = incident.evidence[0]
+  const isImage = evidence.mime_type.startsWith('image/')
   const passes = report?.extraction.passes ?? []
   const used = passes.find((p) => p.chosen)
   const chosen = used?.transform ? used : undefined
@@ -135,7 +136,8 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
   const derived = isImage && chosen && !showOriginal
   // Supporting lines are boxes on the pass used for matching, so they overlay only that image.
   const lines = report && used && isImage && (derived || !chosen) ? leadSpans(report.fusion).map((i) => report.extraction.lines[i]).filter((line) => line?.box && line.page === used.page) : []
-  const src = derived ? `/api/incidents/${incident.id}/derived/${chosen.name}?page=${chosen.page}` : `/api/incidents/${incident.id}/evidence`
+  const original = `/api/incidents/${incident.id}/evidence/${evidence.sha256}`
+  const src = derived ? `${original}/derived/${chosen.name}?page=${chosen.page}` : original
   return (
     <section className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -143,7 +145,7 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
           {isImage ? (
             <EvidenceViewer
               src={src}
-              alt={`Evidence ${incident.evidence.filename}${derived ? ' · corrected copy' : ''}`}
+              alt={`Evidence ${evidence.filename}${derived ? ' · corrected copy' : ''}`}
               badge={derived ? t.evidence.corrected : t.evidence.original}
               overlays={used && lines.map((line, i) => {
                 const [x0, y0, x1, y1] = line.box!
@@ -164,7 +166,7 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
             </ul>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-xs">
-            <span className="font-mono text-muted-foreground">{incident.evidence.filename} · sha256 {incident.evidence.sha256.slice(0, 12)}…</span>
+            <span className="font-mono text-muted-foreground">{evidence.filename} · sha256 {evidence.sha256.slice(0, 12)}…</span>
             <span className="flex items-center gap-2">
               {isImage && chosen && <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={() => setShowOriginal((v) => !v)}>{showOriginal ? 'Show corrected copy' : 'Show original'}</Button>}
               <span className={cn('flex items-center gap-1 rounded px-2 py-0.5', timingTone)}><Clock3 className="size-3" /> {timingText}</span>

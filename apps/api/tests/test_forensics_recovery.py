@@ -14,7 +14,7 @@ from antibocor.compiler.fixtures import demo_request
 from antibocor.compiler.pdf import render_pdf
 from antibocor.compiler.service import compile_exam
 from antibocor.forensics import extract, fuse, semantic, semantic_match, synthetic
-from antibocor.forensics.fusion import _align, _level, _operator_conflict, reading
+from antibocor.forensics.fusion import _align, _equation, _level, _operator_conflict, reading
 from antibocor.forensics.preprocess import derive, page_outline
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
 from antibocor.recovery.service import exposure, impact, plan
@@ -144,6 +144,20 @@ def test_operator_change_abstains(compiled):
     assert exact["lead"] == {"type": "instance", "id": item.id} and exact["instances"][0]["channels"]["equation"] == "exact"
     assert not _operator_conflict("3x − 2 = 7", "3x - 2 = 7")
     assert not _operator_conflict("3x + 2 = 7", "3x 2 7")
+
+
+def test_multiplication_signs_decimals_and_grouped_numbers():
+    for typed in ("5 x 3 = 15", "5 X 3 = 15"):
+        assert _equation({"text": "5 × 3 = 15"}, [{"text": typed}]) == "exact"
+    assert _equation({"text": "5 × 3 = 15"}, [{"text": "5 + 3 = 15"}]) == "operators_differ"
+    assert _operator_conflict("5 + 3 = 15", "5 x 3 = 15") and not _operator_conflict("3x² + 2 = 14", "3x2 + 2 = 14")
+    assert [value for _, _, value in reading([{"text": "Simpanan RM1,250.50 sahaja"}])["numbers"]] == ["1250.5"]
+    grouped = _align("Encik Lim menyimpan RM1,250.50 dalam akaun selama 2 tahun.", reading([{"text": "Encik Lim menyimpan RM1,250.50 dalam akaun selama 2 tahun."}]))
+    assert grouped["numbers"] == {"expected": 2, "found": 2} and not grouped["number_order_conflict"]
+    spaced = _align("Panjang sisi segi empat itu ialah 2.5 cm dan lebarnya 4 cm.", reading([{"text": "Panjang sisi segi empat itu ialah 2.5cm dan lebarnya 4 cm."}]))
+    assert spaced["numbers"] == {"expected": 2, "found": 2} and not spaced["number_order_conflict"]
+    changed = _align("Panjang sisi segi empat itu ialah 2.5 cm dan lebarnya 4 cm.", reading([{"text": "Panjang sisi segi empat itu ialah 25 cm dan lebarnya 4 cm."}]))
+    assert changed["numbers"] == {"expected": 2, "found": 1}
 
 
 def test_generic_and_unrelated_text_abstain(compiled):
@@ -417,12 +431,14 @@ def test_demo_evidence_and_derived_copies(client):
     assert len(passes) <= 3 and sum(p["chosen"] for p in passes) == 1
     corrected = next(p for p in passes if p["name"] == "corrected")
     assert "Perspective corrected from the page outline" in corrected["steps"] and any(s.startswith("Rotated") for s in corrected["steps"])
-    derived = client.get(f"/api/incidents/{incident['id']}/derived/corrected")
+    url = f"/api/incidents/{incident['id']}/evidence/{stored['evidence'][0]['sha256']}"
+    derived = client.get(f"{url}/derived/corrected")
     assert derived.status_code == 200 and derived.headers["content-type"] == "image/jpeg" and derived.content[:2] == b"\xff\xd8"
-    original = client.get(f"/api/incidents/{incident['id']}/evidence")
-    assert hashlib.sha256(original.content).hexdigest() == stored["evidence"]["sha256"] == hashlib.sha256(photo.content).hexdigest()
-    assert client.get(f"/api/incidents/{incident['id']}/derived/original").status_code == 404
-    assert client.get(f"/api/incidents/{incident['id']}/derived/unknown").status_code == 404
+    original = client.get(url)
+    assert hashlib.sha256(original.content).hexdigest() == stored["evidence"][0]["sha256"] == hashlib.sha256(photo.content).hexdigest()
+    assert client.get(f"{url}/derived/original").status_code == 404
+    assert client.get(f"{url}/derived/unknown").status_code == 404
+    assert client.get(f"{url}/pages/0").status_code == 404
 
 
 def test_including_related_exposure_makes_earlier_plans_stale(client):

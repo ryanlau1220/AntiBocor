@@ -298,9 +298,10 @@ class Evidence(Base):
     __table_args__ = (_scoped(["incident_id"], "incidents"),)
     scenario_id: Mapped[str] = _scenario()
     incident_id: Mapped[str] = mapped_column(primary_key=True)
-    sha256: Mapped[str]
+    sha256: Mapped[str] = mapped_column(primary_key=True)
     mime_type: Mapped[str]
     size: Mapped[int]
+    position: Mapped[int]
     created_at: Mapped[datetime] = _created_at()
 
 
