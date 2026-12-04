@@ -52,6 +52,16 @@ class SourceSummary(StrictModel):
     synthetic: bool
 
 
+class SourceChunk(StrictModel):
+    """A chunk as an examiner sees it for mapping: its code, page and heading and a short excerpt, never its full text."""
+    chunk_id: str
+    code: str | None
+    page: int | None
+    heading: str
+    excerpt: str
+    objective_id: str | None
+
+
 MAX_CHUNKS = 200
 _CONTENT_STANDARD = re.compile(r"^(\d{1,2}\.\d{1,2})(?![\d.])\s+(\S.*)$")
 _LEARNING_STANDARD = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,2}\.\d{1,2})(?![\d.])\s+(?=\S)")
@@ -70,6 +80,13 @@ def excerpt(text: str, limit: int = 200) -> str:
 def summarize(source: Source) -> SourceSummary:
     return SourceSummary(id=source.id, revision_id=source.revision_id, title=source.title, attribution=source.attribution, license=source.license, sha256=source.sha256,
                          chunks=len(source.chunks), standards=sum(1 for c in source.chunks if c.code), synthetic="synthetic" in source.license.casefold())
+
+
+def standards(source: Source, q: str | None = None) -> list[SourceChunk]:
+    """The source's chunks in document order, filtered by a case-insensitive phrase in the code, heading or text."""
+    phrase = (q or "").casefold().strip()
+    return [SourceChunk(chunk_id=c.id, code=c.code, page=c.page, heading=c.heading, excerpt=excerpt(c.text), objective_id=c.objective_id)
+            for c in source.chunks if not phrase or phrase in f"{c.code or ''} {c.heading} {c.text}".casefold()]
 
 
 def make_source(source_id: str, title: str, text: str, license: str, attribution: str) -> Source:

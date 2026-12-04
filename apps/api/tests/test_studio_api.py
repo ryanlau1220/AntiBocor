@@ -337,3 +337,85 @@ def test_approval_exposure_and_papers_change_the_inventory_immediately(client, m
     recovered = capacity(client)
     assert [e["family_id"] for e in families(client, status="exposed")["families"]] == [exposed_id]
     assert recovered["usable"] == compiled["usable"] - 1 and recovered["papers_supported"] == recovered["usable"]
+
+
+def no_chat_model(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("Retrieval preview must not call the chat model")
+    monkeypatch.setattr(ollama, "chat_model", refuse)
+    monkeypatch.setattr(ollama, "warm", lambda model: None)
+    monkeypatch.setattr(ollama, "embed", fake_embed)
+    monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
+
+
+def preview(client, source_id, objective_id):
+    response = client.post(f"/api/sources/{source_id}/retrieval-preview", json={"objective_id": objective_id})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_standards_are_listed_with_short_excerpts_only(client, tmp_path):
+    source = import_standards(client, tmp_path)
+    listed = client.get(f"/api/sources/{source['id']}/standards").json()
+    assert [(s["chunk_id"], s["code"], s["page"], s["objective_id"]) for s in listed] == [("p1-1-1-1", "1.1.1", 1, None), ("p1-1-1-2", "1.1.2", 1, None),
+                                                                                          ("p1-1-2-1", "1.2.1", 1, None), ("p2-1-2-2", "1.2.2", 2, None)]
+    assert all(set(s) == {"chunk_id", "code", "page", "heading", "excerpt", "objective_id"} and len(s["excerpt"]) <= 200 for s in listed)
+    assert listed[3]["heading"] == "1.2 Ubahan Songsang"
+    assert [s["chunk_id"] for s in client.get(f"/api/sources/{source['id']}/standards", params={"q": "SONGSANG"}).json()] == ["p1-1-2-1", "p2-1-2-2"]
+    assert [s["chunk_id"] for s in client.get(f"/api/sources/{source['id']}/standards", params={"q": "1.1.2"}).json()] == ["p1-1-1-2"]
+    synthetic = client.get("/api/sources/synthetic-curriculum-v2/standards").json()
+    assert [(s["chunk_id"], s["code"], s["objective_id"]) for s in synthetic][:2] == [("sec-1-linear", None, "algebra.linear"), ("sec-2-variation", None, "relations.variation")]
+    assert client.get("/api/sources/missing/standards").status_code == 404
+
+
+def test_mapping_replaces_previous_tags_and_changes_the_revision(client, tmp_path):
+    from sqlalchemy import select
+    from antibocor.persistence import schema
+    source = import_standards(client, tmp_path)
+    url = f"/api/sources/{source['id']}/mapping"
+    first = client.put(url, json={"objective_id": "relations.variation", "chunk_ids": ["p1-1-1-1", "p1-1-1-2"]})
+    assert first.status_code == 200 and first.json()["revision_id"] != source["revision_id"]
+    second = client.put(url, json={"objective_id": "relations.variation", "chunk_ids": ["p2-1-2-2"]}).json()
+    assert second["revision_id"] != first.json()["revision_id"] and (second["id"], second["sha256"]) == (source["id"], source["sha256"])
+    tags = {s["chunk_id"]: s["objective_id"] for s in client.get(f"/api/sources/{source['id']}/standards").json()}
+    assert tags == {"p1-1-1-1": None, "p1-1-1-2": None, "p1-1-2-1": None, "p2-1-2-2": "relations.variation"}
+    with db.Session() as session:
+        rows = dict(session.execute(select(schema.Chunk.id, schema.Chunk.objective_id).where(schema.Chunk.source_id == source["id"])).all())
+    assert rows == tags
+    # Mapping one objective keeps another's tags; an empty list returns the objective to ranked retrieval.
+    client.put(url, json={"objective_id": "measurement.motion", "chunk_ids": ["p1-1-1-1"]}).raise_for_status()
+    client.put(url, json={"objective_id": "relations.variation", "chunk_ids": []}).raise_for_status()
+    assert {s["chunk_id"]: s["objective_id"] for s in client.get(f"/api/sources/{source['id']}/standards").json() if s["objective_id"]} == {"p1-1-1-1": "measurement.motion"}
+    assert client.put(url, json={"objective_id": "relations.variation", "chunk_ids": ["p9-9-9-9"]}).status_code == 422
+    assert client.put(url, json={"objective_id": "unknown", "chunk_ids": []}).status_code == 422
+    assert client.put("/api/sources/missing/mapping", json={"objective_id": "relations.variation", "chunk_ids": []}).status_code == 404
+
+
+def test_retrieval_preview_abstains_until_mapped_and_never_calls_the_chat_model(client, tmp_path, monkeypatch):
+    no_chat_model(monkeypatch)
+    source = import_standards(client, tmp_path)
+    variation = preview(client, source["id"], "relations.variation")
+    assert not variation["abstained"] and not variation["mapped"] and variation["chunks"] and variation["reason"] is None
+    assert all(len(c["excerpt"]) <= 200 and re.fullmatch(r"\d+\.\d+\.\d+", c["code"]) for c in variation["chunks"])
+    linear = preview(client, source["id"], "algebra.linear")
+    assert linear["abstained"] and linear["chunks"] == [] and linear["best_semantic"] < 0.66
+    assert linear["reason"].startswith("Linear equations in one variable is not covered by dskp.pdf; map standards explicitly")
+    events = run(client, source["id"], objective_id="algebra.linear")
+    assert events[-1]["type"] == "RUN_ERROR" and events[-1]["code"] == "no_grounding"
+    client.put(f"/api/sources/{source['id']}/mapping", json={"objective_id": "algebra.linear", "chunk_ids": ["p1-1-1-1"]}).raise_for_status()
+    mapped = preview(client, source["id"], "algebra.linear")
+    assert mapped["mapped"] and not mapped["abstained"] and [c["chunk_id"] for c in mapped["chunks"]] == ["p1-1-1-1"]
+    for objective in ("algebra.linear", "relations.variation", "consumer.money", "measurement.motion"):
+        synthetic = preview(client, "synthetic-curriculum-v2", objective)
+        assert synthetic["mapped"] and not synthetic["abstained"] and len(synthetic["chunks"]) == 1
+    assert client.post(f"/api/sources/{source['id']}/retrieval-preview", json={"objective_id": "unknown"}).status_code == 422
+    assert client.post("/api/sources/missing/retrieval-preview", json={"objective_id": "algebra.linear"}).status_code == 404
+
+
+def test_retrieval_preview_reports_an_unavailable_embedding_model(client, monkeypatch):
+    def unavailable(model, texts):
+        raise StudioError("embedding_unavailable", f"The local embedding model {model} is unavailable. Start Ollama and run `ollama pull {model}`.")
+    monkeypatch.setattr(ollama, "embed", unavailable)
+    monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
+    response = client.post("/api/sources/synthetic-curriculum-v2/retrieval-preview", json={"objective_id": "relations.variation"})
+    assert response.status_code == 503 and "ollama pull bge-m3" in response.json()["detail"]

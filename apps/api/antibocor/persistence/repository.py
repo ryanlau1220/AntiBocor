@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 import hashlib
 import json
+from uuid import uuid4
 
 from sqlalchemy import delete, null, select, union, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
@@ -49,6 +50,24 @@ def add_source(session, source: Source) -> None:
 def source(session, source_id: str) -> Source | None:
     data = session.scalar(select(schema.Source.data).where(schema.Source.id == source_id))
     return Source.model_validate(data) if data is not None else None
+
+
+def map_chunks(session, source_id: str, objective_id: str, chunk_ids: Sequence[str]) -> Source:
+    """Tag exactly ``chunk_ids`` with the objective, clear it from the source's other chunks and give the source a new revision.
+
+    The caller checks that the source and every chunk exist.
+    """
+    current = source(session, source_id)
+    chosen = set(chunk_ids)
+    chunks = []
+    for chunk in current.chunks:
+        tag = objective_id if chunk.id in chosen else None if chunk.objective_id == objective_id else chunk.objective_id
+        if tag != chunk.objective_id:
+            session.execute(update(schema.Chunk).where(schema.Chunk.source_id == source_id, schema.Chunk.id == chunk.id).values(objective_id=tag))
+        chunks.append(chunk.model_copy(update={"objective_id": tag}))
+    mapped = current.model_copy(update={"revision_id": uuid4().hex, "chunks": chunks})
+    session.execute(update(schema.Source).where(schema.Source.id == source_id).values(data=mapped.model_dump(mode="json")))
+    return mapped
 
 
 def sources(session) -> list[Source]:

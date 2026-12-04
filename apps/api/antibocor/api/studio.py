@@ -9,7 +9,7 @@ from uuid import uuid4
 from ag_ui.core import RunAgentInput
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from antibocor.agent_ui.studio import stream_review, stream_studio
@@ -19,11 +19,12 @@ from antibocor.compiler.fixtures import MARKS, demo_blueprint
 from antibocor.domain.models import QuestionFamily, parse_family
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.db import Session
-from antibocor.studio import StudioError, drafts
+from antibocor.studio import StudioError, drafts, ollama
 from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, Preview, PreviewRequest, RevisionDiff, RevisionRequest
 from antibocor.studio.inventory import FamilyFilters, FamilyInventory, inventory
+from antibocor.studio.retrieval import Retrieval, retrieve
 from antibocor.studio.service import author
-from antibocor.studio.sources import DEFAULT_SOURCE, SourceSummary, make_source, summarize
+from antibocor.studio.sources import DEFAULT_SOURCE, SourceChunk, SourceSummary, make_source, standards, summarize
 from antibocor.studio.pdf_worker import extract_pdf
 
 router = APIRouter()
@@ -37,6 +38,17 @@ class StudioRunProps(BaseModel):
     source_id: str = DEFAULT_SOURCE.id
     format: Format = "numeric"
     brief: Brief | None = None
+
+
+class SourceMapping(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    objective_id: str
+    chunk_ids: list[str] = Field(max_length=200)
+
+
+class RetrievalPreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    objective_id: str
 
 
 class ReviewRunProps(BaseModel):
@@ -94,6 +106,41 @@ async def import_source(file: UploadFile = File(...), attribution: str = Form(..
                 raise HTTPException(409, "Source identifier collision")
             source = existing
     return summarize(source)
+
+
+@router.get("/api/sources/{source_id}/standards", response_model=list[SourceChunk])
+def source_standards(source_id: str, q: Annotated[str | None, Query(max_length=100)] = None):
+    """The source's learning standards (or sections) with excerpts of at most 200 characters and their objective tags; never the full text."""
+    with Session() as session:
+        return standards(require(repository.source(session, source_id), 404, "Source not found"), q)
+
+
+@router.put("/api/sources/{source_id}/mapping", response_model=SourceSummary)
+def map_source(source_id: str, mapping: SourceMapping):
+    """Tag exactly these chunks with the objective; retrieval then uses only them. An empty list returns the objective to ranked retrieval."""
+    require(state.objective(mapping.objective_id), 422, "Choose a known objective")
+    with lock, Session() as session:
+        source = require(repository.source(session, source_id), 404, "Source not found")
+        unknown = set(mapping.chunk_ids) - {c.id for c in source.chunks}
+        if unknown:
+            raise HTTPException(422, f"Unknown chunks: {', '.join(sorted(unknown))}")
+        source = repository.map_chunks(session, source_id, mapping.objective_id, mapping.chunk_ids)
+        session.commit()
+    return summarize(source)
+
+
+@router.post("/api/sources/{source_id}/retrieval-preview", response_model=Retrieval)
+def preview_retrieval(source_id: str, request: RetrievalPreviewRequest):
+    """What authoring would retrieve for the objective, or why it would abstain. Calls only the embedding model."""
+    objective = require(state.objective(request.objective_id), 422, "Choose a known objective")
+    with Session() as session:
+        source = require(repository.source(session, source_id), 404, "Source not found")
+    try:
+        ollama.endpoint()
+        model = ollama.embedding_model()
+        return retrieve(source, objective, model, f"{model}@{ollama.model_digest(model)}")
+    except StudioError as exc:
+        raise HTTPException(503, exc.message) from exc
 
 
 @router.post("/api/agents/studio/run")
