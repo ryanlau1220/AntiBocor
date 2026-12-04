@@ -67,7 +67,7 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
 
   await page.getByRole('button', { name: 'Compile preview' }).click()
   await page.getByRole('checkbox', { name: 'Replacement papers can be printed in time' }).check()
-  await page.getByRole('checkbox', { name: 'Papers can be delivered to the affected centres before the sitting' }).check()
+  await page.getByRole('checkbox', { name: 'Papers can be delivered to the affected centres in time for their sitting' }).check()
   const version: number = (await scenario()).state.version
   // The server receives the same apply twice at once; the page sees the first answer.
   const applies: APIResponse[] = []

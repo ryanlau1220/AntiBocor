@@ -15,7 +15,7 @@ test('a resit requires its own sitting and later evidence does not inherit the o
   await page.getByLabel('Resit end (Malaysia time)').fill('2026-12-15T10:30')
   await page.getByRole('button', { name: 'Compile preview' }).click()
   await page.getByLabel('Replacement papers can be printed in time').check()
-  await page.getByLabel('Papers can be delivered to the affected centres before the sitting').check()
+  await page.getByLabel('Papers can be delivered to the affected centres in time for their sitting').check()
   await page.getByRole('button', { name: 'Apply resit paper' }).click()
   await expect(page.getByText('Resit paper assigned.')).toBeVisible()
   const scenario = await (await request.get(`${API}/scenario`)).json()
