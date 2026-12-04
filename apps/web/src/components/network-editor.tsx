@@ -345,7 +345,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
   return (
     <DocumentSheet
       title="Import from CSV"
-      folio={<a className="underline" href="/api/network/csv/sample" download>Download sample CSV</a>}
+      folio={<a className="underline" href="/api/network-csv/sample" download>Download sample CSV</a>}
     >
       <div className="px-5 py-4">
         <p className="mb-3 max-w-prose text-sm text-ink-soft">
