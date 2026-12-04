@@ -6,7 +6,7 @@ frontend and persisted documents on the same contract.
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-from antibocor.domain.models import Compilation, PaperMode, Sitting
+from antibocor.domain.models import CognitiveLevel, Compilation, PaperMode, QuestionKind, Sitting
 
 
 class Document(BaseModel):
@@ -259,8 +259,11 @@ class Incident(Document):
 
 
 class Shortage(Document):
+    section_id: str | None
     objective_id: str
     marks: int
+    kind: QuestionKind | None
+    cognitive_level: CognitiveLevel | None
     needed: int
     available: int
 

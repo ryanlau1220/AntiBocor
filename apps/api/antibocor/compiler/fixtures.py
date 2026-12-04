@@ -3,15 +3,14 @@
 Every family is an original question written for this demonstration. Centre
 names use towns only; candidate counts are invented.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from antibocor.domain.models import (
-    Batch, BilingualText, Blueprint, BlueprintSlot, Centre, CompileRequest, Derived, MultipleChoiceFamily, NumericFamily, Objective, Parameter,
-    QuestionFamily, Sitting, SourceRef, StorageSite,
+    MYT, Batch, BilingualText, Blueprint, BlueprintSection, BlueprintSlot, Centre, CompileRequest, Derived, MultipleChoiceFamily, NumericFamily, Objective,
+    Parameter, QuestionFamily, Sitting, SourceRef, StorageSite,
 )
 
 SOURCE_ID = "synthetic-curriculum-v2"
-MYT = timezone(timedelta(hours=8))
 
 OBJECTIVES = [
     Objective(id="algebra.linear", title=BilingualText(ms="Persamaan linear dalam satu pemboleh ubah", en="Linear equations in one variable"), curriculum_ref=f"{SOURCE_ID} §1"),
@@ -114,9 +113,10 @@ def demo_batches() -> list[Batch]:
 
 def demo_blueprint() -> Blueprint:
     return Blueprint(
-        id="demo-mathematics", version=1, reserve_count=2,
+        id="demo-mathematics", version=1, reserve_count=2, subject="Mathematics", total_marks=sum(MARKS.values()),
         title=BilingualText(ms="Matematik: Kertas Demonstrasi", en="Mathematics: Demonstration Paper"),
-        slots=[BlueprintSlot(objective_id=o.id, marks=MARKS[o.id]) for o in OBJECTIVES],
+        sections=[BlueprintSection(id="A", title=BilingualText(ms="Bahagian A", en="Section A"),
+                                   slots=[BlueprintSlot(objective_id=o.id, marks=MARKS[o.id]) for o in OBJECTIVES])],
         sitting=Sitting(paper_code="MATH-DEMO-2", starts_at=datetime(2026, 12, 14, 8, 0, tzinfo=MYT), ends_at=datetime(2026, 12, 14, 10, 30, tzinfo=MYT)),
     )
 

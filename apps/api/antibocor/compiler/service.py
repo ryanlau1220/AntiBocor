@@ -16,11 +16,12 @@ from ortools.sat.python import cp_model
 from rapidfuzz import fuzz
 import sympy as sp
 
+from antibocor.compiler.blueprints import BlueprintCheck, BlueprintIssue, arrange, describe, groups, matches, shortages, slot_specs
 from antibocor.compiler.fairness import fairness_report
 from antibocor.domain.expressions import PLACEHOLDER, Relation, canonical, evaluate, fill, operations, parse_expression, parse_relation, render, to_sympy
 from antibocor.domain.models import (
-    OPTION_LABELS, BilingualText, Compilation, CompileRequest, ExamForm, MultipleChoiceFamily, MultipleChoiceInstance, NumericInstance, QuestionFamily,
-    QuestionInstance, SolverSettings,
+    OPTION_LABELS, BilingualText, BlueprintContent, Compilation, CompileRequest, ExamForm, MultipleChoiceFamily, MultipleChoiceInstance, NumericInstance,
+    Objective, PaperMode, QuestionFamily, QuestionInstance, SolverSettings,
 )
 
 MAX_VALUE = 1_000_000
@@ -211,8 +212,35 @@ def _form_id(compilation_id: str, request: CompileRequest, index: int) -> str:
     return f"{compilation_id}-reserve-{index - len(request.batches) + 1}"
 
 
+def usable_families(families: Sequence[QuestionFamily], excluded_family_ids: Sequence[str]) -> list[QuestionFamily]:
+    return sorted((f for f in families if f.approval_status == "approved" and f.family_id not in excluded_family_ids), key=lambda f: (f.family_id, f.version))
+
+
+def candidate_pool(families: Sequence[QuestionFamily], seed: int, unavailable_instance_ids: Sequence[str]) -> list[QuestionInstance]:
+    """The bounded instance pool the solver chooses from."""
+    items: list[QuestionInstance] = []
+    for family in families:
+        items.extend(generate_instances(family, seed, excluded_instance_ids=unavailable_instance_ids))
+    return items
+
+
+def check_blueprint(content: BlueprintContent, families: Sequence[QuestionFamily], objectives: Sequence[Objective], *, batches: int, mode: PaperMode,
+                    excluded_family_ids: Sequence[str], excluded_instance_ids: Sequence[str], seed: int) -> BlueprintCheck:
+    """Whether the approved, unexcluded inventory can fill every paper the blueprint asks for, before anything is solved."""
+    specs = slot_specs(content)
+    papers = (1 if mode == "shared" else batches) + content.reserve_count
+    known = {objective.id for objective in objectives}
+    issues = [BlueprintIssue(code="unknown_objective", message=f"Section {spec.section_id}: unknown objective {spec.objective_id}", section_id=spec.section_id,
+                             objective_id=spec.objective_id, marks=spec.marks, kind=spec.kind, cognitive_level=spec.cognitive_level, needed=None, available=None)
+              for spec in specs if spec.objective_id not in known]
+    items = candidate_pool(usable_families(families, excluded_family_ids), seed, excluded_instance_ids)
+    issues += [BlueprintIssue(code="shortage", message=describe(s), **s) for s in shortages(specs, items, papers, content.max_shared_families)
+               if s["objective_id"] in known]
+    return BlueprintCheck(feasible=not issues, total_marks=content.total_marks, question_count=sum(spec.count for spec in specs), papers=papers, issues=issues)
+
+
 def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] = ()) -> Compilation:
-    families = sorted((f for f in request.families if f.approval_status == "approved" and f.family_id not in request.excluded_family_ids), key=lambda f: (f.family_id, f.version))
+    families = usable_families(request.families, request.excluded_family_ids)
     if len({f.family_id for f in families}) != len(families):
         raise CompilationError("invalid_inventory", "Only one approved version of each family may be compiled at a time.")
     for family in families:
@@ -224,29 +252,23 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
     if request.blueprint.max_shared_families == 0:
         blocked = {item.family_id for form in existing_forms for item in form.instances}
         families = [f for f in families if f.family_id not in blocked]
-    items: list[QuestionInstance] = []
     # When no exact overlap is allowed, items in active forms cannot be
     # selected. Remove them before the bounded pool is filled.
     unavailable = set(request.excluded_instance_ids)
     if request.blueprint.max_shared_instances == 0:
         unavailable.update(item.id for form in existing_forms for item in form.instances)
-    for family in families:
-        items.extend(generate_instances(family, request.seed, excluded_instance_ids=unavailable))
-    slots: dict[tuple[str, int], int] = defaultdict(int)
-    for slot in request.blueprint.slots:
-        slots[(slot.objective_id, slot.marks)] += slot.count
+    items = candidate_pool(families, request.seed, sorted(unavailable))
+    specs = slot_specs(request.blueprint)
+    slots = groups(specs)
     # The shared-paper baseline solves one common paper for every batch.
     shared_paper = request.mode == "shared"
     solved_primaries = 1 if shared_paper else len(request.batches)
     nforms = solved_primaries + request.reserve_count
     if nforms * len(items) > 40000:
         raise CompilationError("inventory_too_large", "Candidate pool exceeds the compilation limit.")
-    available_families = {key: len({i.family_id for i in items if (i.objective_id, i.marks) == key}) for key in slots}
-    needed = {key: count * nforms if request.blueprint.max_shared_families == 0 else count for key, count in slots.items()}
-    shortages = [{"objective_id": objective, "marks": marks, "needed": needed[(objective, marks)], "available": available_families[(objective, marks)]}
-                 for (objective, marks) in slots if available_families[(objective, marks)] < needed[(objective, marks)]]
-    if shortages:
-        raise CompilationError("infeasible", "; ".join(f"{s['objective_id']}: need {s['needed']} independent families, {s['available']} usable" for s in shortages), shortages)
+    short = shortages(specs, items, nforms, request.blueprint.max_shared_families)
+    if short:
+        raise CompilationError("infeasible", "; ".join(describe(s) for s in short), short)
     # Exposure weights: a primary paper weighs the candidates who sit it. The
     # shared paper, a reserve (any batch may receive it) and a paper already in
     # use weigh every candidate, so sharing with them costs most.
@@ -255,7 +277,7 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
     # Question kinds are balanced only between selections that share equally:
     # the kind spread cannot exceed the questions on one paper, so with every
     # sharing penalty scaled past it, balance never outweighs exposing a candidate.
-    longest = max([sum(slots.values()), *(len(form.instances) for form in existing_forms)])
+    longest = max([sum(spec.count for spec in specs), *(len(form.instances) for form in existing_forms)])
     scale = KIND_BALANCE_WEIGHT * longest + 1
     family_weight, instance_weight = FAMILY_SHARE_WEIGHT * scale, INSTANCE_SHARE_WEIGHT * scale
     model = cp_model.CpModel()
@@ -271,10 +293,21 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
             model.add(sum(x[f, j] for j in indices) == y[f, family])
         for indices in by_instance.values():
             model.add(sum(x[f, j] for j in indices) <= 1)
-        for (objective, marks), count in slots.items():
-            model.add(sum(x[f, j] for j, item in enumerate(items) if (item.objective_id, item.marks) == (objective, marks)) == count)
+        for (objective, marks), group in slots.items():
+            members = [j for j, item in enumerate(items) if (item.objective_id, item.marks) == (objective, marks)]
+            if not any(spec.constrained for spec in group):
+                model.add(sum(x[f, j] for j in members) == sum(spec.count for spec in group))
+                continue
+            # A selected item fills exactly one slot it matches; each slot gets its count.
+            z = {(j, s): model.new_bool_var(f"f{f}_i{j}_s{spec.index}") for j in members for s, spec in enumerate(group) if matches(items[j], spec)}
+            for j in members:
+                fills = [z[j, s] for s in range(len(group)) if (j, s) in z]
+                if fills:
+                    model.add(sum(fills) == x[f, j])
+            for s, spec in enumerate(group):
+                model.add(sum(z[j, s] for j in members if (j, s) in z) == spec.count)
         for j, item in enumerate(items):
-            if (item.objective_id, item.marks) not in slots:
+            if not any(matches(item, spec) for spec in specs):
                 model.add(x[f, j] == 0)
     penalties = []
     for a, b in combinations(range(nforms), 2):
@@ -326,9 +359,7 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
         code = "infeasible" if status == cp_model.INFEASIBLE else "solver_unknown"
         raise CompilationError(code, f"Solver returned {solver.status_name(status)}; no forms were published. Check family availability and overlap limits.")
     compilation_id = f"comp-{uuid4().hex[:12]}"
-    order = list(slots)
-    solved = [sorted((item for j, item in enumerate(items) if solver.value(x[f, j])), key=lambda item: (order.index((item.objective_id, item.marks)), item.family_id, item.id))
-              for f in range(nforms)]
+    solved = [arrange([item for j, item in enumerate(items) if solver.value(x[f, j])], specs) for f in range(nforms)]
     # Output form i is built from solved form sources[i]: in shared mode every
     # batch receives its own copy of the one common paper.
     sources = [0 if shared_paper else i for i in range(len(request.batches))] + list(range(solved_primaries, nforms))

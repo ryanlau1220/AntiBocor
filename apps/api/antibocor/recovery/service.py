@@ -3,9 +3,10 @@
 The caller owns incident confirmation and transactional application. A plan is
 only a preview: re-run it against current records before applying a decision.
 """
-from collections import Counter
 from collections.abc import Sequence
 from typing import Literal
+
+from antibocor.compiler.blueprints import blueprint_satisfied
 
 Scope = Literal["instance", "family", "batch", "paper", "storage_site"]
 SCOPES = ("instance", "family", "batch", "paper", "storage_site")
@@ -133,21 +134,10 @@ def impact(compilation, scope_type: Scope, scope_id: str, *, also: Sequence[tupl
     }
 
 
-def satisfies_blueprint(form, blueprint) -> bool:
-    required = Counter()
-    for slot in blueprint.slots:
-        required[(slot.objective_id, slot.marks)] += slot.count
-    actual = Counter((item.objective_id, item.marks) for item in form.instances)
-    return (actual == required
-            and form.total_marks == sum(item.marks for item in form.instances)
-            and len({item.id for item in form.instances}) == len(form.instances)
-            and all(item.validation_passed for item in form.instances))
-
-
 def eligible_reserves(compilation, instances: set[str], families: set[str], *, exclude_sites: Sequence[str] = (), exclude_form_ids: Sequence[str] = ()) -> list:
     """Reserves held elsewhere that share no exposed question or family."""
     return [form for form in compilation.forms if form.is_reserve and form.id not in exclude_form_ids and form.storage_site_id not in exclude_sites
-            and satisfies_blueprint(form, compilation.blueprint) and not affected(form, instances, families)]
+            and blueprint_satisfied(form, compilation.blueprint) and not affected(form, instances, families)]
 
 
 def plan(compilation, scope_type: Scope, scope_id: str, reserve_ids: Sequence[str] = (), *, unavailable_form_ids: Sequence[str] = (),

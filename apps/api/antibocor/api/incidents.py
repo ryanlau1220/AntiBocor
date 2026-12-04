@@ -15,8 +15,7 @@ from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
 from antibocor.api.contracts import AssumptionName, Impact, Incident, Plan
-from antibocor.compiler.fixtures import MYT
-from antibocor.domain.models import Compilation, Sitting
+from antibocor.domain.models import MYT, Compilation, Sitting
 from antibocor.forensics import synthetic
 from antibocor.forensics.extract import MAX_EVIDENCE_BYTES, open_image, render_pdf_page
 from antibocor.forensics.history import capture_history
