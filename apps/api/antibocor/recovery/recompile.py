@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from hashlib import sha256
 import json
 
-from antibocor.compiler.service import CompilationError, compile_exam
+from antibocor.compiler.service import CompilationError, candidate_pool, compile_exam, usable_families
 from antibocor.domain.models import Compilation, CompileRequest
 from antibocor.recovery.service import Scope, affected, impact
 
@@ -19,6 +19,17 @@ def snapshot_hash(compilation: Compilation, request: CompileRequest, scope_type:
     payload = {"compilation": compilation.model_dump(mode="json"), "request": request.model_dump(mode="json"), "scope_type": scope_type, "scope_id": scope_id,
                "also": sorted([kind, target] for kind, target in also)}
     return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def _capacity(shortage: dict, request: CompileRequest, instances: set[str], families: set[str], unaffected: Sequence) -> dict:
+    """Where the slot's approved families went: exposed, held by papers still in use, or left for a replacement."""
+    matching = [f for f in request.families if f.approval_status == "approved" and f.objective_id == shortage["objective_id"] and f.marks == shortage["marks"]]
+    held = {item.family_id for form in unaffected for item in form.instances}
+    remaining = [f for f in matching if f.family_id not in families and f.family_id not in held]
+    pool = candidate_pool(usable_families(remaining, sorted(families)), request.seed, sorted(instances))
+    return {**shortage, "inventory_families": len({f.family_id for f in matching}), "exposed_families": len({f.family_id for f in matching if f.family_id in families}),
+            "in_use_families": len({f.family_id for f in matching if f.family_id in held and f.family_id not in families}),
+            "remaining_instances": sum(1 for item in pool if item.objective_id == shortage["objective_id"] and item.marks == shortage["marks"])}
 
 
 def plan_recompilation(compilation: Compilation, scope_type: Scope, scope_id: str, request: CompileRequest, *, also: Sequence[tuple[str, str]] = (),
@@ -52,7 +63,7 @@ def plan_recompilation(compilation: Compilation, scope_type: Scope, scope_id: st
     try:
         replacement = compile_exam(replacement_request, existing_forms=unaffected)
     except CompilationError as exc:
-        return {**base, "status": "intervention_required", "reason": exc.detail, "compiler_code": exc.code, "shortages": exc.shortages}
+        return {**base, "status": "intervention_required", "reason": exc.detail, "compiler_code": exc.code, "shortages": [_capacity(s, request, instances, families, unaffected) for s in exc.shortages]}
     by_batch = {form.batch_id: form for form in replacement.forms}
     assignments = [{"batch_id": form.batch_id, "superseded_form_id": form.id, "replacement_form_id": by_batch[form.batch_id].id} for form in primaries]
     return {**base, "status": "recompilation_available", "reason": "Preview only. Printing, delivery and authorization require operator confirmation.",

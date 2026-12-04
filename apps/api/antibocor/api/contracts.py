@@ -267,6 +267,10 @@ class Shortage(Document):
     cognitive_level: CognitiveLevel | None
     needed: int
     available: int
+    inventory_families: int | None = None
+    exposed_families: int | None = None
+    in_use_families: int | None = None
+    remaining_instances: int | None = None
 
 
 class Assignment(Document):

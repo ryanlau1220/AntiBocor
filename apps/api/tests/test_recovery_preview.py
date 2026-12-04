@@ -58,3 +58,19 @@ def test_duplicate_apply_is_idempotent_and_an_older_plan_is_stale(client):
     applied = client.post(f"/api/recovery-plans/{plan['id']}/apply", json=RESERVE).json()
     assert applied["applied"] and client.post(f"/api/recovery-plans/{plan['id']}/apply", json=RESERVE).json() == applied
     assert client.post(f"/api/recovery-plans/{older['id']}/apply", json=REPLACEMENT).status_code == 409
+
+
+def test_shortage_reports_needed_and_remaining_capacity(client):
+    client.post("/api/compile", json={}).raise_for_status()
+    sgr = active(client, "batch-sgr")
+    objective = sgr["instances"][0]["objective_id"]
+    first = analyse(client, sgr["instances"][0]["stem"]["ms"])
+    client.post(f"/api/incidents/{first['id']}/confirm", json={"scope": "family", "target_id": sgr["instances"][0]["family_id"]}).raise_for_status()
+    client.post(f"/api/recovery-plans/{client.post(f'/api/incidents/{first['id']}/recompile').json()['id']}/apply", json=REPLACEMENT).raise_for_status()
+    family = next(i["family_id"] for i in active(client, "batch-sbh")["instances"] if i["objective_id"] == objective)
+    second = analyse(client, "Synthetic excerpt reported by a teacher.")
+    client.post(f"/api/incidents/{second['id']}/confirm", json={"scope": "family", "target_id": family}).raise_for_status()
+    shortage = client.post(f"/api/incidents/{second['id']}/recompile").json()["shortages"][0]
+    assert shortage["objective_id"] == objective and shortage["needed"] > shortage["available"]
+    assert shortage["inventory_families"] >= shortage["exposed_families"] + shortage["in_use_families"]
+    assert shortage["exposed_families"] >= 1 and shortage["remaining_instances"] >= 0
