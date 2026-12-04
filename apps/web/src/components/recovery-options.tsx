@@ -1,0 +1,107 @@
+import { Scale } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { DocumentSheet, StatusStamp } from '@/components/paper'
+import { Button } from '@/components/ui/button'
+import { api, nf, type Incident, type RecoveryOption, type RecoveryOptions } from '@/lib/api'
+import { assumptionLabels } from '@/lib/assumptions'
+import { timingSourceLabel } from '@/lib/recovery'
+
+const titles: Record<RecoveryOption['kind'], string> = { reserve: 'Reserve', replacement: 'Fresh compilation', reschedule: 'Reschedule' }
+
+function hours(value: string) {
+  return value.trim() === '' ? null : Number(value)
+}
+
+function when(timing: RecoveryOption['timings'][number]) {
+  if (timing.at) return new Date(timing.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })
+  if (timing.hours !== null) return `${nf.format(timing.hours)} h`
+  return '—'
+}
+
+/** REC-02: reserve, fresh compilation and reschedule side by side for one not-yet-sat incident. Nothing is saved or applied. */
+export function RecoveryComparison({ incident }: { incident: Incident }) {
+  const [reserveLead, setReserveLead] = useState('')
+  const [replacementLead, setReplacementLead] = useState('')
+  const [result, setResult] = useState<RecoveryOptions | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function compare() {
+    setBusy(true)
+    try {
+      setResult(await api<RecoveryOptions>(`/incidents/${incident.id}/options`, { reserve_lead_hours: hours(reserveLead), replacement_lead_hours: hours(replacementLead) }))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const input = (label: string, value: string, onChange: (value: string) => void) => (
+    <label className="grid gap-1 text-sm">
+      {label}
+      <input type="number" min={0} max={720} step="any" className="h-9 w-40 rounded-md border bg-background px-3" value={value} onChange={(e) => { onChange(e.target.value); setResult(null) }} />
+      <span className="text-[11px] text-muted-foreground">user-entered</span>
+    </label>
+  )
+  return (
+    <DocumentSheet title="Compare recovery options" folio={result?.recommendation ? `Recommended: ${titles[result.recommendation]}` : undefined}>
+      <div className="space-y-4 px-5 pb-5">
+        <div className="flex flex-wrap items-end gap-4">
+          {input('Reserve delivery lead time (hours)', reserveLead, setReserveLead)}
+          {input('Printing and delivery lead time (hours)', replacementLead, setReplacementLead)}
+          <Button variant="outline" disabled={busy} onClick={() => void compare()}><Scale /> Compare options</Button>
+        </div>
+        {result && <>
+          <p className="text-sm text-ink-soft">{result.recommendation_reason}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <caption className="sr-only">Recovery options</caption>
+              <thead>
+                <tr className="text-left align-bottom">
+                  <th className="w-36 pb-2"><span className="sr-only">Aspect</span></th>
+                  {result.options.map((o) => (
+                    <th key={o.kind} scope="col" className="pb-2 pr-3 font-display text-base font-medium text-ink">
+                      {titles[o.kind]}{o.recommended && <StatusStamp tone="verified" className="ml-2">Recommended</StatusStamp>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="align-top">
+                <tr className="border-t">
+                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">Availability</th>
+                  {result.options.map((o) => <td key={o.kind} className="py-2 pr-3">{o.available ? <span className="text-verified">Available</span> : <span className="text-compromise">{o.disabled_reason}</span>}</td>)}
+                </tr>
+                <tr className="border-t">
+                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">Operator checks</th>
+                  {result.options.map((o) => <td key={o.kind} className="py-2 pr-3"><ul className="space-y-1 text-xs text-ink-soft">{o.required_assumptions.map((name) => <li key={name}>{assumptionLabels[name]}</li>)}</ul></td>)}
+                </tr>
+                <tr className="border-t">
+                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">Timings</th>
+                  {result.options.map((o) => (
+                    <td key={o.kind} className="py-2 pr-3">
+                      <ul className="space-y-1 text-xs">{o.timings.map((t) => <li key={t.label}><span className="text-ink">{t.label}: {when(t)}</span> <span className="text-muted-foreground">· {timingSourceLabel(t.source)}</span></li>)}</ul>
+                    </td>
+                  ))}
+                </tr>
+                <tr className="border-t">
+                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">Exposure impact</th>
+                  {result.options.map((o) => (
+                    <td key={o.kind} className="py-2 pr-3">
+                      <ul className="space-y-1 text-xs text-ink-soft">
+                        <li>{nf.format(o.exposure.candidates_switched)} candidates sit a different paper</li>
+                        <li>{nf.format(o.exposure.candidates_delayed)} candidates sit later</li>
+                        <li className="text-uncertain">+{nf.format(o.exposure.uncertain_related_candidates)} uncertain related, not counted</li>
+                        {o.kind === 'reserve' && o.exposure.reserves_with_uncertain_overlap > 0 && <li className="text-uncertain">{o.exposure.reserves_with_uncertain_overlap} reserve(s) with uncertain overlap</li>}
+                        <li>{o.exposure.excluded_family_count} families excluded</li>
+                        {o.kind === 'reserve' && <li>{o.eligible_reserve_ids.length} eligible reserve(s)</li>}
+                      </ul>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </>}
+      </div>
+    </DocumentSheet>
+  )
+}

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
 import { DependencyGraph } from '@/components/dependency-graph'
+import { RecoveryComparison } from '@/components/recovery-options'
 import { AssignmentChanges } from '@/components/recovery-preview'
 import { IncidentTimeline } from '@/components/recovery-timeline'
 import { Containment, NetworkMap } from '@/components/network'
@@ -13,6 +14,7 @@ import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
+import { mytSitting } from '@/lib/recovery'
 import { reservesNeeded, toggleReserve } from '@/lib/reserves'
 import { itemLabel } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
@@ -85,11 +87,20 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
         <summary className="cursor-pointer text-sm font-semibold text-ink">Dependency graph from the manifest</summary>
         <div className="mt-3"><DependencyGraph scenario={scenario} impact={impact} /></div>
       </details>
-      {applied ? <Resolution plan={applied} scenario={scenario} /> : (
+      {applied ? <Resolution plan={applied} scenario={scenario} /> : sat ? (
         <div className="grid gap-5 lg:grid-cols-2">
-          {sat ? <ResitScope incident={incident} /> : <ReserveOption incident={incident} scenario={scenario} />}
-          <ReplacementOption incident={incident} scenario={scenario} sat={sat} />
+          <ResitScope incident={incident} />
+          <ReplacementOption incident={incident} scenario={scenario} variant="resit" />
         </div>
+      ) : (
+        <>
+          <RecoveryComparison incident={incident} />
+          <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+            <ReserveOption incident={incident} scenario={scenario} />
+            <ReplacementOption incident={incident} scenario={scenario} variant="replacement" />
+            <ReplacementOption incident={incident} scenario={scenario} variant="reschedule" />
+          </div>
+        </>
       )}
     </div>
   )
@@ -208,7 +219,15 @@ function ResitScope({ incident }: { incident: Incident }) {
   )
 }
 
-function ReplacementOption({ incident, scenario, sat }: { incident: Incident; scenario: Scenario; sat: boolean }) {
+const variants = {
+  replacement: { option: 'B · shared compiler', title: 'Compile a replacement paper', field: null, preview: 'Compile preview', apply: 'Apply replacement', done: 'Replacement paper assigned' },
+  resit: { option: 'A · shared compiler', title: 'Compile a resit paper', field: 'Resit', preview: 'Compile preview', apply: 'Apply resit paper', done: 'Replacement paper assigned' },
+  reschedule: { option: 'C · new sitting', title: 'Reschedule with a fresh paper', field: 'New sitting', preview: 'Preview rescheduled paper', apply: 'Apply reschedule', done: 'Reschedule applied' },
+} as const
+
+function ReplacementOption({ incident, scenario, variant }: { incident: Incident; scenario: Scenario; variant: keyof typeof variants }) {
+  const text = variants[variant]
+  const sitting = text.field !== null
   const refresh = useRefresh()
   const [plan, setPlan] = useState<Plan | null>(null)
   const [assumptions, setAssumptions] = useState<Assumptions>(unconfirmed)
@@ -223,22 +242,22 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
   const replacement = plan?.replacement_compilation?.forms[0]
   return (
     <div className="rounded-lg border bg-card p-5">
-      <p className="eyebrow mb-1 flex items-center gap-1.5"><Layers3 className="size-3.5" /> Option {sat ? 'A' : 'B'} · shared compiler</p>
-      <p className="font-display text-xl text-ink">{sat ? 'Compile a resit paper' : 'Compile a replacement paper'}</p>
-      <p className="mt-1 text-sm text-ink-soft">The same compiler excludes every confirmed exposure and every family still in use or sealed in reserve.</p>
+      <p className="eyebrow mb-1 flex items-center gap-1.5"><Layers3 className="size-3.5" /> Option {text.option}</p>
+      <p className="font-display text-xl text-ink">{text.title}</p>
+      <p className="mt-1 text-sm text-ink-soft">{variant === 'reschedule' ? 'The affected centres sit a freshly compiled paper at a later sitting. Everyone else keeps their schedule.' : 'The same compiler excludes every confirmed exposure and every family still in use or sealed in reserve.'}</p>
       {!plan && <>
-        {sat && <div className="mt-4 grid gap-3">
-          <label className="grid gap-1 text-sm">Resit paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">Resit start (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">Resit end (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
+        {sitting && <div className="mt-4 grid gap-3">
+          <label className="grid gap-1 text-sm">{text.field} paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">{text.field} start (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">{text.field} end (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
         </div>}
-        <Button className="mt-4" variant="outline" disabled={busy || (sat && (!resitCode.trim() || !resitStart || !resitEnd))} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, sat ? { sitting: { paper_code: resitCode.trim(), starts_at: `${resitStart}:00+08:00`, ends_at: `${resitEnd}:00+08:00` } } : {})))}>Compile preview</Button>
+        <Button className="mt-4" variant="outline" disabled={busy || (sitting && (!resitCode.trim() || !resitStart || !resitEnd))} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, sitting ? { sitting: mytSitting(resitCode, resitStart, resitEnd) } : {})))}>{text.preview}</Button>
       </>}
       {plan?.status === 'recompilation_available' && replacement && (
         <div className="mt-4 space-y-3">
           <AssignmentChanges plan={plan} scenario={scenario} />
           <AssumptionChecklist required={plan.required_assumptions} value={assumptions} onChange={setAssumptions} />
-          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success('Replacement paper assigned'); await refresh() })}><CircleCheck /> Apply {sat ? 'resit paper' : 'replacement'}</Button>
+          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success(text.done); await refresh() })}><CircleCheck /> {text.apply}</Button>
         </div>
       )}
       {plan && plan.status !== 'recompilation_available' && (
@@ -252,12 +271,16 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
   )
 }
 
+const resolved: Record<Plan['kind'], string> = {
+  reserve: 'Sealed reserve activated.', resit: 'Resit paper assigned.', replacement: 'Replacement paper assigned.', reschedule: 'Sitting rescheduled; replacement paper assigned.',
+}
+
 function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   return (
     <div className="space-y-5">
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
         <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
-        <p className="font-display text-2xl text-ink">{plan.kind === 'reserve' ? 'Sealed reserve activated.' : plan.kind === 'resit' ? 'Resit paper assigned.' : 'Replacement paper assigned.'}</p>
+        <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">The revised assignment is in force below. The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />
