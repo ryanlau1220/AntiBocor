@@ -40,11 +40,15 @@ const en = {
   scenario: {
     synthetic: 'Synthetic scenario',
     candidates: (count: number) => `${enNumber.format(count)} candidates`,
+    switch: 'Scenario',
+    create: 'New scenario',
+    duplicate: 'Duplicate',
+    active: (name: string) => `${name} is active`,
   },
   reset: {
     open: 'Reset scenario',
     title: 'Reset the synthetic scenario?',
-    description: 'This deletes every compiled paper, incident report, recovery decision, Studio draft and uploaded file, then restores the seeded synthetic scenario.',
+    description: (name: string) => `This deletes every compiled paper, incident report, recovery decision, Studio draft and uploaded file in ${name}, then restores its preset.`,
     cancel: 'Cancel',
     confirm: 'Reset scenario',
     done: 'Synthetic scenario reset',
@@ -146,11 +150,15 @@ const ms: Messages = {
   scenario: {
     synthetic: 'Senario sintetik',
     candidates: (count) => `${msNumber.format(count)} calon`,
+    switch: 'Senario',
+    create: 'Senario baharu',
+    duplicate: 'Salin',
+    active: (name) => `${name} kini aktif`,
   },
   reset: {
     open: 'Set semula senario',
     title: 'Set semula senario sintetik?',
-    description: 'Tindakan ini memadam setiap kertas yang disusun, laporan insiden, keputusan pemulihan, draf Studio dan fail yang dimuat naik, kemudian memulihkan senario sintetik asal.',
+    description: (name) => `Tindakan ini memadam setiap kertas yang disusun, laporan insiden, keputusan pemulihan, draf Studio dan fail yang dimuat naik dalam ${name}, kemudian memulihkan pratetapnya.`,
     cancel: 'Batal',
     confirm: 'Set semula senario',
     done: 'Senario sintetik telah diset semula',

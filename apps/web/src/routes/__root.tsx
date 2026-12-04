@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router'
 import { useState } from 'react'
 import { EmptyState } from '@/components/page'
+import { ScenarioSwitcher } from '@/components/scenario-switcher'
 import { AppShell } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
@@ -22,7 +23,7 @@ function Root() {
         <QueryClientProvider client={client}>
           <LocaleProvider>
             <TooltipProvider delayDuration={200}>
-              <AppShell><Outlet /></AppShell>
+              <AppShell scenarioSlot={<ScenarioSwitcher />}><Outlet /></AppShell>
               <Toaster position="bottom-right" />
             </TooltipProvider>
           </LocaleProvider>

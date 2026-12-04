@@ -119,6 +119,7 @@ function LanguageSwitch() {
 }
 function ResetScenario() {
   const t = useT()
+  const scenario = useScenario()
   const [open, setOpen] = useState(false)
   const reset = useAction(t.reset.done)
   return (
@@ -129,7 +130,7 @@ function ResetScenario() {
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="font-display text-title-3 font-medium text-ink">{t.reset.title}</DialogTitle>
-          <DialogDescription>{t.reset.description}</DialogDescription>
+          <DialogDescription>{t.reset.description(scenario.data?.scenario.name ?? t.scenario.synthetic)}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           {/* Cancel comes first, so the dialog opens with focus on the safe choice. */}

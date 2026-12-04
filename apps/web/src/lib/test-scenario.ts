@@ -20,7 +20,7 @@ export function scenario(overrides: Partial<Scenario> = {}): Scenario {
     ],
   }
   return {
-    scenario: { id: 'quick', name: 'Quick demonstration', preset: 'quick', created_at: '2026-12-01T00:00:00+00:00', issued: true },
+    scenario: { id: 'quick', name: 'Quick demonstration', preset: 'quick', created_at: '2026-12-01T00:00:00+00:00', issued: true, active: true },
     blueprint: {
       id: 'demo-mathematics', version: 1, title: { ms: 'Matematik: Kertas Demonstrasi', en: 'Mathematics: Demonstration Paper' },
       slots: [{ objective_id: 'algebra.linear', marks: 3, count: 1 }, { objective_id: 'relations.variation', marks: 3, count: 1 }],
