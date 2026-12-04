@@ -1,3 +1,8 @@
+from hashlib import sha256
+from io import BytesIO
+import json
+import zipfile
+
 from antibocor.persistence import artifacts
 from tests.test_api import REPLACEMENT, active, analyse
 
@@ -37,6 +42,31 @@ def test_manifest_and_replay(client):
     replacement = plan["replacement_compilation"]["id"]
     assert client.get(f"/api/compilations/{replacement}/manifest").json()["input_snapshot"] == {"recovery_plan_id": plan["id"], "replaces": [sgr["id"]]}
     assert client.post(f"/api/compilations/{replacement}/replay").status_code == 409
+
+
+def test_print_package_holds_papers_schemes_reports_and_manifest(client):
+    compiled = client.post("/api/compile", json={}).json()
+    response = client.get(f"/api/compilations/{compiled['id']}/package")
+    assert response.status_code == 200 and response.headers["content-type"] == "application/zip"
+    assert response.headers["content-disposition"] == f'attachment; filename="{compiled["id"]}-print-package.zip"'
+    archive = zipfile.ZipFile(BytesIO(response.content))
+    ids = [form["id"] for form in compiled["forms"]]
+    assert len(ids) == 5
+    assert archive.namelist() == ["README.txt", "manifest.json", *(f"papers/{i}-paper.pdf" for i in ids),
+                                  *(f"marking-schemes/{i}-marking-scheme.pdf" for i in ids), *(f"validation-reports/{i}-validation-report.json" for i in ids)]
+    manifest = json.loads(archive.read("manifest.json"))
+    digests = {entry["path"]: entry["sha256"] for entry in manifest["files"]}
+    assert len(digests) == 15
+    for form_id in ids:
+        pdf = archive.read(f"papers/{form_id}-paper.pdf")
+        assert pdf == client.get(f"/api/forms/{form_id}/paper").content and sha256(pdf).hexdigest() == digests[f"papers/{form_id}-paper.pdf"]
+        assert json.loads(archive.read(f"validation-reports/{form_id}-validation-report.json"))["passed"]
+    batch_forms = {form["batch_id"]: form["id"] for form in compiled["forms"] if not form["is_reserve"]}
+    assert {b["batch_id"]: b["form_id"] for b in manifest["batches"]} == batch_forms and set(batch_forms) == {"batch-prk", "batch-sgr", "batch-sbh"}
+    assert len(manifest["reserves"]) == 2 and (manifest["compilation_id"], manifest["mode"]) == (compiled["id"], "isolated")
+    assert "not production security" in archive.read("README.txt").decode()
+    assert client.get(f"/api/compilations/{compiled['id']}/package").content == response.content
+    assert client.get("/api/compilations/comp-unknown/package").status_code == 404
 
 
 def test_validation_report_per_paper(client):
