@@ -1,4 +1,4 @@
-"""Compiler routes: compile, manifest, replay, the issued PDFs and per-paper validation reports."""
+"""Compiler routes: blueprint versions, compile, manifest, replay, the issued PDFs and per-paper validation reports."""
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -9,7 +9,7 @@ from antibocor.api import state
 from antibocor.api.common import active_scenario, lock, persist_artifacts, require
 from antibocor.compiler.reports import ArtifactCheck, ReplayReport, ValidationReport, replay_report, validation_report
 from antibocor.compiler.service import CompilationError, compile_exam
-from antibocor.domain.models import Compilation, CompileRequest, PaperMode, StrictModel
+from antibocor.domain.models import Blueprint, BlueprintContent, Compilation, CompileRequest, PaperMode, StrictModel
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.artifacts import ArtifactError
 from antibocor.persistence.db import Session
@@ -19,10 +19,34 @@ router = APIRouter()
 
 class CompileOptions(StrictModel):
     mode: PaperMode = "isolated"
-    max_shared_families: int = Field(default=0, ge=0, le=20)
-    max_shared_instances: int = Field(default=0, ge=0, le=20)
-    reserve_count: int = Field(default=2, ge=0, le=5)
     seed: int = Field(default=42, ge=0, le=2147483647)
+
+
+@router.get("/api/scenarios/{scenario_id}/blueprint", response_model=Blueprint)
+def scenario_blueprint(scenario_id: str):
+    with Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+        return repository.blueprint(session, scenario_id)
+
+
+@router.get("/api/scenarios/{scenario_id}/blueprint/versions", response_model=list[Blueprint])
+def scenario_blueprint_versions(scenario_id: str):
+    with Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+        return repository.blueprint_versions(session, scenario_id)
+
+
+@router.post("/api/scenarios/{scenario_id}/blueprint", response_model=Blueprint)
+def save_blueprint(scenario_id: str, content: BlueprintContent):
+    """Store a new version of the scenario's blueprint; the next compilation uses it."""
+    with lock, Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+        latest = repository.blueprint(session, scenario_id)
+        if latest is not None and content.id != latest.id:
+            raise HTTPException(422, f"This scenario's blueprint is {latest.id}")
+        blueprint = repository.add_blueprint(session, scenario_id, content)
+        session.commit()
+        return blueprint
 
 
 @router.post("/api/compile", response_model=Compilation)
@@ -30,9 +54,7 @@ def compile_forms(options: CompileOptions):
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         request = state.compile_inputs(session, scenario_id)
-        request.mode = options.mode
-        request.blueprint = request.blueprint.model_copy(update={"max_shared_families": options.max_shared_families, "max_shared_instances": options.max_shared_instances})
-        request.reserve_count, request.seed = options.reserve_count, options.seed
+        request.mode, request.seed = options.mode, options.seed
         try:
             compilation = compile_exam(request)
         except CompilationError as exc:

@@ -168,9 +168,13 @@ def test_after_sitting_recommends_resit_scope_and_rejects_stale_plans(client):
 
 
 def test_infeasible_compile_publishes_nothing_and_evidence_is_validated(client):
-    response = client.post("/api/compile", json={"reserve_count": 5})
+    blueprint = client.get("/api/scenario").json()["blueprint"]
+    content = {key: value for key, value in blueprint.items() if key != "version"}
+    assert client.post("/api/scenarios/quick/blueprint", json={**content, "reserve_count": 5}).status_code == 200
+    response = client.post("/api/compile", json={})
     assert response.status_code == 422 and response.json()["detail"]["shortages"]
     assert client.get("/api/scenario").json()["compilation"] is None
+    assert client.post("/api/scenarios/quick/blueprint", json=content).json()["reserve_count"] == 2
     assert client.post("/api/evidence", files={"file": ("x.txt", b"text", "text/plain")}).status_code == 409
     client.post("/api/compile", json={})
     assert client.post("/api/evidence", files={"file": ("x.gif", b"GIF89a", "image/gif")}).status_code == 422
