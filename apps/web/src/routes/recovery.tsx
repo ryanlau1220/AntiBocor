@@ -5,11 +5,12 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { DependencyGraph } from '@/components/dependency-graph'
 import { Containment, NetworkMap } from '@/components/network'
-import { Loading, PageTitle } from '@/components/page'
+import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { itemLabel } from '@/lib/scope'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/recovery')({
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/recovery')({
 })
 
 function Recovery() {
+  const t = useT()
   const { data } = useScenario()
   const { incident: requested } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
@@ -26,9 +28,9 @@ function Recovery() {
   const incident = confirmed.find((i) => i.id === (selected ?? requested)) ?? [...confirmed].reverse()[0]
   return (
     <>
-      <PageTitle title="Recovery" />
+      <PageTitle title={t.pages.recovery} />
       {!incident ? (
-        <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">No confirmed incident.</p><Button asChild className="mt-4"><Link to="/forensics" search={{ incident: undefined }}>Go to forensics</Link></Button></div>
+        <EmptyState title="No confirmed incident." action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>Go to forensics</Link></Button>} />
       ) : (
         <>
           {confirmed.length > 1 && (

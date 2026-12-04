@@ -4,12 +4,14 @@ import { Containment, NetworkMap } from '@/components/network'
 import { Loading, PageTitle } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { batchOf, candidates, nf, scopeLabel, shortId, timeAgo, totalCandidates, useAction, useScenario, type ExamForm, type Incident, type Scenario } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 export const Route = createFileRoute('/')({ component: ControlRoom })
 
 const statusText: Record<Incident['status'], string> = { uploaded: 'Evidence received', investigating: 'Under investigation', confirmed: 'Scope confirmed', planned: 'Recovery planned', resolved: 'Resolved' }
 
 function ControlRoom() {
+  const t = useT()
   const { data } = useScenario()
   const compileIsolated = useAction('Isolated papers compiled')
   const compileShared = useAction('Shared-paper baseline compiled')
@@ -22,7 +24,7 @@ function ControlRoom() {
   const worst = Math.max(0, ...(data.compilation?.forms ?? []).filter((f) => !f.is_reserve).map((f) => reach(data, f)))
   return (
     <>
-      <PageTitle title="Control room" />
+      <PageTitle title={t.pages.controlRoom} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Distribution network">
           <NetworkMap scenario={data} impact={latest?.impact} />

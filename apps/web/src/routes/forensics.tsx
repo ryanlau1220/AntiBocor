@@ -3,13 +3,14 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Check, Clock3, FileSearch, QrCode, ScanText, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Loading, PageTitle } from '@/components/page'
+import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { StepTimeline } from '@/components/steps'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/forensics')({
@@ -33,6 +34,7 @@ function localNow() {
 }
 
 function Forensics() {
+  const t = useT()
   const { data } = useScenario()
   const { incident: requested } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
@@ -76,9 +78,9 @@ function Forensics() {
   const busy = uploading || run.running
   return (
     <>
-      <PageTitle title="Forensics" />
+      <PageTitle title={t.pages.forensics} />
       {!data.compilation ? (
-        <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">Compile papers first.</p><Button asChild className="mt-3"><Link to="/compile">Go to the compiler</Link></Button></div>
+        <EmptyState title="Compile papers first." action={<Button asChild><Link to="/compile">Go to the compiler</Link></Button>} />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
           <aside className="space-y-4">
@@ -110,7 +112,7 @@ function Forensics() {
               </ul>
             </div>
           </aside>
-          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} /> : <div className="paper-sheet grid h-80 place-items-center"><p className="font-display text-2xl text-ink-soft">Submit evidence to begin.</p></div>}
+          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} /> : <EmptyState title="Submit evidence to begin." />}
         </div>
       )}
     </>

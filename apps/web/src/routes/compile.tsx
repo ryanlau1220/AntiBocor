@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileText, Layers3, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { ReplayReport } from '@/client'
-import { Loading, PageTitle } from '@/components/page'
+import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FlagList, Structure, ValidationReportDialog } from '@/components/validation-report'
 import { api, ApiError, batchOf, nf, objectiveTitle, paperName, siteOf, useAction, useScenario, type Compilation, type ExamForm, type Scenario, type Shortage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/compile')({ component: CompilePage })
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/compile')({ component: CompilePage })
 const modes = [['isolated', 'Isolated variants'], ['shared', 'Shared-paper baseline']] as const
 
 function CompilePage() {
+  const t = useT()
   const { data } = useScenario()
   const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], max_shared_families: 0, max_shared_instances: 0, reserve_count: 2, seed: 42 })
   const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
@@ -29,7 +31,7 @@ function CompilePage() {
   const replacements = (data.active?.forms ?? []).filter((form) => !c?.forms.some((f) => f.id === form.id))
   return (
     <>
-      <PageTitle title="Compile papers" />
+      <PageTitle title={t.pages.compile} />
       <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">
@@ -74,7 +76,7 @@ function CompilePage() {
               {c.forms.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
             </div>
           ) : (
-            <div className="paper-sheet grid h-80 place-items-center p-8 text-center"><p className="font-display text-2xl text-ink-soft">No papers compiled yet.</p></div>
+            <EmptyState title="No papers compiled yet." />
           )}
           {replacements.length > 0 && (
             <section className="mt-6">

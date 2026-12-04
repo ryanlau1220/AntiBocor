@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { A2uiSurface } from '@/components/a2ui-surface'
 import { DraftEditor, DraftStatus } from '@/components/draft-editor'
 import { Loading, PageTitle } from '@/components/page'
+import { SplitPane } from '@/components/split-pane'
 import { StepTimeline } from '@/components/steps'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAgentRun } from '@/lib/agent'
 import { latestFamilies, useAction, useScenario, type QuestionFamily, type Scenario, type SourceSummary } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/studio')({
@@ -21,6 +23,7 @@ export const Route = createFileRoute('/studio')({
 })
 
 function Studio() {
+  const t = useT()
   const { data } = useScenario()
   const { objective: requested } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
@@ -56,7 +59,7 @@ function Studio() {
   }
   return (
     <>
-      <PageTitle title="Assessment studio" />
+      <PageTitle title={t.pages.studio} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {data.objectives.map((objective) => {
           const count = families.filter((f) => f.objective_id === objective.id && f.approval_status === 'approved').length
@@ -74,49 +77,55 @@ function Studio() {
           )
         })}
       </div>
-      <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <section className="space-y-4">
-          <div className="paper-sheet flex flex-wrap items-center justify-between gap-4 p-5">
-            <div>
-              <p className="eyebrow">Draft with the local model</p>
-              <p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={source} onValueChange={setSourceId} disabled={run.running}>
-                <SelectTrigger aria-label="Curriculum source" className="max-w-64 bg-card"><SelectValue /></SelectTrigger>
-                <SelectContent>{data.sources.map((s) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}</SelectContent>
-              </Select>
-              <Button size="lg" disabled={run.running} onClick={() => { setSelectedId(undefined); setSurface(null); void start({ objective_id: focus, source_id: source }) }}><Sparkles /> {run.running ? 'Drafting…' : 'Draft a new family'}</Button>
-            </div>
-          </div>
-          <StepTimeline run={run} title="Authoring run" />
-          <A2uiSurface messages={surface} />
-          {review.error && <Alert variant="destructive"><AlertDescription>{review.error}</AlertDescription></Alert>}
-          {draft && <DraftEditor draft={draft} />}
-          <SourcePanel scenario={data} />
-        </section>
-        <section className="space-y-4">
-          <Inventory families={families.filter((f) => f.objective_id === focus)} />
-          {history.length > 0 && (
-            <div className="rounded-lg border bg-card p-5">
-              <p className="eyebrow mb-3">Authoring history</p>
-              <ul className="divide-y">
-                {history.slice(0, 8).map((d) => {
-                  const current = d.revisions[d.revisions.length - 1]
-                  return (
-                    <li key={d.id}>
-                      <button type="button" aria-current={d.id === selectedId} onClick={() => select(d.id)}
-                        className={cn('flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60', d.id === selectedId && 'bg-muted')}>
-                        <span className="min-w-0 truncate text-ink">{current.family?.stem.en ?? current.validation.checks.find((c) => !c.passed)?.detail ?? d.family_id}</span>
-                        <span className="flex shrink-0 items-center gap-2"><span className="font-mono text-[11px] text-muted-foreground">v{current.version}</span><DraftStatus status={d.status} /></span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
-        </section>
+      <div className="mt-8">
+        <SplitPane label={t.split.studio} columns="minmax(0,1.15fr) minmax(0,1fr)" panes={[
+          { id: 'draft', title: t.split.draft, content: (
+            <section className="space-y-4">
+              <div className="paper-sheet flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                  <p className="eyebrow">Draft with the local model</p>
+                  <p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={source} onValueChange={setSourceId} disabled={run.running}>
+                    <SelectTrigger aria-label="Curriculum source" className="max-w-64 bg-card"><SelectValue /></SelectTrigger>
+                    <SelectContent>{data.sources.map((s) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button size="lg" disabled={run.running} onClick={() => { setSelectedId(undefined); setSurface(null); void start({ objective_id: focus, source_id: source }) }}><Sparkles /> {run.running ? 'Drafting…' : 'Draft a new family'}</Button>
+                </div>
+              </div>
+              <StepTimeline run={run} title="Authoring run" />
+              <A2uiSurface messages={surface} />
+              {review.error && <Alert variant="destructive"><AlertDescription>{review.error}</AlertDescription></Alert>}
+              {draft && <DraftEditor draft={draft} />}
+              <SourcePanel scenario={data} />
+            </section>
+          ) },
+          { id: 'inventory', title: t.split.inventory, content: (
+            <section className="space-y-4">
+              <Inventory families={families.filter((f) => f.objective_id === focus)} />
+              {history.length > 0 && (
+                <div className="rounded-lg border bg-card p-5">
+                  <p className="eyebrow mb-3">Authoring history</p>
+                  <ul className="divide-y">
+                    {history.slice(0, 8).map((d) => {
+                      const current = d.revisions[d.revisions.length - 1]
+                      return (
+                        <li key={d.id}>
+                          <button type="button" aria-current={d.id === selectedId} onClick={() => select(d.id)}
+                            className={cn('flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60', d.id === selectedId && 'bg-muted')}>
+                            <span className="min-w-0 truncate text-ink">{current.family?.stem.en ?? current.validation.checks.find((c) => !c.passed)?.detail ?? d.family_id}</span>
+                            <span className="flex shrink-0 items-center gap-2"><span className="font-mono text-[11px] text-muted-foreground">v{current.version}</span><DraftStatus status={d.status} /></span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+            </section>
+          ) },
+        ]} />
       </div>
     </>
   )
