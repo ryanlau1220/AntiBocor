@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { API } from './env'
 
@@ -28,6 +29,9 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   await expect(page.getByText('If every centre shared one paper')).toBeVisible()
   await page.getByRole('button', { name: 'Check eligible reserves' }).click()
   await page.getByRole('radio').first().check()
+  await expect(page.getByText('Before and after')).toBeVisible()
+  const preview = await request.get(`${API}/scenario`).then((r) => r.json())
+  expect(preview.deployments.every((d: { active_form_id: string; original_form_id: string }) => d.active_form_id === d.original_form_id)).toBeTruthy()
   for (const name of ['The reserve copies are physically available in the required quantity', 'The reserve was stored and protected separately from the exposed site', 'Papers can be delivered to the affected centres in time for their sitting']) {
     await page.getByRole('checkbox', { name }).check()
   }
@@ -37,4 +41,6 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   const href = await reserve.getAttribute('href')
   expect(href).toMatch(/reserve-\d\/paper$/)
   expect((await request.get(`${API.replace(/\/api$/, '')}${href}`)).ok()).toBeTruthy()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download incident report' }).click()])
+  expect(await readFile(await download.path(), 'utf8')).toContain('Assumptions and uncertainty')
 })
