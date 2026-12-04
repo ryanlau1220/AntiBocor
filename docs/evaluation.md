@@ -225,6 +225,20 @@ Before importing any third-party or product module, the script removes every env
 
 Stem vectors are cached in pgvector, so an analysis embeds its evidence text and only the stems not seen before; the ranking still took about 2 s per run with qwen3:8b loaded on the same CPU. The qwen3:8b runner's peak RSS (5.74 GiB) is above the loaded size Ollama reports (5.52 GiB). Memory was sampled every 0.25 s (732 samples during the draft), so a shorter spike can be missed. The audit hook sees only the script's process, not the Ollama server's own sockets. The draft passed at its second attempt in this run; `evals/studio.py` measures pass rates and latency over 8 drafts.
 
+## Network scale (`evals/network_scale.py`), 4 December 2026
+
+Measured at commit 80cbc1b on an AMD Ryzen AI 7 350 (16 logical CPUs, 27 GiB, WSL2) at load average 1.9–2.8, with the main checkout's dev server running; CP-SAT uses one search worker. The networks are synthetic, generated with seed 7, three centres per batch and 100 to 1,200 candidates per centre; every run compiles the quick blueprint (four questions of 3, 3, 3 and 2 marks, two reserves) against the 24 demonstration families, six per objective. Wall is the whole `compile_exam` call; solver and deterministic time are CP-SAT's.
+
+| Batches | Papers | Candidates | Shared families ≤ 0 | Shared families ≤ 1 |
+|---:|---:|---:|---|---|
+| 3 | 5 | 5,080 | OPTIMAL, wall 1.5 s, solver 0.54 s, deterministic 0.16 | OPTIMAL, wall 1.6 s, solver 0.84 s, deterministic 0.57 |
+| 6 | 8 | 10,274 | refused before solving: 4 shortages (8 families needed per objective, 6 usable), 0.6 s | FEASIBLE at the deterministic limit, wall 10.0 s, solver 8.8 s |
+| 12 | 14 | 19,215 | refused: 4 shortages, 0.5 s | FEASIBLE at the limit, wall 17.1 s, solver 12.7 s |
+| 24 | 26 | 44,840 | refused: 4 shortages, 0.8 s | FEASIBLE at the limit, wall 27.9 s, solver 20.1 s |
+| 48 | 50 | 92,662 | refused: 4 shortages, 0.6 s | `solver_unknown`: no solution, wall 58.4 s |
+
+With no family shared between papers, the demonstration inventory supports at most six papers, four batches plus the two reserves; larger networks are refused by the feasibility check with one shortage per objective. Allowing one shared family per pair of papers reaches FEASIBLE, never proven optimal, up to 24 batches, and the solver time grows with the model even though the deterministic limit stays at 10 units. At 48 batches CP-SAT found no solution within its limits, so nothing is published. These limits are for this inventory and blueprint; more approved families per objective raise the zero-overlap limit. The figures are single runs on synthetic data and a shared CPU.
+
 ## Not yet measured
 
 Real photographs and real social-media captures, stacked fractions and handwriting in evidence, other OCR engines, BGE-M3 retrieval quality beyond these 39 cases and the four DSKP queries above, timings on an unshared CPU, larger vision models or a vision model with a working thinking switch, clean-machine setup, Studio authoring on an imported DSKP source, local models larger than 8B, the Ollama server's own network connections (the local-first benchmark sees only its own process), and examiner review of the seed families.
