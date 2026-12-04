@@ -32,7 +32,7 @@ function CompilePage() {
   return (
     <>
       <PageTitle title={t.pages.compile} />
-      <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">
             <p className="eyebrow mb-4">Constraints</p>
@@ -72,7 +72,7 @@ function CompilePage() {
             </div>
           )}
           {c ? (
-            <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {c.forms.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
             </div>
           ) : (
@@ -81,7 +81,7 @@ function CompilePage() {
           {replacements.length > 0 && (
             <section className="mt-6">
               <p className="eyebrow mb-3">Replacements in use</p>
-              <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
                 {replacements.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
               </div>
             </section>
