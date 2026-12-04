@@ -1,8 +1,10 @@
 """Scenario management: presets, create, duplicate, activate and the editable network."""
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from antibocor.api import state
 from antibocor.api.common import Strict, lock, require
@@ -10,6 +12,7 @@ from antibocor.api.contracts import ScenarioSummary
 from antibocor.domain.network import Network
 from antibocor.persistence import repository
 from antibocor.persistence.db import Session
+from antibocor.scenarios.generator import NetworkGenerator
 from antibocor.scenarios.network_csv import MAX_CSV_BYTES, NetworkPreview, network_to_csv, parse_network_csv
 from antibocor.scenarios.presets import PRESETS, PresetId
 
@@ -24,7 +27,14 @@ class PresetSummary(Strict):
 
 class NewScenario(Strict):
     name: str = Field(min_length=1, max_length=80)
-    preset: PresetId
+    preset: PresetId | Literal["generated"]
+    generator: NetworkGenerator | None = None
+
+    @model_validator(mode="after")
+    def generator_only_when_generated(self):
+        if (self.preset == "generated") != (self.generator is not None):
+            raise ValueError("A generated scenario needs generator parameters; other presets take none")
+        return self
 
 
 class ScenarioName(Strict):
@@ -50,9 +60,9 @@ def scenarios():
 
 @router.post("/scenarios", response_model=ScenarioSummary)
 def create_scenario(body: NewScenario):
-    """Create a scenario from a preset; the active scenario does not change."""
+    """Create a scenario from a preset or from generator parameters; the active scenario does not change."""
     with lock, Session() as session:
-        scenario_id = state.create_scenario(session, body.name, body.preset)
+        scenario_id = state.create_scenario(session, body.name, body.preset, body.generator.model_dump() if body.generator else None)
         session.commit()
         return summary(session, scenario_id)
 

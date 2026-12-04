@@ -47,6 +47,8 @@ class Scenario(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str]
     preset: Mapped[str]
+    # The generator parameters of a generated scenario, so a reset rebuilds the same network.
+    preset_params: Mapped[dict | None] = mapped_column(JSON)
     # Incremented on every reset, so work started before one cannot save into the reseeded scenario.
     generation: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = _created_at()

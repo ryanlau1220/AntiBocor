@@ -222,3 +222,57 @@ def test_network_is_fixed_once_papers_are_issued(client):
     copy = client.post("/api/scenarios/quick/duplicate", json={"name": "Editable"}).json()
     assert client.put(f"/api/scenarios/{copy['id']}/network", json=edited).status_code == 200
     assert client.put("/api/scenarios/unknown/network", json=edited).status_code == 404
+
+
+GENERATOR = {"seed": 11, "storage_sites": 3, "batches_per_site": 2, "centres_per_batch": 4, "min_candidates": 50, "max_candidates": 900}
+
+
+def generated(client, name="Generated", **params):
+    response = client.post("/api/scenarios", json={"name": name, "preset": "generated", "generator": {**GENERATOR, **params}})
+    response.raise_for_status()
+    return response.json()
+
+
+def test_generated_scenarios_are_reproducible_from_their_parameters(client):
+    first, second = generated(client), generated(client, "Generated again")
+    assert first["preset"] == "generated"
+    built = network(client, first["id"])
+    assert built == network(client, second["id"])
+    assert network(client, generated(client, "Other seed", seed=12)["id"]) != built
+    assert [site["id"] for site in built["storage_sites"]] == ["gen-vault-01", "gen-vault-02", "gen-vault-03", "gen-reserve"]
+    assert [batch["id"] for batch in built["batches"]][:2] == ["gen-batch-01-01", "gen-batch-01-02"]
+    assert built["batches"][0]["centres"][0]["id"] == "gen-centre-01-01-01"
+    counts = [centre["candidate_count"] for batch in built["batches"] for centre in batch["centres"]]
+    assert len(counts) == 24 and all(50 <= count <= 900 for count in counts)
+    assert client.get(f"/api/scenarios/{first['id']}/blueprint").json()["sitting"]["paper_code"] == PRESETS["quick"].blueprint().sitting.paper_code
+
+
+def test_reset_regenerates_a_generated_network(client):
+    scenario = generated(client)
+    original = network(client, scenario["id"])
+    activate(client, scenario["id"])
+    edited = {**original, "batches": original["batches"][:1]}
+    client.put(f"/api/scenarios/{scenario['id']}/network", json=edited).raise_for_status()
+    client.post("/api/compile", json={}).raise_for_status()
+    assert client.post("/api/reset").json() == {"status": "reset"}
+    assert network(client, scenario["id"]) == original
+    copy = client.post(f"/api/scenarios/{scenario['id']}/duplicate", json={"name": "Copy"}).json()
+    activate(client, copy["id"])
+    client.put(f"/api/scenarios/{copy['id']}/network", json=edited).raise_for_status()
+    client.post("/api/reset").raise_for_status()
+    assert network(client, copy["id"]) == original
+
+
+@pytest.mark.parametrize("body", [
+    {"preset": "generated"},
+    {"preset": "generated", "generator": {**GENERATOR, "min_candidates": 500, "max_candidates": 100}},
+    {"preset": "generated", "generator": {**GENERATOR, "storage_sites": 0}},
+    {"preset": "generated", "generator": {**GENERATOR, "batches_per_site": 6}},
+    {"preset": "generated", "generator": {**GENERATOR, "seed": -1}},
+    {"preset": "generated", "generator": {**GENERATOR, "regions": 2}},
+    {"preset": "quick", "generator": GENERATOR},
+])
+def test_generator_parameters_are_validated(client, body):
+    before = client.get("/api/scenarios").json()
+    assert client.post("/api/scenarios", json={"name": "Invalid", **body}).status_code == 422
+    assert client.get("/api/scenarios").json() == before

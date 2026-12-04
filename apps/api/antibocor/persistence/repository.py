@@ -19,13 +19,13 @@ from antibocor.studio.sources import Source
 # Scenarios
 
 
-def add_scenario(session, scenario_id: str, name: str, preset: str) -> None:
-    session.execute(insert(schema.Scenario).values(id=scenario_id, name=name, preset=preset, generation=0))
+def add_scenario(session, scenario_id: str, name: str, preset: str, preset_params: dict | None = None) -> None:
+    session.execute(insert(schema.Scenario).values(id=scenario_id, name=name, preset=preset, preset_params=preset_params, generation=0))
 
 
 def _scenarios():
     table = schema.Scenario
-    return select(table.id, table.name, table.preset, table.generation, table.created_at)
+    return select(table.id, table.name, table.preset, table.preset_params, table.generation, table.created_at)
 
 
 def scenario(session, scenario_id: str) -> dict | None:

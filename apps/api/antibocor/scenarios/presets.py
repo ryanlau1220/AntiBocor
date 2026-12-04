@@ -13,6 +13,7 @@ from typing import Literal, get_args
 from antibocor.compiler.fixtures import demo_batches, demo_blueprint, demo_sites
 from antibocor.domain.models import Batch, BlueprintContent, Centre, StorageSite
 from antibocor.domain.network import Network
+from antibocor.scenarios.generator import NetworkGenerator, generate_network
 
 PresetId = Literal["quick", "school", "state", "national"]
 
@@ -103,3 +104,10 @@ PRESETS: dict[str, Preset] = {
                        _blueprint("MATH-NAT-1", reserve_count=2, max_shared_families=1)),
 }
 assert set(PRESETS) == set(get_args(PresetId))
+
+
+def seed_content(preset: str, params: dict | None) -> tuple[Network, BlueprintContent]:
+    """A scenario's starting network and blueprint; a generated scenario rebuilds its network from the stored parameters."""
+    if preset == "generated":
+        return generate_network(NetworkGenerator.model_validate(params)), PRESETS["quick"].blueprint()
+    return PRESETS[preset].network(), PRESETS[preset].blueprint()
