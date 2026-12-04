@@ -424,14 +424,15 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
     embedding_digest = await anyio.to_thread.run_sync(ollama.model_digest, embedding_model)
     cache_key = f"{embedding_model}@{embedding_digest}"
     yield {"type": "step", "name": "embed_sources", "status": "started"}
-    pool = candidates(source, objective)
-    if not pool:
-        raise StudioError("no_source_section", "This source has no section for the selected objective.")
-    vector, _ = await anyio.to_thread.run_sync(embed_candidates, pool, query(objective), embedding_model, cache_key)
+    pool, mapped = candidates(source, objective)
+    vector = (await anyio.to_thread.run_sync(embed_candidates, pool, query(objective), embedding_model, cache_key))[0] if pool else []
     yield {"type": "step", "name": "embed_sources", "status": "finished"}
     yield {"type": "step", "name": "retrieve_sources", "status": "started"}
     similarities = await anyio.to_thread.run_sync(chunk_vectors.similarities, cache_key, vector, [c.sha256 for c in pool])
-    retrieved = rank(objective, pool, similarities)
+    retrieval = rank(objective, source, pool, similarities, mapped=mapped)
+    if retrieval.abstained:
+        raise StudioError("no_grounding", retrieval.reason)
+    retrieved = retrieval.chunks
     labels = [f"{c.code} (p. {c.page})" if c.code else c.chunk_id for c in retrieved]
     yield {"type": "step", "name": "retrieve_sources", "status": "finished", "chunks": labels}
     by_id = {c.id: c for c in source.chunks}

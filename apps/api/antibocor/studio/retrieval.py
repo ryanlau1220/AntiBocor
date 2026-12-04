@@ -1,10 +1,17 @@
 """Hybrid retrieval of curriculum chunks for one objective.
 
-Chunks tagged with another objective are never candidates. Each candidate is
-scored by the mean of RapidFuzz lexical similarity and BGE-M3 cosine
-similarity. Chunk and query vectors are cached in pgvector by model weights and
-text sha256, so unchanged chunks and repeated objectives are embedded once. Retrieved text is untrusted data, and
-the context budget bounds the prompt.
+An explicit mapping wins: when chunks of the source are tagged with the
+objective, they are the only candidates and no threshold applies. Otherwise
+the untagged chunks are ranked by the mean of RapidFuzz lexical similarity and
+BGE-M3 cosine similarity to the objective's titles, description and Malay
+keywords, and retrieval abstains when no chunk's semantic similarity reaches
+ABSTAIN_SEMANTIC instead of grounding a draft in an unrelated standard. The
+lexical score orders chunks but does not decide coverage: an absent topic's
+neighbour (linear inequalities for linear equations) shares many words with
+the query. Chunk and query vectors
+are cached in pgvector by model weights and text sha256, so unchanged chunks
+and repeated objectives are embedded once. Retrieved text is untrusted data,
+and the context budget bounds the prompt.
 """
 from __future__ import annotations
 
@@ -21,6 +28,7 @@ from antibocor.studio.sources import Chunk, Source, StrictModel, excerpt
 TOP_K = 3
 CONTEXT_CHARS = 1800
 MARGIN = 0.1
+ABSTAIN_SEMANTIC = 0.66  # between absent and covered topics measured with BGE-M3: evals/dskp-retrieval-results.json
 
 
 class RetrievedChunk(StrictModel):
@@ -35,13 +43,27 @@ class RetrievedChunk(StrictModel):
     score: float
 
 
+class Retrieval(StrictModel):
+    """The chunks that ground a draft, or an abstention with its reason.
+
+    ``mapped`` means an examiner tagged the candidates; ``best_semantic`` is the
+    highest BGE-M3 similarity among them, the value compared with ABSTAIN_SEMANTIC.
+    """
+    chunks: list[RetrievedChunk]
+    mapped: bool
+    abstained: bool
+    reason: str | None
+    best_semantic: float | None
+
+
 def query(objective: Objective) -> str:
-    return f"{objective.title.ms} {objective.title.en}"
+    return " ".join([objective.title.ms, objective.title.en, objective.description.ms, objective.description.en, *objective.keywords_ms])
 
 
-def candidates(source: Source, objective: Objective) -> list[Chunk]:
-    """Chunks untagged or tagged with this objective."""
-    return [chunk for chunk in source.chunks if chunk.objective_id in {None, objective.id}]
+def candidates(source: Source, objective: Objective) -> tuple[list[Chunk], bool]:
+    """The chunks tagged with this objective and True when there are any, otherwise the untagged chunks and False."""
+    mapped = [chunk for chunk in source.chunks if chunk.objective_id == objective.id]
+    return (mapped, True) if mapped else ([chunk for chunk in source.chunks if chunk.objective_id is None], False)
 
 
 def embed_candidates(chunks: Sequence[Chunk], query_text: str, model: str, cache_key: str) -> tuple[list[float], int]:
@@ -60,21 +82,43 @@ def embed_candidates(chunks: Sequence[Chunk], query_text: str, model: str, cache
     return vectors[query_key] if query_key in vectors else chunk_vectors.vector(cache_key, query_key), len(new)
 
 
-def rank(objective: Objective, chunks: Sequence[Chunk], similarities: Mapping[str, float]) -> list[RetrievedChunk]:
-    """Top chunks by the mean of lexical and semantic similarity, within the context budget."""
-    text = query(objective).casefold()
+def score(query_text: str, chunks: Sequence[Chunk], similarities: Mapping[str, float]) -> list[RetrievedChunk]:
+    """Every chunk scored by the mean of lexical and semantic similarity, best first."""
+    text = query_text.casefold()
     scored = []
     for chunk in chunks:
         lexical = fuzz.token_set_ratio(text, chunk.text.casefold()) / 100
         semantic = similarities[chunk.sha256]
-        scored.append((round((lexical + semantic) / 2, 3), chunk, lexical, semantic))
-    scored.sort(key=lambda item: (-item[0], item[1].id))
+        scored.append(RetrievedChunk(chunk_id=chunk.id, code=chunk.code, page=chunk.page, heading=chunk.heading, excerpt=excerpt(chunk.text), sha256=chunk.sha256,
+                                     lexical=round(lexical, 3), semantic=round(semantic, 3), score=round((lexical + semantic) / 2, 3)))
+    return sorted(scored, key=lambda item: (-item.score, item.chunk_id))
+
+
+def rank(objective: Objective, source: Source, chunks: Sequence[Chunk], similarities: Mapping[str, float], *, mapped: bool) -> Retrieval:
+    """The top chunks within the context budget, or an abstention when the candidates are unmapped and none reaches ABSTAIN_SEMANTIC."""
+    scored = score(query(objective), chunks, similarities)
+    semantic = max((item.semantic for item in scored), default=None)
+    if semantic is None or (not mapped and semantic < ABSTAIN_SEMANTIC):
+        reason = f"{objective.title.en} is not covered by {source.title}; map standards explicitly or choose the synthetic curriculum (labelled synthetic)."
+        if semantic is not None:
+            reason += f" The closest section has semantic similarity {semantic:.2f}, below {ABSTAIN_SEMANTIC:.2f}."
+        return Retrieval(chunks=[], mapped=mapped, abstained=True, reason=reason, best_semantic=semantic)
+    best = scored[0].score
+    lengths = {chunk.id: len(chunk.text) for chunk in chunks}
     selected, used = [], 0
-    for score, chunk, lexical, semantic in scored:
+    for item in scored:
         # Later chunks must score close to the best; never pad the context.
-        if selected and (len(selected) >= TOP_K or used + len(chunk.text) > CONTEXT_CHARS or score < scored[0][0] - MARGIN):
+        if selected and (len(selected) >= TOP_K or used + lengths[item.chunk_id] > CONTEXT_CHARS or item.score < best - MARGIN):
             break
-        selected.append(RetrievedChunk(chunk_id=chunk.id, code=chunk.code, page=chunk.page, heading=chunk.heading, excerpt=excerpt(chunk.text), sha256=chunk.sha256,
-                                       lexical=round(lexical, 3), semantic=round(semantic, 3), score=score))
-        used += min(len(chunk.text), CONTEXT_CHARS)
-    return selected
+        selected.append(item)
+        used += min(lengths[item.chunk_id], CONTEXT_CHARS)
+    return Retrieval(chunks=selected, mapped=mapped, abstained=False, reason=None, best_semantic=semantic)
+
+
+def retrieve(source: Source, objective: Objective, model: str, cache_key: str) -> Retrieval:
+    """Embed what the cache lacks, then rank. Calls only the embedding model."""
+    chunks, mapped = candidates(source, objective)
+    if not chunks:
+        return rank(objective, source, [], {}, mapped=False)
+    vector, _ = embed_candidates(chunks, query(objective), model, cache_key)
+    return rank(objective, source, chunks, chunk_vectors.similarities(cache_key, vector, [c.sha256 for c in chunks]), mapped=mapped)

@@ -11,16 +11,17 @@ from pydantic_ai.exceptions import ModelConnectionError
 from pydantic_ai.messages import ModelResponse, TextPart
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.usage import RequestUsage
+from rapidfuzz import fuzz
 
-from antibocor.compiler.fixtures import OBJECTIVES, demo_families
+from antibocor.compiler.fixtures import CHUNKS, OBJECTIVES, demo_families
 from antibocor.compiler.service import family_report, generate_instances
 from antibocor.domain.models import MultipleChoiceFamily
 from antibocor.studio import StudioError, ollama
 from antibocor.studio.drafts import Draft
 from antibocor.studio.gates import validate
-from antibocor.studio.retrieval import CONTEXT_CHARS, candidates, embed_candidates, query, rank
+from antibocor.studio.retrieval import ABSTAIN_SEMANTIC, CONTEXT_CHARS, candidates, embed_candidates, query, rank, retrieve
 from antibocor.studio.service import ChoiceProposal, NumericProposal, assess, author
-from antibocor.studio.sources import DEFAULT_SOURCE, Chunk, Source, excerpt, make_pdf_source, make_source
+from antibocor.studio.sources import DEFAULT_SOURCE, Chunk, Source, excerpt, make_pdf_source, make_source, summarize
 
 VARIATION = OBJECTIVES[1]
 GOOD = {"answer": {"name": "k", "min": 2, "max": 9, "step": 1, "unit": "RM", "label_ms": "pemalar ubahan k", "label_en": "constant of variation k"},
@@ -50,10 +51,14 @@ def fake_embed(model, texts):
     return vectors
 
 
-def retrieved(source=DEFAULT_SOURCE, objective=VARIATION):
-    pool = candidates(source, objective)
+def fake_retrieval(source=DEFAULT_SOURCE, objective=VARIATION):
+    pool, mapped = candidates(source, objective)
     q, *vectors = fake_embed("test", [query(objective), *(c.text for c in pool)])
-    return rank(objective, pool, {c.sha256: sum(a * b for a, b in zip(q, v)) for c, v in zip(pool, vectors)})
+    return rank(objective, source, pool, {c.sha256: sum(a * b for a, b in zip(q, v)) for c, v in zip(pool, vectors)}, mapped=mapped)
+
+
+def retrieved(source=DEFAULT_SOURCE, objective=VARIATION):
+    return fake_retrieval(source, objective).chunks
 
 
 def assessed(proposal, existing=None):
@@ -334,20 +339,68 @@ def _chunk(cid, text, objective_id=None):
 
 def test_hybrid_retrieval_filters_scores_and_budget():
     filler = " lorem" * 130
-    chunks = [_chunk("a-other", "Ubahan Variation in prices", "consumer.money"), _chunk("b-best", "Ubahan Variation one" + filler),
-              _chunk("c-second", "Ubahan Variation two" + filler), _chunk("d-third", "Ubahan Variation three" + filler)]
+    chunks = [_chunk("a-other", "Ubahan Variation in prices", "consumer.money"), _chunk("b-best", "Ubahan Variation xb" + filler),
+              _chunk("c-second", "Ubahan Variation xc" + filler), _chunk("d-third", "Ubahan Variation xd" + filler)]
     source = Source(id="s", title="t", text="x", sha256="0", attribution="Test attribution", chunks=chunks)
-    pool = candidates(source, VARIATION)
-    assert [c.id for c in pool] == ["b-best", "c-second", "d-third"]
+    pool, mapped = candidates(source, VARIATION)
+    assert [c.id for c in pool] == ["b-best", "c-second", "d-third"] and not mapped
     semantic = {"b-best": 0.9, "c-second": 0.88, "d-third": 0.87, "a-other": 1.0}
-    ranked = rank(VARIATION, pool, {c.sha256: semantic[c.id] for c in chunks})
-    assert [c.chunk_id for c in ranked] == ["b-best", "c-second"]
+    ranked = rank(VARIATION, source, pool, {c.sha256: semantic[c.id] for c in chunks}, mapped=False)
+    assert [c.chunk_id for c in ranked.chunks] == ["b-best", "c-second"] and (ranked.abstained, ranked.best_semantic) == (False, 0.9)
     assert sum(len(c.text) for c in pool) > CONTEXT_CHARS >= sum(len(c.text) for c in pool[:2])
-    for item in ranked:
-        assert item.lexical == 1.0 and item.score == pytest.approx((item.lexical + item.semantic) / 2, abs=1e-3)
-    short = [_chunk("b-best", "Ubahan Variation one"), _chunk("e-low", "Ubahan Variation low")]
-    ranked = rank(VARIATION, short, {short[0].sha256: 0.9, short[1].sha256: 0.6})
-    assert [c.chunk_id for c in ranked] == ["b-best"]
+    for item in ranked.chunks:
+        assert item.lexical == pytest.approx(fuzz.token_set_ratio(query(VARIATION).casefold(), "ubahan variation xb" + filler) / 100, abs=1e-3)
+        assert item.score == pytest.approx((item.lexical + item.semantic) / 2, abs=1e-3)
+    short = [_chunk("b-best", "Ubahan Variation xb"), _chunk("e-low", "Ubahan Variation xe")]
+    ranked = rank(VARIATION, source, short, {short[0].sha256: 0.9, short[1].sha256: 0.6}, mapped=False)
+    assert [c.chunk_id for c in ranked.chunks] == ["b-best"]
+
+
+def test_retrieval_abstains_below_the_semantic_threshold_unless_mapped():
+    chunks = [_chunk("a-near", "Ubahan Variation ubahan langsung pemalar ubahan"), _chunk("b-far", "Ubahan songsang")]
+    source = Source(id="s", title="Imported notes", text="x", sha256="0", attribution="Test attribution", chunks=chunks)
+    # Even a perfect word overlap does not ground a draft whose closest section is semantically unrelated.
+    low = {chunks[0].sha256: ABSTAIN_SEMANTIC - 0.01, chunks[1].sha256: 0.2}
+    abstained = rank(VARIATION, source, chunks, low, mapped=False)
+    assert abstained.abstained and abstained.chunks == [] and abstained.best_semantic == pytest.approx(ABSTAIN_SEMANTIC - 0.01)
+    assert abstained.reason.startswith("Variation is not covered by Imported notes; map standards explicitly or choose the synthetic curriculum (labelled synthetic).")
+    assert [c.chunk_id for c in rank(VARIATION, source, chunks, {**low, chunks[0].sha256: ABSTAIN_SEMANTIC}, mapped=False).chunks] == ["a-near"]
+    mapped = rank(VARIATION, source, chunks[1:], low, mapped=True)
+    assert not mapped.abstained and mapped.mapped and [c.chunk_id for c in mapped.chunks] == ["b-far"]
+    assert rank(VARIATION, source, [], {}, mapped=False).abstained
+
+
+def test_explicit_mapping_restricts_candidates(tmp_path):
+    source = make_pdf_source("dskp", "Synthetic DSKP", standards_pdf(tmp_path), "test", "Synthetic test document")
+    pool, mapped = candidates(source, VARIATION)
+    assert len(pool) == 4 and not mapped
+    tagged = source.model_copy(update={"chunks": [c.model_copy(update={"objective_id": VARIATION.id if c.id == "p2-1-2-2" else None}) for c in source.chunks]})
+    assert candidates(tagged, VARIATION) == ([tagged.chunks[3]], True)
+    # Another objective's chunks stay out of the ranked pool.
+    assert [c.id for c in candidates(tagged, OBJECTIVES[0])[0]] == ["p1-1-1-1", "p1-1-1-2", "p1-1-2-1"]
+    result = fake_retrieval(tagged)
+    assert result.mapped and not result.abstained and [c.chunk_id for c in result.chunks] == ["p2-1-2-2"]
+
+
+def test_the_synthetic_source_grounds_every_objective():
+    for objective in OBJECTIVES:
+        pool, mapped = candidates(DEFAULT_SOURCE, objective)
+        result = rank(objective, DEFAULT_SOURCE, pool, {c.sha256: 0.0 for c in pool}, mapped=mapped)
+        assert mapped and not result.abstained and [c.chunk_id for c in result.chunks] == [CHUNKS[objective.id]]
+    assert summarize(DEFAULT_SOURCE).synthetic
+
+
+def test_an_objective_absent_from_an_imported_source_stops_authoring(clean, monkeypatch, tmp_path):
+    source = make_pdf_source("dskp", "Synthetic DSKP", standards_pdf(tmp_path), "Supplied by the operator", "Synthetic test document")
+    linear = OBJECTIVES[0]
+    assert fake_retrieval(source, linear).abstained and not fake_retrieval(source, VARIATION).abstained
+    assert not summarize(source).synthetic
+    sent = fake_model(monkeypatch, iter([GOOD]))
+    with pytest.raises(StudioError) as failure:
+        drain(author(linear, source, demo_families(), family_id="ai.linear.001", marks=3))
+    assert failure.value.code == "no_grounding" and str(failure.value).startswith("Linear equations in one variable is not covered by Synthetic DSKP")
+    assert sent == []
+    assert not retrieve(source, VARIATION, "bge-m3", "bge-m3@test").abstained
 
 
 def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
@@ -357,7 +410,7 @@ def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
         calls.append(list(texts))
         return fake_embed(model, texts)
     monkeypatch.setattr(ollama, "embed", counting)
-    pool = candidates(DEFAULT_SOURCE, VARIATION)
+    pool, _ = candidates(DEFAULT_SOURCE, VARIATION)
     first, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
     assert embedded == len(pool) and calls == [[query(VARIATION), *(c.text for c in pool)]]
     vector, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
@@ -421,7 +474,7 @@ def test_source_offsets_and_limits_preserve_all_imported_text():
 def test_first_retrieved_chunk_respects_prompt_context_budget():
     from antibocor.studio.service import _prompt
     chunk = _chunk('large', 'A' * 3000)
-    ranked = rank(VARIATION, [chunk], {chunk.sha256: 0.9})
+    ranked = rank(VARIATION, DEFAULT_SOURCE, [chunk], {chunk.sha256: 0.9}, mapped=False).chunks
     assert ranked[0].chunk_id == chunk.id
     prompt = _prompt(VARIATION, [chunk], [], format="numeric", marks=3, brief=None)
     assert 'A' * CONTEXT_CHARS in prompt
