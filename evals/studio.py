@@ -10,6 +10,8 @@ gate passes per split, objective and format, passes by attempt, repairs,
 failures by check, latency percentiles, the model's weights digest,
 quantization and resident size, the versions, the commit, the case file's
 sha256, the machine, whether inference used a GPU, and the load at start and end.
+With --stop-below N the run stops once the passes so far plus the cases left
+fall below N, and records "dropped_early" (the screening's early-drop rule).
 No model judge is used; passing the deterministic gates is not a quality verdict.
 """
 from __future__ import annotations
@@ -99,6 +101,7 @@ def main() -> None:
     parser.add_argument("--warm", action="store_true", help="one untimed request per model, then wait for the load to settle")
     parser.add_argument("--max-load", type=float, default=2.0, help="with --warm: wait until the 1-minute load average is below this")
     parser.add_argument("--max-wait", type=float, default=1200, help="with --warm: give up waiting after this many seconds")
+    parser.add_argument("--stop-below", type=int, help="stop once the passes so far plus the cases left are fewer than this")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     output = args.output or new_output("studio")
@@ -108,9 +111,14 @@ def main() -> None:
     digest = ollama.model_digest(args.model)
     warm = {"warm_up": warm_up(args.model), **wait_for_load(args.max_load, args.max_wait)} if args.warm else None
     started_at, load_start, checkout = datetime.now(timezone.utc), load(), commit()
-    families, rows = demo_families(), []
+    families, rows, dropped = demo_families(), [], None
     output.parent.mkdir(parents=True, exist_ok=True)
     for case in cases:
+        passed = sum(r["status"] == "validated" for r in rows)
+        if args.stop_below and passed + len(cases) - len(rows) < args.stop_below:
+            dropped = {"after_cases": len(rows), "needed": args.stop_below}
+            print(f"Dropped early after {len(rows)} cases: {passed} passed, {len(cases) - len(rows)} left, {args.stop_below} needed", flush=True)
+            break
         objective = objectives[case["objective_id"]]
         started = time.monotonic()
         try:
@@ -134,7 +142,7 @@ def main() -> None:
         "max_attempts": MAX_ATTEMPTS, "temperature": TEMPERATURE,
         "cases_file": str(args.cases.resolve().relative_to(ROOT)) if args.cases.resolve().is_relative_to(ROOT) else str(args.cases),
         "cases_sha256": sha256(args.cases), "split": args.split, "case_filter": args.case,
-        **summarize(rows),
+        "dropped_early": dropped, **summarize(rows),
         "warm": warm, "load_start": load_start, "load_end": load(),
         "started_at": started_at.isoformat(timespec="seconds"), "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         **checkout, "hardware": machine(), "acceleration": acceleration(),
