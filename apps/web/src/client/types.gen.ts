@@ -487,6 +487,10 @@ export type BlueprintCheck = {
      * Issues
      */
     issues: Array<BlueprintIssue>;
+    /**
+     * Requirements
+     */
+    requirements: Array<SlotRequirement>;
 };
 
 /**
@@ -3788,6 +3792,46 @@ export type Sitting = {
 };
 
 /**
+ * SlotRequirement
+ *
+ * The independent families one slot needs across the papers, and how many usable families match it.
+ */
+export type SlotRequirement = {
+    /**
+     * Section Id
+     */
+    section_id: string;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level: 'knowledge' | 'application' | 'reasoning' | null;
+    /**
+     * Needed
+     */
+    needed: number;
+    /**
+     * Available
+     */
+    available: number;
+};
+
+/**
  * SolverSettings
  *
  * The CP-SAT settings used, and the exposure weight the objective gave each form ID.
@@ -5398,6 +5442,34 @@ export type ReplayCompilationApiCompilationsCompilationIdReplayPostResponses = {
 };
 
 export type ReplayCompilationApiCompilationsCompilationIdReplayPostResponse = ReplayCompilationApiCompilationsCompilationIdReplayPostResponses[keyof ReplayCompilationApiCompilationsCompilationIdReplayPostResponses];
+
+export type CompilationPackageApiCompilationsCompilationIdPackageGetData = {
+    body?: never;
+    path: {
+        /**
+         * Compilation Id
+         */
+        compilation_id: string;
+    };
+    query?: never;
+    url: '/api/compilations/{compilation_id}/package';
+};
+
+export type CompilationPackageApiCompilationsCompilationIdPackageGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CompilationPackageApiCompilationsCompilationIdPackageGetError = CompilationPackageApiCompilationsCompilationIdPackageGetErrors[keyof CompilationPackageApiCompilationsCompilationIdPackageGetErrors];
+
+export type CompilationPackageApiCompilationsCompilationIdPackageGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type PaperApiFormsFormIdPaperGetData = {
     body?: never;
