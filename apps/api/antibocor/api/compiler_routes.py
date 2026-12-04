@@ -7,8 +7,9 @@ from pydantic import Field
 
 from antibocor.api import state
 from antibocor.api.common import active_scenario, lock, persist_artifacts, require
+from antibocor.compiler.blueprints import BlueprintCheck
 from antibocor.compiler.reports import ArtifactCheck, ReplayReport, ValidationReport, replay_report, validation_report
-from antibocor.compiler.service import CompilationError, compile_exam
+from antibocor.compiler.service import CompilationError, check_blueprint, compile_exam
 from antibocor.domain.models import Blueprint, BlueprintContent, Compilation, CompileRequest, PaperMode, StrictModel
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.artifacts import ArtifactError
@@ -49,12 +50,32 @@ def save_blueprint(scenario_id: str, content: BlueprintContent):
         return blueprint
 
 
+def _check(request: CompileRequest, content: BlueprintContent) -> BlueprintCheck:
+    return check_blueprint(content, request.families, state.objectives(), batches=len(request.batches), mode=request.mode,
+                           excluded_family_ids=request.excluded_family_ids, excluded_instance_ids=request.excluded_instance_ids, seed=request.seed)
+
+
+@router.post("/api/scenarios/{scenario_id}/blueprint/check", response_model=BlueprintCheck)
+def check_scenario_blueprint(scenario_id: str, content: BlueprintContent, mode: PaperMode = "isolated"):
+    """Whether the scenario's network and approved inventory can fill ``content``; nothing is saved."""
+    with Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+        request = state.compile_inputs(session, scenario_id)
+    request.mode = mode
+    return _check(request, content)
+
+
 @router.post("/api/compile", response_model=Compilation)
 def compile_forms(options: CompileOptions):
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         request = state.compile_inputs(session, scenario_id)
         request.mode, request.seed = options.mode, options.seed
+        check = _check(request, request.blueprint)
+        if not check.feasible:
+            shortages = [issue.model_dump(exclude={"code", "message"}) for issue in check.issues if issue.code == "shortage"]
+            raise HTTPException(422, {"code": "infeasible_blueprint", "message": "; ".join(issue.message for issue in check.issues),
+                                      "issues": [issue.model_dump() for issue in check.issues], "shortages": shortages})
         try:
             compilation = compile_exam(request)
         except CompilationError as exc:
