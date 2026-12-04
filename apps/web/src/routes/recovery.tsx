@@ -3,12 +3,14 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, PenLine, Plus, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { AssumptionChecklist } from '@/components/assumptions'
 import { DependencyGraph } from '@/components/dependency-graph'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
+import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { itemLabel } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -136,13 +138,18 @@ function useRefresh() {
 function ReserveOption({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const refresh = useRefresh()
   const [check, setCheck] = useState<Plan | null>(null)
-  const [affirmed, setAffirmed] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<Plan | null>(null)
+  const [assumptions, setAssumptions] = useState<Assumptions>(unconfirmed)
   const [busy, setBusy] = useState(false)
   async function run<T>(fn: () => Promise<T>) {
     setBusy(true)
     try { return await fn() } catch (error) { toast.error(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }
   }
-  const eligible = check?.eligible_reserve_ids ?? []
+  const choose = (id: string) => void run(async () => {
+    setAssumptions(unconfirmed)
+    setChosen(await api<Plan>(`/incidents/${incident.id}/plan`, { reserve_ids: [id] }))
+  })
+  const affirmed = chosen?.reserve_ids?.[0]
   return (
     <div className="rounded-lg border bg-card p-5">
       <p className="eyebrow mb-1 flex items-center gap-1.5"><LockKeyhole className="size-3.5" /> Option A · fastest</p>
@@ -150,23 +157,23 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
       <p className="mt-1 text-sm text-ink-soft">The preprinted reserve is sent to the affected centres. Everyone else sits their own paper on schedule.</p>
       {!check ? (
         <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setCheck(await api<Plan>(`/incidents/${incident.id}/plan`, {})))}>Check eligible reserves</Button>
-      ) : eligible.length ? (
+      ) : check.status === 'reserve_selection_required' ? (
         <div className="mt-4 space-y-2">
-          {eligible.map((id) => {
+          {(check.eligible_reserve_ids ?? []).map((id) => {
             const form = scenario.active?.forms.find((f) => f.id === id)
             const shared = check?.related.find((r) => r.reserve_ids.includes(id))
             return (
               <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', affirmed === id && 'border-uncertain bg-uncertain-soft/50')}>
-                <input type="radio" name="reserve" checked={affirmed === id} onChange={() => setAffirmed(id)} className="mt-1 accent-uncertain" />
-                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure. I confirm it was protected separately.</span>
+                <input type="radio" name="reserve" checked={affirmed === id} disabled={busy} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
+                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure.</span>
                   {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><CircleHelp className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
               </label>
             )
           })}
-          <Button disabled={!affirmed || busy} onClick={() => void run(async () => {
-            const plan = await api<Plan>(`/incidents/${incident.id}/plan`, { independently_protected_reserve_ids: [affirmed] })
-            if (plan.status !== 'reserve_available') return toast.error(plan.reason)
-            await api(`/recovery-plans/${plan.id}/apply`, {})
+          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-oxblood-soft p-3 text-sm text-oxblood"><TriangleAlert className="mr-1 inline size-4" />{chosen.reason}</p>}
+          {chosen?.status === 'reserve_available' && <AssumptionChecklist required={chosen.required_assumptions} value={assumptions} onChange={setAssumptions} />}
+          <Button disabled={chosen?.status !== 'reserve_available' || missing(chosen.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => {
+            await api(`/recovery-plans/${chosen!.id}/apply`, { assumptions })
             toast.success('Reserve activated for the affected centres')
             await refresh()
           })}><CircleCheck /> Activate reserve</Button>
@@ -192,7 +199,7 @@ function ResitScope({ incident }: { incident: Incident }) {
 function ReplacementOption({ incident, scenario, sat }: { incident: Incident; scenario: Scenario; sat: boolean }) {
   const refresh = useRefresh()
   const [plan, setPlan] = useState<Plan | null>(null)
-  const [feasible, setFeasible] = useState(false)
+  const [assumptions, setAssumptions] = useState<Assumptions>(unconfirmed)
   const [resitCode, setResitCode] = useState(scenario.compilation?.blueprint.sitting.paper_code ?? '')
   const [resitStart, setResitStart] = useState('')
   const [resitEnd, setResitEnd] = useState('')
@@ -218,8 +225,8 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
       {plan?.status === 'recompilation_available' && replacement && (
         <div className="mt-4 space-y-3">
           <div className="paper-sheet space-y-2 p-4">{replacement.instances.map((item, n) => <Question key={item.id} item={item} number={n + 1} compact />)}</div>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={feasible} onChange={(e) => setFeasible(e.target.checked)} className="mt-1 accent-ink" /> I have verified that printing and delivery to {plan.assignments.map((a) => batchOf(scenario, a.batch_id)?.name).join(', ')} are feasible in time.</label>
-          <Button disabled={!feasible || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { printing_feasible: true }); toast.success('Replacement paper assigned'); await refresh() })}><CircleCheck /> Apply {sat ? 'resit paper' : 'replacement'}</Button>
+          <AssumptionChecklist required={plan.required_assumptions} value={assumptions} onChange={setAssumptions} />
+          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success('Replacement paper assigned'); await refresh() })}><CircleCheck /> Apply {sat ? 'resit paper' : 'replacement'}</Button>
         </div>
       )}
       {plan && plan.status !== 'recompilation_available' && (

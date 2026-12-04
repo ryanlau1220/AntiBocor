@@ -66,7 +66,8 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
   expect(decisions.filter((decision: { action: string }) => decision.action === 'confirmed')).toHaveLength(1)
 
   await page.getByRole('button', { name: 'Compile preview' }).click()
-  await page.getByRole('checkbox', { name: /I have verified that printing and delivery to Selangor/ }).check()
+  await page.getByRole('checkbox', { name: 'Replacement papers can be printed in time' }).check()
+  await page.getByRole('checkbox', { name: 'Papers can be delivered to the affected centres before the sitting' }).check()
   const version: number = (await scenario()).state.version
   // The server receives the same apply twice at once; the page sees the first answer.
   const applies: APIResponse[] = []
@@ -93,7 +94,7 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
   expect(selangor.history).toHaveLength(1)
   expect(selangor.active_form_id).toBe(replacement)
   expect(after.incidents.find((item: { id: string }) => item.id === incident).status).toBe('resolved')
-  const retry = await request.post(`${API}/recovery-plans/${plan.id}/apply`, { data: { printing_feasible: true } })
+  const retry = await request.post(`${API}/recovery-plans/${plan.id}/apply`, { data: { assumptions: { printing_feasible: true, delivery_feasible: true } } })
   expect(retry.status()).toBe(200)
   expect((await retry.json()).applied_at).toBe(plan.applied_at)
   expect((await scenario()).state.version).toBe(version + 1)

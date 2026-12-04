@@ -28,6 +28,9 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   await expect(page.getByText('If every centre shared one paper')).toBeVisible()
   await page.getByRole('button', { name: 'Check eligible reserves' }).click()
   await page.getByRole('radio').first().check()
+  for (const name of ['The reserve copies are physically available in the required quantity', 'The reserve was stored and protected separately from the exposed site', 'Papers can be delivered to the affected centres before the sitting']) {
+    await page.getByRole('checkbox', { name }).check()
+  }
   await page.getByRole('button', { name: 'Activate reserve' }).click()
   await expect(page.getByText('Sealed reserve activated.')).toBeVisible({ timeout: 20000 })
   const reserve = page.getByRole('link', { name: 'New paper' })
