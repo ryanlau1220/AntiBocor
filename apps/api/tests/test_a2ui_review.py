@@ -27,8 +27,8 @@ def draft(status="validated"):
                                            retrieved=retrieved, existing=demo_families(), marks=3)
     now = datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)
     inventory = snapshot(demo_families())
-    attempt = Attempt(attempt=1, kind="draft", fields=["quantities", "context", "source_chunk_ids", "steps"], patch=None, model="qwen3:8b", model_digest=DIGEST, temperature=0.2, seed=1, latency_ms=61000, prompt_tokens=900, output_tokens=210,
-                      proposal=GOOD, errors=[c.detail for c in validation.checks if not c.passed])
+    attempt = Attempt(attempt=1, kind="wording", fields=["context_ms", "context_en"], model="ollama:qwen3:8b", model_digest=DIGEST, temperature=0.2, seed=1, latency_ms=61000, prompt_tokens=900, output_tokens=210,
+                      proposal=GOOD, errors=[c.detail for c in validation.checks if not c.passed], output="{}", provenance="server_observed")
     return Draft(id="draft-1", objective_id="relations.variation", family_id="ai.variation.001", format="numeric", brief=None, status=status, source=summarize(DEFAULT_SOURCE),
                  inventory=inventory, retrieved=retrieved, embedding_model="bge-m3", attempts=[attempt],
                  revisions=[Revision(version=1, author="model", at=now, notes=notes, family=family, validation=validation, inventory_sha256=inventory.sha256)],

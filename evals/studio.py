@@ -32,10 +32,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 from antibocor.compiler.fixtures import MARKS, OBJECTIVES, demo_families  # noqa: E402
 from antibocor.studio import StudioError, ollama  # noqa: E402
-from antibocor.studio.service import GUIDED_MAX_MODEL_CALLS, MAX_ATTEMPTS, TEMPERATURE, author  # noqa: E402
+from antibocor.studio.local import author  # noqa: E402
+from antibocor.studio.pipeline import MAX_ATTEMPTS as STAGE_ATTEMPTS, TEMPERATURE  # noqa: E402
 from antibocor.studio.sources import DEFAULT_SOURCE  # noqa: E402
 from provenance import acceleration, commit, listed, load, loaded, machine, ollama_api, sha256  # noqa: E402
 CASES = Path(__file__).resolve().parent / "studio_cases.json"
+MAX_REQUESTS = sum(STAGE_ATTEMPTS.values())  # two intent and two wording requests
 
 
 def select_cases(cases: list[dict], split: str, requested: list[str] | None) -> list[dict]:
@@ -91,12 +93,7 @@ def wait_for_load(max_load: float, max_wait: float) -> dict:
 
 def attempt_failures(attempt, events: list[dict], ordinal: int = 1) -> list[dict]:
     """Keep each model request's real gate names and details, including guided intent and wording stages."""
-    if attempt.kind == 'intent':
-        name = 'validate_intent' if ordinal == 1 else 'validate_intent_retry'
-    elif attempt.kind == 'wording':
-        name = f'validate_wording_{ordinal}'
-    else:
-        name = f'validate_attempt_{attempt.attempt}'
+    name = ('validate_intent' if ordinal == 1 else 'validate_intent_retry') if attempt.kind == 'intent' else f'validate_wording_{ordinal}'
     event = next((event for event in events if event.get('type') == 'step' and event.get('name') == name and event.get('status') == 'finished'), {})
     names = event.get('failed_checks', [])
     details = event.get('errors', attempt.errors)
@@ -111,7 +108,7 @@ def case_row(case: dict, events: list[dict], seconds: float) -> dict:
     ordinals = Counter()
     for a in draft.attempts:
         ordinals[a.kind] += 1
-        attempts.append({**a.model_dump(include={"attempt", "kind", "fields", "model_digest", "seed", "latency_ms", "prompt_tokens", "output_tokens", "proposal", "patch"}),
+        attempts.append({**a.model_dump(include={"attempt", "kind", "fields", "model_digest", "seed", "latency_ms", "prompt_tokens", "output_tokens", "proposal", "provenance"}),
                          "failed": attempt_failures(a, events, ordinals[a.kind])})
     revision = draft.revisions[-1]
     return {**case, "status": draft.status, "seconds": round(seconds, 1),
@@ -130,8 +127,7 @@ def summarize(rows: list[dict]) -> dict:
     passed = [r for r in drafted if r["status"] == "validated"]
     seconds = sorted(r["seconds"] for r in drafted)
     def repairs(row: dict) -> int:
-        return (sum(a['kind'] == 'repair' for a in row['attempts'])
-                + sum(max(0, sum(a['kind'] == kind for a in row['attempts']) - 1) for kind in ('intent', 'wording')))
+        return sum(max(0, sum(a['kind'] == kind for a in row['attempts']) - 1) for kind in ('intent', 'wording'))
 
     return {
         "passed": len(passed), "total": len(rows), "errors": len(rows) - len(drafted),
@@ -139,7 +135,7 @@ def summarize(rows: list[dict]) -> dict:
         "median_seconds": round(statistics.median(seconds), 1) if seconds else None,
         "p90_seconds": round(statistics.quantiles(seconds, n=10, method="inclusive")[8], 1) if len(seconds) > 1 else (seconds[0] if seconds else None),
         "max_seconds": seconds[-1] if seconds else None,
-        "passes_by_attempt": {str(n): sum(len(r["attempts"]) == n for r in passed) for n in range(1, max(MAX_ATTEMPTS, GUIDED_MAX_MODEL_CALLS) + 1)},
+        "passes_by_attempt": {str(n): sum(len(r["attempts"]) == n for r in passed) for n in range(1, MAX_REQUESTS + 1)},
         "repairs": sum(repairs(r) for r in drafted),
         "passed_after_repair": sum(repairs(r) > 0 for r in passed),
         "failures_by_check": dict(Counter(f["check"] for r in drafted for a in r["attempts"] for f in a["failed"]).most_common()),
@@ -196,7 +192,7 @@ def main() -> None:
         "model_digest": digest, "manifest_digest": tags.get("digest"),
         "details": {k: show.get("details", {}).get(k) for k in ("family", "parameter_size", "quantization_level")},
         "resident_bytes": resident.get("size"), "size_vram": resident.get("size_vram"), "context_length": resident.get("context_length"),
-        "max_attempts": max(MAX_ATTEMPTS, GUIDED_MAX_MODEL_CALLS), "temperature": TEMPERATURE,
+        "max_attempts": MAX_REQUESTS, "temperature": TEMPERATURE,
         "cases_file": str(args.cases.resolve().relative_to(ROOT)) if args.cases.resolve().is_relative_to(ROOT) else str(args.cases),
         "cases_sha256": sha256(args.cases), "split": args.split, "case_filter": args.case,
         "dropped_early": dropped, **summarize(rows),

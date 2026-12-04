@@ -6,7 +6,7 @@ from antibocor.compiler.fixtures import demo_families
 from antibocor.studio import ollama
 from pydantic import ValidationError
 from antibocor.studio.drafts import DraftError, PreviewRequest, RevisionRequest, approve, compare, preview, reject, revise, snapshot
-from antibocor.studio.service import author
+from antibocor.studio.local import author
 from antibocor.studio.sources import DEFAULT_SOURCE
 from tests.test_studio import VARIATION, drain, fake_model, failing
 from tests.test_guided_studio import INTENT, WORDING
@@ -44,13 +44,13 @@ def test_a_saved_edit_is_a_new_revision_with_fresh_validation(monkeypatch):
     draft = drafted(monkeypatch)
     # Prepend a note to the situation so the code-written question stays the final sentence.
     wording = "Beri perhatian. " + draft.current.family.stem.en
-    revised = revise(draft, revision(draft, {"p": {"max": 11}}, stem_en=wording), demo_families(), NOW)
+    revised = revise(draft, revision(draft, {"p": {"max": 25}}, stem_en=wording), demo_families(), NOW)
     assert revised.status == "validated" and [r.version for r in revised.revisions] == [1, 2] and draft.revisions == revised.revisions[:1]
     latest = revised.current
-    assert (latest.author, latest.at, latest.notes) == ("examiner", NOW, ["English stem", "p 2–20 → 2–11"])
-    assert latest.family.stem.en == wording and latest.family.parameters[1].max == 11 and latest.family.approval_status == "draft"
-    assert (latest.validation.combinations, latest.validation.valid) == (80, 80) and latest.validation.passed
-    assert all(s.values["p"] <= 11 for s in latest.validation.samples)
+    assert (latest.author, latest.at, latest.notes) == ("examiner", NOW, ["English stem", "p 10–20 → 10–25"])
+    assert latest.family.stem.en == wording and latest.family.parameters[1].max == 25 and latest.family.approval_status == "draft"
+    assert (latest.validation.combinations, latest.validation.valid) == (128, 128) and latest.validation.passed
+    assert all(s.values["p"] <= 25 for s in latest.validation.samples)
 
 
 def test_a_failing_edit_blocks_approval_until_it_is_fixed(monkeypatch):
@@ -72,13 +72,13 @@ def test_a_failing_edit_blocks_approval_until_it_is_fixed(monkeypatch):
 def test_unchanged_stale_and_terminal_edits_add_no_revision(monkeypatch):
     draft = drafted(monkeypatch)
     assert revise(draft, revision(draft), demo_families(), NOW) is draft
-    stale = RevisionRequest.model_validate({**edit(draft, {"p": {"max": 12}}), "version": 2})
+    stale = RevisionRequest.model_validate({**edit(draft, {"p": {"max": 26}}), "version": 2})
     refused(409, revise, draft, stale, demo_families(), NOW)
     approved, _ = approve(draft, 1, demo_families(), NOW)
     rejected = reject(draft, NOW)
     assert (rejected.status, rejected.decided_at) == ("rejected", NOW) and reject(rejected, NOW) is rejected
     for terminal in (approved, rejected):
-        refused(409, revise, terminal, revision(terminal, {"p": {"max": 12}}), demo_families(), NOW)
+        refused(409, revise, terminal, revision(terminal, {"p": {"max": 26}}), demo_families(), NOW)
     refused(409, approve, rejected, 1, demo_families(), NOW)
     refused(409, reject, approved, NOW)
 
@@ -100,10 +100,10 @@ def test_preview_resamples_unsaved_edits_without_a_model_call(monkeypatch):
     def no_model(*args, **kwargs):
         raise AssertionError("Preview must not call the model")
     monkeypatch.setattr(ollama, "chat_model", no_model)
-    request = PreviewRequest.model_validate({**edit(draft, {"p": {"max": 12}}), "seed": 1})
+    request = PreviewRequest.model_validate({**edit(draft, {"p": {"max": 26}}), "seed": 1})
     first = preview(draft, request)
-    assert (first.combinations, first.checked, first.valid, first.distinct_answers) == (88, 88, 88, 8) and len(first.samples) == 3
-    assert all(s.values["p"] <= 12 for s in first.samples) and preview(draft, request) == first
+    assert (first.combinations, first.checked, first.valid, first.distinct_answers) == (136, 136, 136, 8) and len(first.samples) == 3
+    assert all(s.values["p"] <= 26 for s in first.samples) and preview(draft, request) == first
     assert [s.id for s in preview(draft, request.model_copy(update={"seed": 2})).samples] != [s.id for s in first.samples]
     assert len(draft.revisions) == 1
 
@@ -132,14 +132,14 @@ def test_preview_returns_the_requested_number_of_instances(monkeypatch):
 def test_compare_lists_exactly_the_changed_fields_and_checks(monkeypatch):
     draft = drafted(monkeypatch)
     wording = "Beri perhatian. " + draft.current.family.stem.en
-    v2 = revise(draft, revision(draft, {"p": {"max": 11}}, stem_en=wording), demo_families(), NOW)
+    v2 = revise(draft, revision(draft, {"p": {"max": 25}}, stem_en=wording), demo_families(), NOW)
     v3 = revise(v2, revision(v2, {"k": {"max": 2}}), demo_families(), NOW)
     first = compare(v3, 1, 2)
-    assert [(c.field, c.before, c.after) for c in first.changes] == [("stem.en", draft.current.family.stem.en, wording), ("parameters.p.max", 20, 11)]
+    assert [(c.field, c.before, c.after) for c in first.changes] == [("stem.en", draft.current.family.stem.en, wording), ("parameters.p.max", 20, 25)]
     assert first.checks == [] and (first.base, first.head) == (1, 2)
     second = compare(v3, 2, 3)
     assert [(c.field, c.before, c.after) for c in second.changes] == [("parameters.k.max", 9, 2)]
-    assert {(c.name, c.before, c.after) for c in second.checks} == {("instances", True, False), ("answers", True, False), ("concealment", True, False)}
+    assert {(c.name, c.before, c.after) for c in second.checks} == {("instances", True, False), ("answers", True, False)}
     assert compare(v3, 3, 3).changes == []
     assert "Version 4 does not exist" in refused(404, compare, v3, 1, 4).message
 
@@ -153,7 +153,7 @@ def test_snapshots_identify_the_inventory_the_gates_ran_against(monkeypatch):
     other = demo_families()[0].model_copy(update={"version": 2})
     larger = snapshot([*demo_families(), other])
     assert larger.sha256 != inventory.sha256
-    revised = revise(draft, revision(draft, {"p": {"max": 11}}), [*demo_families(), other], NOW)
+    revised = revise(draft, revision(draft, {"p": {"max": 25}}), [*demo_families(), other], NOW)
     assert revised.current.inventory_sha256 == larger.sha256 and revised.inventory == inventory
     approved, _ = approve(revised, 2, demo_families(), NOW)
     assert approved.approved_inventory_sha256 == inventory.sha256 and approved.current.inventory_sha256 == inventory.sha256

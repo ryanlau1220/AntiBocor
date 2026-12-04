@@ -46,20 +46,17 @@ def test_evaluation_keeps_step_trace_when_authoring_stops_with_error():
     assert error is not None and error.code == 'model_unavailable'
 
 
-def test_attempt_failures_preserves_staged_freeform_and_unclassified_details():
+def test_attempt_failures_preserves_staged_and_unclassified_details():
     from types import SimpleNamespace
     intent = SimpleNamespace(kind='intent', attempt=1, errors=['The requested intent is unsupported.'])
     wording = SimpleNamespace(kind='wording', attempt=2, errors=['Units disagree.', 'Target is ambiguous.'])
-    legacy = SimpleNamespace(kind='repair', attempt=2, errors=['Wording differs.'])
     events = [
         {'type': 'step', 'name': 'validate_intent', 'status': 'finished', 'errors': intent.errors, 'failed_checks': ['unsupported_intent']},
         {'type': 'step', 'name': 'validate_wording_1', 'status': 'finished', 'errors': wording.errors, 'failed_checks': ['units']},
-        {'type': 'step', 'name': 'validate_attempt_2', 'status': 'finished', 'errors': legacy.errors, 'failed_checks': ['consistency']},
     ]
     assert studio_eval.attempt_failures(intent, events) == [{'check': 'unsupported_intent', 'detail': intent.errors[0]}]
     assert studio_eval.attempt_failures(wording, events) == [{'check': 'units', 'detail': wording.errors[0]}, {'check': 'unclassified', 'detail': wording.errors[1]}]
-    assert studio_eval.attempt_failures(legacy, events) == [{'check': 'consistency', 'detail': legacy.errors[0]}]
-    assert studio_eval.attempt_failures(legacy, []) == [{'check': 'unclassified', 'detail': legacy.errors[0]}]
+    assert studio_eval.attempt_failures(wording, []) == [{'check': 'unclassified', 'detail': detail} for detail in wording.errors]
 
 
 def test_summary_counts_model_requests_and_guided_wording_retries():
@@ -69,18 +66,18 @@ def test_summary_counts_model_requests_and_guided_wording_retries():
         return {'id': name, 'split': 'dev', 'objective_id': 'o', 'format': 'numeric', 'status': status, 'seconds': 1, 'attempts': attempts}
     rows = [row('guided-first', 'validated', [attempt('intent'), attempt('wording')]),
             row('guided-retry', 'validated', [attempt('intent'), attempt('wording', ['units']), attempt('wording')]),
-            row('freeform-retry', 'validated', [attempt('draft', ['target']), attempt('repair')]),
+            row('wording-retry', 'validated', [attempt('intent'), attempt('wording', ['target']), attempt('wording')]),
             row('failed', 'failed', [attempt('intent', ['unsupported_intent'])])]
     summary = studio_eval.summarize(rows)
     assert summary['passed'] == 3 and summary['total'] == 4
-    assert summary['passes_by_attempt'] == {'1': 0, '2': 2, '3': 1, '4': 0}
+    assert summary['passes_by_attempt'] == {'1': 0, '2': 1, '3': 2, '4': 0}
     assert summary['repairs'] == 2 and summary['passed_after_repair'] == 2
     assert summary['failures_by_check'] == {'units': 1, 'target': 1, 'unsupported_intent': 1}
 
 
 def test_real_guided_events_keep_failed_check_names_in_evaluation(clean, monkeypatch):
     from antibocor.compiler.fixtures import OBJECTIVES, demo_families
-    from antibocor.studio.service import author
+    from antibocor.studio.local import author
     from antibocor.studio.sources import DEFAULT_SOURCE
     from tests.test_guided_studio import INTENT, WORDING
     from tests.test_studio import fake_model
@@ -91,7 +88,7 @@ def test_real_guided_events_keep_failed_check_names_in_evaluation(clean, monkeyp
     case = {'id': 'case', 'split': 'dev', 'objective_id': 'relations.variation', 'format': 'numeric'}
     row = studio_eval.case_row(case, events, 1.0)
     assert row['status'] == 'validated' and len(row['attempts']) == 3
-    assert row['attempts'][0]['kind'] == 'intent' and row['attempts'][0]['proposal'] == INTENT
+    assert row['attempts'][0]['kind'] == 'intent' and row['attempts'][0]['proposal'] == INTENT and row['attempts'][0]['provenance'] == 'server_observed'
     assert row['attempts'][1]['failed'][0]['check'] == 'language'
     assert 'placeholders' in row['attempts'][1]['failed'][0]['detail']
     assert row['attempts'][2]['failed'] == []
@@ -101,7 +98,7 @@ def test_real_guided_events_keep_failed_check_names_in_evaluation(clean, monkeyp
 
 def test_real_guided_abstention_is_recorded_not_counted_as_pass(clean, monkeypatch):
     from antibocor.compiler.fixtures import OBJECTIVES, demo_families
-    from antibocor.studio.service import author
+    from antibocor.studio.local import author
     from antibocor.studio.sources import DEFAULT_SOURCE
     from tests.test_guided_studio import INTENT
     from tests.test_studio import fake_model
@@ -119,7 +116,7 @@ def test_real_guided_abstention_is_recorded_not_counted_as_pass(clean, monkeypat
 
 def test_guided_intent_and_wording_retries_preserve_attempt_diagnostics(clean, monkeypatch):
     from antibocor.compiler.fixtures import OBJECTIVES, demo_families
-    from antibocor.studio.service import author
+    from antibocor.studio.local import author
     from antibocor.studio.sources import DEFAULT_SOURCE
     from tests.test_guided_studio import INTENT, WORDING
     from tests.test_studio import fake_model

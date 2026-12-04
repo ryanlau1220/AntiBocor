@@ -25,10 +25,11 @@ function proposal(messages, responseFormat) {
   const text = Array.isArray(content) ? content.map((part) => part.text ?? '').join('') : content
   const schema = JSON.stringify(responseFormat)
   if (schema.includes('"item_ms"') && schema.includes('"pattern"')) {
-    return { pattern: text.includes('allowed pattern: linear_count') ? 'linear_count' : 'variation_price', item_ms: 'helaian', item_en: 'sheet', reason: 'The requested structure is supported.' }
+    const allowed = responseFormat?.json_schema?.schema?.properties?.pattern?.enum ?? []
+    return { pattern: allowed.includes('variation_price') ? 'variation_price' : allowed[0], item_ms: 'helaian', item_en: 'sheet', setting_ms: '', setting_en: '', reason: 'The requested structure is supported.' }
   }
   if (schema.includes('"context_ms"') && !schema.includes('"answer"')) {
-    return { context_ms: 'Sebuah kedai menawarkan perkhidmatan percetakan.', context_en: 'A shop offers a printing service.' }
+    return { context_ms: 'Sebuah kedai menjual helaian kertas.', context_en: 'A shop sells sheets of paper.' }
   }
   const match = text.match(/\nSources:\n\[([a-z0-9-]+)\]/)
   const choice = schema.includes('"distractors"')

@@ -10,8 +10,8 @@ from antibocor.persistence import db
 from tests.test_api import AGENT, analyse, sse
 from tests.test_studio import CHOICE, DIGEST, GOOD, fake_embed, fake_model, standards_pdf
 
-GUIDED_INTENT = {"pattern": "variation_price", "item_ms": "helaian", "item_en": "sheet", "reason": "Find a unit price from a total."}
-GUIDED_WORDING = {"context_ms": "Sebuah kedai menawarkan perkhidmatan percetakan.", "context_en": "A shop offers a printing service."}
+GUIDED_INTENT = {"pattern": "variation_price", "item_ms": "helaian", "item_en": "sheet", "setting_ms": "", "setting_en": "", "reason": "Find a unit price from a total."}
+GUIDED_WORDING = {"context_ms": "Sebuah kedai menjual helaian kertas.", "context_en": "A shop sells sheets of paper."}
 
 def import_standards(client, tmp_path):
     response = client.post("/api/sources/import", files={"file": ("dskp.pdf", standards_pdf(tmp_path), "application/pdf")}, data={"attribution": "Synthetic test document"})
@@ -92,18 +92,18 @@ def test_draft_records_learning_standard_retrieval(client, tmp_path, monkeypatch
 
 
 def test_format_and_brief_reach_the_draft(client, monkeypatch):
-    sent = fake_model(monkeypatch, iter([CHOICE]))
+    sent = fake_model(monkeypatch, iter([GUIDED_INTENT, GUIDED_WORDING]))
     events = run(client, "synthetic-curriculum-v2", format="multiple_choice", brief="Use a school canteen.")
     assert events[-1]["type"] == "RUN_FINISHED" and events[-1]["result"]["status"] == "validated", events[-1]
     draft = stored(client, events[-1]["result"]["draft_id"])
     assert (draft["format"], draft["brief"]) == ("multiple_choice", "Use a school canteen.") and draft["revisions"][-1]["family"]["kind"] == "multiple_choice"
-    assert [(a["kind"], a["patch"]) for a in draft["attempts"]] == [("draft", None)]
-    assert 'Examiner brief: "Use a school canteen."' in sent[0][0][-1].parts[0].content
-    result = next(e["value"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "validate_attempt_1")
-    assert result == {"step": "validate_attempt_1", "fields": ["quantities", "context", "source_chunk_ids", "steps", "distractors"], "errors": [], "failed_checks": []}
+    assert [(a["kind"], a["provenance"]) for a in draft["attempts"]] == [("intent", "server_observed"), ("wording", "server_observed")]
+    assert all('Examiner brief: "Use a school canteen."' in call[0][-1].parts[0].content for call in sent)
+    result = next(e["value"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "validate_wording_1")
+    assert result == {"step": "validate_wording_1", "errors": [], "failed_checks": []}
     for props in ({"format": "essay"}, {"brief": "x" * 201}, {"brief": ""}):
         assert start(client, **props).status_code == 422
-    assert len(sent) == 1
+    assert len(sent) == 2
 
 
 def test_unavailable_embedding_model_ends_with_an_actionable_error(client, monkeypatch):
@@ -120,9 +120,9 @@ def test_unavailable_embedding_model_ends_with_an_actionable_error(client, monke
 def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatch):
     [draft_id] = drafted(client, monkeypatch)
     draft = stored(client, draft_id)
-    wider = edit(draft, {"p": {"max": 11}})
+    wider = edit(draft, {"p": {"max": 25}})
     preview = client.post(f"/api/drafts/{draft_id}/preview", json={**wider, "seed": 7})
-    assert preview.status_code == 200 and preview.json()["valid"] == 80 and len(preview.json()["samples"]) == 3
+    assert preview.status_code == 200 and preview.json()["valid"] == 128 and len(preview.json()["samples"]) == 3
     assert len(stored(client, draft_id)["revisions"]) == 1
     assert "p min" in client.post(f"/api/drafts/{draft_id}/preview", json={**edit(draft, {"p": {"min": -1}}), "seed": 7}).json()["detail"]
     v2 = client.post(f"/api/drafts/{draft_id}/revisions", json={**wider, "version": 1}).json()
@@ -136,7 +136,7 @@ def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatc
     assert v4["status"] == "validated" and v4["revisions"][-1]["version"] == 4
     assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 3}).status_code == 409
     family = client.post(f"/api/drafts/{draft_id}/approve", json={"version": 4}).json()
-    assert family["approval_status"] == "approved" and family["family_id"] == draft["family_id"] and family["parameters"][1]["max"] == 11
+    assert family["approval_status"] == "approved" and family["family_id"] == draft["family_id"] and family["parameters"][1]["max"] == 25
     scenario = client.get("/api/scenario").json()
     assert any(f["family_id"] == draft["family_id"] and f["approval_status"] == "approved" for f in scenario["families"])
     approved = next(d for d in scenario["drafts"] if d["id"] == draft_id)
@@ -164,11 +164,11 @@ def test_a_failed_recheck_is_recorded_and_approves_nothing(client, monkeypatch):
 
 def test_review_run_streams_the_surface_of_the_current_version(client, monkeypatch):
     [draft_id] = drafted(client, monkeypatch)
-    client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(stored(client, draft_id), {"p": {"max": 11}}), "version": 1})
+    client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(stored(client, draft_id), {"p": {"max": 25}}), "version": 1})
     events = sse(review(client, draft_id))
     assert [e["type"] for e in events] == ["RUN_STARTED", "STEP_STARTED", "STEP_FINISHED", "ACTIVITY_SNAPSHOT", "STATE_SNAPSHOT", "RUN_FINISHED"]
     texts = [c["text"] for c in events[3]["content"]["a2ui_operations"][1]["updateComponents"]["components"] if c["component"] == "Text"]
-    assert "Version 2 · passes every check" in texts and "p from 2 to 11" in texts
+    assert "Version 2 · passes every check" in texts and "p from 10 to 25" in texts
     assert events[-1]["result"] == {"draft_id": draft_id, "version": 2, "status": "validated"}
     assert review(client, "draft-missing").status_code == 404
     assert client.post("/api/agents/studio/review", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": "x"}}).status_code == 422
@@ -267,11 +267,11 @@ def test_drafts_are_listed_read_and_compared(client, monkeypatch):
     many = client.post(f"/api/drafts/{first}/preview", json={**edit(draft), "seed": 5, "count": 12})
     assert many.status_code == 200 and len(many.json()["samples"]) == 12
     assert client.post(f"/api/drafts/{first}/preview", json={**edit(draft), "seed": 5, "count": 13}).status_code == 422
-    client.post(f"/api/drafts/{first}/revisions", json={**edit(draft, {"p": {"max": 11}}), "version": 1}).raise_for_status()
+    client.post(f"/api/drafts/{first}/revisions", json={**edit(draft, {"p": {"max": 25}}), "version": 1}).raise_for_status()
     diff = client.get(f"/api/drafts/{first}/compare", params={"base": 1, "head": 2}).json()
     assert diff["base"] == 1 and diff["head"] == 2
-    assert diff["changes"] == [{"field": "parameters.p.max", "before": 20, "after": 11}] and diff["checks"] == []
-    assert [flag["name"] for flag in diff["flags_before"]] == ["guided_interpretation"]
+    assert diff["changes"] == [{"field": "parameters.p.max", "before": 20, "after": 25}] and diff["checks"] == []
+    assert [flag["name"] for flag in diff["flags_before"]] == ["guided_interpretation", "shared_structure"]
     assert diff["flags_before"] == diff["flags_after"]
     assert client.get(f"/api/drafts/{first}/compare", params={"base": 1, "head": 3}).status_code == 404
     assert client.get(f"/api/drafts/{first}/compare", params={"base": 0, "head": 2}).status_code == 422

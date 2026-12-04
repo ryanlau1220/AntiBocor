@@ -29,14 +29,14 @@ Brief = Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class Attempt(StrictModel):
-    """One model request. A draft writes every field; a repair writes only ``fields`` and ``patch`` is its output.
+    """One model request: the stage it served, the fields it wrote and what the model returned.
 
-    ``proposal`` is the full proposal after merging, or None when the output did not parse.
+    ``proposal`` is the parsed output, or None when it did not parse; ``output`` is the raw text, cut at 4000 characters.
+    ``provenance`` says who observed the model: this server (Ollama) or the client that reported it, whose model identity is not attested.
     """
     attempt: int = Field(ge=1)
-    kind: Literal["draft", "repair", "intent", "wording"]
+    kind: Literal["intent", "wording"]
     fields: list[str]
-    patch: dict | None
     model: str
     model_digest: str
     temperature: float
@@ -46,6 +46,8 @@ class Attempt(StrictModel):
     output_tokens: int | None
     proposal: dict | None
     errors: list[str]
+    output: str = Field(max_length=4000)
+    provenance: Literal["server_observed", "client_reported"]
 
 
 class FamilyKey(StrictModel):
@@ -290,9 +292,13 @@ def _retrieved_ids(draft: Draft) -> list[str]:
 
 
 def guided_review(validation: Validation) -> Validation:
-    """Keep the examiner's brief and bilingual review visible on every recheck."""
+    """Keep the examiner's brief and bilingual review visible on every recheck, and say when the structure is not new."""
     flag = ReviewFlag(name="guided_interpretation", detail="Confirm the selected structure and both languages match the examiner's brief; automated checks do not establish semantic equivalence.")
-    return validation.model_copy(update={"flags": [flag, *(f for f in validation.flags if f.name != flag.name)]})
+    shared = next((c.detail for c in validation.checks if c.name == "siblings" and c.detail.startswith("Shares its arithmetic structure")), None)
+    flags = [flag, *(f for f in validation.flags if f.name not in {flag.name, "shared_structure"})]
+    if shared:
+        flags.append(ReviewFlag(name="shared_structure", detail=f"{shared}. It adds a wording, not a new independent structure."))
+    return validation.model_copy(update={"flags": flags})
 
 
 def _review_draft(draft: Draft, validation: Validation) -> Validation:

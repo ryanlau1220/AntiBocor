@@ -139,7 +139,7 @@ def test_replacement_then_shortage_then_studio_family_restores_feasibility(clien
 
     from tests.test_studio import fake_model
     from tests.test_guided_studio import WORDING
-    intent = {"pattern": "linear_count", "item_ms": "helaian", "item_en": "sheet", "reason": "Find the number of sheets."}
+    intent = {"pattern": "linear_count", "item_ms": "helaian", "item_en": "sheet", "setting_ms": "", "setting_en": "", "reason": "Find the number of sheets."}
     fake_model(monkeypatch, iter([intent, WORDING]))
     events = sse(client.post("/api/agents/studio/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": objective}}))
     assert events[-1]["type"] == "RUN_FINISHED" and any(e["type"] == "ACTIVITY_SNAPSHOT" for e in events)

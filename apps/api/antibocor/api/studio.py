@@ -19,11 +19,11 @@ from antibocor.compiler.fixtures import MARKS
 from antibocor.domain.models import QuestionFamily, parse_family
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.db import Session
-from antibocor.studio import StudioError, drafts, ollama
+from antibocor.studio import StudioError, drafts, ollama, runs
 from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, Preview, PreviewRequest, RevisionDiff, RevisionRequest
 from antibocor.studio.inventory import FamilyFilters, FamilyInventory, inventory
 from antibocor.studio.retrieval import Retrieval, retrieve
-from antibocor.studio.service import author
+from antibocor.studio.local import author
 from antibocor.studio.sources import DEFAULT_SOURCE, SourceChunk, SourceSummary, make_source, standards, summarize
 from antibocor.studio.pdf_worker import extract_pdf
 
@@ -55,6 +55,13 @@ class RetrievalPreviewRequest(BaseModel):
 class ReviewRunProps(BaseModel):
     model_config = ConfigDict(extra="forbid")
     draft_id: str
+
+
+def next_family_id(session, scenario_id: str, objective_id: str) -> str:
+    """The next free ai.<objective>.NNN ID, skipping IDs saved, in flight or awaited by a staged run. Call with the write lock held."""
+    prefix = objective_id.split(".")[1]
+    taken = repository.taken_family_ids(session, scenario_id) | {family for scenario, family in _inflight_family_ids if scenario == scenario_id} | runs.store.reserved(scenario_id)
+    return next(f"ai.{prefix}.{n:03d}" for n in range(1, 1000) if f"ai.{prefix}.{n:03d}" not in taken)
 
 
 def _run_ids(input: RunAgentInput) -> None:
@@ -153,9 +160,7 @@ def studio_agent_run(input: RunAgentInput):
         generation = repository.scenario(session, scenario_id)["generation"]
         source = require(repository.source(session, props.source_id), 404, "Source not found")
         existing = repository.latest_families(session, scenario_id)
-        prefix = objective.id.split(".")[1]
-        taken = repository.taken_family_ids(session, scenario_id) | {family for scenario, family in _inflight_family_ids if scenario == scenario_id}
-        family_id = next(f"ai.{prefix}.{n:03d}" for n in range(1, 1000) if f"ai.{prefix}.{n:03d}" not in taken)
+        family_id = next_family_id(session, scenario_id, objective.id)
         _inflight_family_ids.add((scenario_id, family_id))
 
     def save(draft: Draft):
