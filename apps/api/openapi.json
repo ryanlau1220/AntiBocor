@@ -1176,6 +1176,263 @@
         }
       }
     },
+    "/api/presets": {
+      "get": {
+        "summary": "Presets",
+        "operationId": "presets_api_presets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PresetSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Presets Api Presets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "summary": "Scenarios",
+        "operationId": "scenarios_api_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScenarioSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Scenarios Api Scenarios Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Scenario",
+        "description": "Create a scenario from a preset; the active scenario does not change.",
+        "operationId": "create_scenario_api_scenarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewScenario"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/duplicate": {
+      "post": {
+        "summary": "Duplicate Scenario",
+        "description": "Copy the network, blueprint versions and families into a new, unissued scenario.",
+        "operationId": "duplicate_scenario_api_scenarios__scenario_id__duplicate_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/activate": {
+      "post": {
+        "summary": "Activate Scenario",
+        "operationId": "activate_scenario_api_scenarios__scenario_id__activate_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/network": {
+      "get": {
+        "summary": "Scenario Network",
+        "operationId": "scenario_network_api_scenarios__scenario_id__network_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace Network",
+        "description": "Replace the whole network. Issued papers name its batches and centres, so it is fixed after the first compilation.",
+        "operationId": "replace_network_api_scenarios__scenario_id__network_put",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Network"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Health",
@@ -4110,6 +4367,8 @@
               "$ref": "#/components/schemas/StorageSite"
             },
             "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
             "title": "Storage Sites"
           },
           "batches": {
@@ -4117,21 +4376,45 @@
               "$ref": "#/components/schemas/Batch"
             },
             "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
             "title": "Batches"
-          },
-          "reserve_storage_site_id": {
-            "type": "string",
-            "title": "Reserve Storage Site Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "storage_sites",
-          "batches",
-          "reserve_storage_site_id"
+          "batches"
         ],
         "title": "Network"
+      },
+      "NewScenario": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "school",
+              "state",
+              "national"
+            ],
+            "title": "Preset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "preset"
+        ],
+        "title": "NewScenario"
       },
       "Numbers": {
         "properties": {
@@ -5032,6 +5315,36 @@
         "type": "object",
         "title": "PlanRequest"
       },
+      "PresetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "school",
+              "state",
+              "national"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "PresetSummary"
+      },
       "Preview": {
         "properties": {
           "samples": {
@@ -5865,6 +6178,22 @@
         "title": "RunAgentInput",
         "description": "Input for running an agent."
       },
+      "ScenarioName": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ScenarioName"
+      },
       "ScenarioResponse": {
         "properties": {
           "scenario": {
@@ -5881,7 +6210,7 @@
             "title": "Objectives"
           },
           "network": {
-            "$ref": "#/components/schemas/Network"
+            "$ref": "#/components/schemas/WorkspaceNetwork"
           },
           "sources": {
             "items": {
@@ -6040,6 +6369,10 @@
           "issued": {
             "type": "boolean",
             "title": "Issued"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
           }
         },
         "additionalProperties": true,
@@ -6049,7 +6382,8 @@
           "name",
           "preset",
           "created_at",
-          "issued"
+          "issued",
+          "active"
         ],
         "title": "ScenarioSummary"
       },
@@ -7149,6 +7483,36 @@
         ],
         "title": "VideoInputContent",
         "description": "A video input content fragment."
+      },
+      "WorkspaceNetwork": {
+        "properties": {
+          "storage_sites": {
+            "items": {
+              "$ref": "#/components/schemas/StorageSite"
+            },
+            "type": "array",
+            "title": "Storage Sites"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/Batch"
+            },
+            "type": "array",
+            "title": "Batches"
+          },
+          "reserve_storage_site_id": {
+            "type": "string",
+            "title": "Reserve Storage Site Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "storage_sites",
+          "batches",
+          "reserve_storage_site_id"
+        ],
+        "title": "WorkspaceNetwork"
       }
     }
   }
