@@ -2,7 +2,7 @@
 Run from apps/api:  uv run python ../../evals/studio.py --model qwen3:8b --split dev --warm --output ../../evals/studio-results/qwen3-8b-v4.json
 Every case in evals/studio_cases.json (an objective, a format and an examiner
 brief) is drafted through the app's own author() pipeline: hybrid retrieval, a
-full draft and targeted repairs within three model requests, and the
+guided or freeform drafting with bounded retries, and the
 deterministic gates against the 24 approved demo families. Each case records
 its status, gate checks, review flags, every attempt (kind, fields, latency,
 tokens, failing checks), wall seconds and the final family. The summary holds
@@ -32,13 +32,44 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 from antibocor.compiler.fixtures import MARKS, OBJECTIVES, demo_families  # noqa: E402
 from antibocor.studio import StudioError, ollama  # noqa: E402
-from antibocor.studio.service import MAX_ATTEMPTS, TEMPERATURE, author  # noqa: E402
+from antibocor.studio.service import GUIDED_MAX_MODEL_CALLS, MAX_ATTEMPTS, TEMPERATURE, author  # noqa: E402
 from antibocor.studio.sources import DEFAULT_SOURCE  # noqa: E402
 from provenance import acceleration, commit, listed, load, loaded, machine, ollama_api, sha256  # noqa: E402
 CASES = Path(__file__).resolve().parent / "studio_cases.json"
+
+
+def select_cases(cases: list[dict], split: str, requested: list[str] | None) -> list[dict]:
+    """Resolve the requested cases before contacting Ollama; never silently benchmark an empty or partial selection."""
+    ids = [case['id'] for case in cases]
+    if len(set(ids)) != len(ids):
+        raise ValueError('Case IDs must be unique.')
+    selected = [case for case in cases if split == 'all' or case['split'] == split]
+    if requested:
+        missing = set(requested) - {case['id'] for case in selected}
+        if missing:
+            raise ValueError(f"Unknown case IDs for split {split}: {', '.join(sorted(missing))}.")
+        selected = [case for case in selected if case['id'] in requested]
+    if not selected:
+        raise ValueError(f'No cases selected for split {split}.')
+    return selected
+
+
 def drain(events) -> list[dict]:
     async def collect():
         return [event async for event in events]
+    return asyncio.run(collect())
+
+
+def drain_with_trace(events) -> tuple[list[dict], StudioError | None]:
+    """Keep progress already emitted when an actionable authoring error ends a run."""
+    async def collect():
+        captured = []
+        try:
+            async for event in events:
+                captured.append(event)
+        except StudioError as exc:
+            return captured, exc
+        return captured, None
     return asyncio.run(collect())
 def warm_up(model: str) -> dict:
     """Load the chat and embedding models, send one short untimed generation, and report how long it took."""
@@ -56,14 +87,32 @@ def wait_for_load(max_load: float, max_wait: float) -> dict:
         time.sleep(15)
     return {"max_load": max_load, "waited_seconds": round(time.monotonic() - started), "reached": os.getloadavg()[0] < max_load,
             "load_average": [round(x, 2) for x in os.getloadavg()]}
+
+
+def attempt_failures(attempt, events: list[dict], ordinal: int = 1) -> list[dict]:
+    """Keep each model request's real gate names and details, including guided intent and wording stages."""
+    if attempt.kind == 'intent':
+        name = 'validate_intent' if ordinal == 1 else 'validate_intent_retry'
+    elif attempt.kind == 'wording':
+        name = f'validate_wording_{ordinal}'
+    else:
+        name = f'validate_attempt_{attempt.attempt}'
+    event = next((event for event in events if event.get('type') == 'step' and event.get('name') == name and event.get('status') == 'finished'), {})
+    names = event.get('failed_checks', [])
+    details = event.get('errors', attempt.errors)
+    # Preserve diagnostics even if a producer failed to provide matching names;
+    # never turn a recorded failure into a pass by truncating with zip().
+    return [{'check': names[i] if i < len(names) else 'unclassified', 'detail': detail} for i, detail in enumerate(details)]
+
+
 def case_row(case: dict, events: list[dict], seconds: float) -> dict:
     draft = events[-1]["draft"]
-    failed = {e["name"]: e.get("failed_checks", []) for e in events if e["type"] == "step" and e["name"].startswith("validate_attempt_") and e["status"] == "finished"}
     attempts = []
+    ordinals = Counter()
     for a in draft.attempts:
-        names = failed.get(f"validate_attempt_{a.attempt}", [])
+        ordinals[a.kind] += 1
         attempts.append({**a.model_dump(include={"attempt", "kind", "fields", "model_digest", "seed", "latency_ms", "prompt_tokens", "output_tokens", "proposal", "patch"}),
-                         "failed": [{"check": n, "detail": d} for n, d in zip(names, a.errors)]})
+                         "failed": attempt_failures(a, events, ordinals[a.kind])})
     revision = draft.revisions[-1]
     return {**case, "status": draft.status, "seconds": round(seconds, 1),
             "retrieved": [{"chunk_id": c.chunk_id, "lexical": c.lexical, "semantic": c.semantic, "score": c.score} for c in draft.retrieved],
@@ -80,15 +129,19 @@ def summarize(rows: list[dict]) -> dict:
     drafted = [r for r in rows if r["status"] != "error"]
     passed = [r for r in drafted if r["status"] == "validated"]
     seconds = sorted(r["seconds"] for r in drafted)
+    def repairs(row: dict) -> int:
+        return (sum(a['kind'] == 'repair' for a in row['attempts'])
+                + sum(max(0, sum(a['kind'] == kind for a in row['attempts']) - 1) for kind in ('intent', 'wording')))
+
     return {
         "passed": len(passed), "total": len(rows), "errors": len(rows) - len(drafted),
         "by_split": tally(rows, "split"), "by_objective": tally(rows, "objective_id"), "by_format": tally(rows, "format"),
         "median_seconds": round(statistics.median(seconds), 1) if seconds else None,
         "p90_seconds": round(statistics.quantiles(seconds, n=10, method="inclusive")[8], 1) if len(seconds) > 1 else (seconds[0] if seconds else None),
         "max_seconds": seconds[-1] if seconds else None,
-        "passes_by_attempt": {str(n): sum(len(r["attempts"]) == n for r in passed) for n in range(1, MAX_ATTEMPTS + 1)},
-        "repairs": sum(a["kind"] == "repair" for r in drafted for a in r["attempts"]),
-        "passed_after_repair": sum(r["attempts"][-1]["kind"] == "repair" for r in passed),
+        "passes_by_attempt": {str(n): sum(len(r["attempts"]) == n for r in passed) for n in range(1, max(MAX_ATTEMPTS, GUIDED_MAX_MODEL_CALLS) + 1)},
+        "repairs": sum(repairs(r) for r in drafted),
+        "passed_after_repair": sum(repairs(r) > 0 for r in passed),
         "failures_by_check": dict(Counter(f["check"] for r in drafted for a in r["attempts"] for f in a["failed"]).most_common()),
         "errors_by_code": dict(Counter(r["error"]["code"] for r in rows if r["status"] == "error")),
     }
@@ -106,7 +159,10 @@ def main() -> None:
     args = parser.parse_args()
     output = args.output or new_output("studio")
     objectives = {o.id: o for o in OBJECTIVES}
-    cases = [c for c in json.loads(args.cases.read_text()) if (args.split == "all" or c["split"] == args.split) and (not args.case or c["id"] in args.case)]
+    try:
+        cases = select_cases(json.loads(args.cases.read_text()), args.split, args.case)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     show = ollama_api("/api/show", {"model": args.model})
     digest = ollama.model_digest(args.model)
     warm = {"warm_up": warm_up(args.model), **wait_for_load(args.max_load, args.max_wait)} if args.warm else None
@@ -121,12 +177,13 @@ def main() -> None:
             break
         objective = objectives[case["objective_id"]]
         started = time.monotonic()
-        try:
-            events = drain(author(objective, DEFAULT_SOURCE, families, family_id=f"eval.{case['id']}", marks=MARKS[objective.id],
-                                  format=case["format"], brief=case["brief"], model=args.model))
-        except StudioError as exc:
-            rows.append({**case, "status": "error", "seconds": round(time.monotonic() - started, 1), "error": {"code": exc.code, "message": exc.message}})
-            print(f"{case['id']:26} error     {rows[-1]['seconds']:6.1f}s {exc.code}: {exc.message}", flush=True)
+        events, error = drain_with_trace(author(objective, DEFAULT_SOURCE, families, family_id=f"eval.{case['id']}", marks=MARKS[objective.id],
+                                                 format=case["format"], brief=case["brief"], model=args.model))
+        if error:
+            rows.append({**case, "status": "error", "seconds": round(time.monotonic() - started, 1),
+                         "error": {"code": error.code, "message": error.message}, "events": events})
+            print(f"{case['id']:26} error     {rows[-1]['seconds']:6.1f}s {error.code}: {error.message}", flush=True)
+            output.write_text(json.dumps({"complete": False, "model": args.model, "rows": rows}, indent=1, ensure_ascii=False) + "\n")
             continue
         rows.append(case_row(case, events, time.monotonic() - started))
         row = rows[-1]
@@ -134,12 +191,12 @@ def main() -> None:
         output.write_text(json.dumps({"complete": False, "model": args.model, "rows": rows}, indent=1, ensure_ascii=False) + "\n")
     resident = listed(args.model, loaded()) or {}
     tags = listed(args.model, ollama_api("/api/tags").get("models", [])) or {}
-    result = {"complete": True,
+    result = {"complete": dropped is None, "planned_cases": len(cases),
         "engine": "pydantic-ai", "pydantic_ai_slim": version("pydantic-ai-slim"), "model": args.model,
         "model_digest": digest, "manifest_digest": tags.get("digest"),
         "details": {k: show.get("details", {}).get(k) for k in ("family", "parameter_size", "quantization_level")},
         "resident_bytes": resident.get("size"), "size_vram": resident.get("size_vram"), "context_length": resident.get("context_length"),
-        "max_attempts": MAX_ATTEMPTS, "temperature": TEMPERATURE,
+        "max_attempts": max(MAX_ATTEMPTS, GUIDED_MAX_MODEL_CALLS), "temperature": TEMPERATURE,
         "cases_file": str(args.cases.resolve().relative_to(ROOT)) if args.cases.resolve().is_relative_to(ROOT) else str(args.cases),
         "cases_sha256": sha256(args.cases), "split": args.split, "case_filter": args.case,
         "dropped_early": dropped, **summarize(rows),

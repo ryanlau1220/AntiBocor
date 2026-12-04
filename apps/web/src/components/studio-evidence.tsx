@@ -11,11 +11,18 @@ import { cn } from '@/lib/utils'
 /** Validation evidence of the current revision: every check with the failing fields highlighted. */
 export function ValidationEvidence({ draft, revision }: { draft: Draft; revision: Revision }) {
   const failing = new Map(revision.validation.checks.filter((c) => !c.passed).map((c) => [c.name, c.detail]))
+  const intent = draft.attempts.filter((attempt) => attempt.kind === 'intent').slice(-1)[0]?.proposal
   return (
     <section aria-labelledby="studio-evidence" className="paper-sheet">
       <h2 id="studio-evidence" className="px-5 pt-4 pb-3 font-display text-title-3 font-medium text-ink">Validation evidence</h2>
       <Rule />
       <div className="px-5 py-4">
+        {draft.brief && <div className="mb-4 border-l-2 border-rule pl-3 text-sm">
+          <p className="eyebrow">Examiner brief</p>
+          <p className="mt-1 text-ink">{draft.brief}</p>
+          {revision.family && <p className="mt-2 text-xs text-ink-soft">Target: {revision.family.quantities.find((quantity) => quantity.role === 'target')?.label.en ?? revision.family.unknown}</p>}
+          {typeof intent?.reason === 'string' && <p className="mt-1 text-xs text-ink-soft">Model interpretation: {intent.reason}</p>}
+        </div>}
         <p className="mb-3 font-mono text-[11px] text-ink-soft">
           {draft.family_id} v{revision.version} · {revision.validation.valid ?? '—'} of {revision.validation.checked ?? '—'} instances valid
           {revision.validation.combinations !== null && <> · {revision.validation.combinations} combinations</>}

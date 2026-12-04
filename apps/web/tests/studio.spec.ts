@@ -6,7 +6,7 @@ async function chatCalls(request: APIRequestContext): Promise<number> {
   return calls.chat
 }
 
-test('draft a family, edit and re-check it, then approve it with exactly one model call', async ({ page, request }) => {
+test('draft a family in two stages, edit and re-check it, then approve it without further model calls', async ({ page, request }) => {
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   const before = await chatCalls(request)
   await page.goto('/studio')
@@ -50,7 +50,7 @@ test('draft a family, edit and re-check it, then approve it with exactly one mod
   await editor.getByRole('button', { name: 'Approve family' }).click()
   await expect(page.getByText(/approved for compilation/)).toBeVisible()
   await expect(page.getByText(/^ai\.variation\.\d{3} v1$/)).toBeVisible()
-  expect(await chatCalls(request) - before).toBe(1)
+  expect(await chatCalls(request) - before).toBe(2)
 })
 
 test('edits and saves multiple-choice distractors and their rationales', async ({ page, request }) => {

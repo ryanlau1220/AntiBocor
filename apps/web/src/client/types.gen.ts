@@ -261,7 +261,7 @@ export type Attempt = {
     /**
      * Kind
      */
-    kind: 'draft' | 'repair';
+    kind: 'draft' | 'repair' | 'intent' | 'wording';
     /**
      * Fields
      */

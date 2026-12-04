@@ -137,16 +137,10 @@ def test_replacement_then_shortage_then_studio_family_restores_feasibility(clien
     short = client.post(f"/api/incidents/{second['id']}/recompile").json()
     assert short["status"] == "intervention_required" and short["shortages"][0]["objective_id"] == objective
 
-    from tests.test_studio import GOOD, fake_model
-    good = {**GOOD, "source_chunk_ids": ["sec-1-linear"], "answer": {"name": "x", "min": 1, "max": 9, "step": 1, "unit": "RM", "label_ms": "harga pen", "label_en": "price of the pen"},
-            "givens": [{"name": "n", "min": 2, "max": 6, "step": 1, "unit": None, "label_ms": "bilangan buku", "label_en": "number of notebooks"},
-                       {"name": "p", "min": 2, "max": 9, "step": 1, "unit": "RM", "label_ms": "harga buku", "label_en": "price of each notebook"}],
-            "computed": [{"name": "t", "expression": "n*p + x", "unit": "RM", "label_ms": "jumlah bayaran", "label_en": "total paid", "shown": True}], "relation": "n*p + x = t",
-            "steps": [{"expression": "n*p", "marks": 1, "label_ms": "harga buku nota", "label_en": "cost of the notebooks"},
-                      {"expression": "t - n*p", "marks": 2, "label_ms": "tolak harga buku nota", "label_en": "subtract the cost of the notebooks"}],
-            "context_ms": "Siti membeli {n} buku nota dengan harga RM{p} sebuah dan sebatang pen. Dia membayar RM{t}.",
-            "context_en": "Siti buys {n} notebooks at RM{p} each and one pen. She pays RM{t}."}
-    fake_model(monkeypatch, iter([good]))
+    from tests.test_studio import fake_model
+    from tests.test_guided_studio import WORDING
+    intent = {"pattern": "linear_count", "item_ms": "helaian", "item_en": "sheet", "reason": "Find the number of sheets."}
+    fake_model(monkeypatch, iter([intent, WORDING]))
     events = sse(client.post("/api/agents/studio/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": objective}}))
     assert events[-1]["type"] == "RUN_FINISHED" and any(e["type"] == "ACTIVITY_SNAPSHOT" for e in events)
     assert events[-1]["result"]["status"] == "validated"

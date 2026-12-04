@@ -8,7 +8,8 @@ from pydantic import ValidationError
 from antibocor.studio.drafts import DraftError, PreviewRequest, RevisionRequest, approve, compare, preview, reject, revise, snapshot
 from antibocor.studio.service import author
 from antibocor.studio.sources import DEFAULT_SOURCE
-from tests.test_studio import GOOD, VARIATION, drain, fake_model, failing
+from tests.test_studio import VARIATION, drain, fake_model, failing
+from tests.test_guided_studio import INTENT, WORDING
 
 NOW = datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)
 # Every test drafts through author, whose chunk vectors are cached in the test database.
@@ -16,7 +17,7 @@ pytestmark = pytest.mark.usefixtures("clean")
 
 
 def drafted(monkeypatch):
-    fake_model(monkeypatch, iter([GOOD]))
+    fake_model(monkeypatch, iter([INTENT, WORDING]))
     return drain(author(VARIATION, DEFAULT_SOURCE, demo_families(), family_id="ai.variation.001", marks=3))[-1]["draft"]
 
 

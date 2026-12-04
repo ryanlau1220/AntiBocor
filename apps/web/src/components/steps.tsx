@@ -25,6 +25,7 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
                 <span className="font-mono text-[10.5px] text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : t.steps.running}</span>
               </div>
               {step.detail?.summary && <p className="text-[11px] text-muted-foreground">{step.detail.summary}</p>}
+              {step.detail?.intent && <p className="text-[11px] text-muted-foreground">{step.detail.intent.item_ms} / {step.detail.intent.item_en} · {step.detail.intent.reason}</p>}
               {step.detail?.chunks && <p className="font-mono text-[11px] text-muted-foreground">{t.steps.sources(step.detail.chunks.join(', '))}</p>}
               {step.detail?.errors?.map((error) => <p key={error} className="text-xs text-compromise">{error}</p>)}
             </div>

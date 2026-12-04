@@ -10,6 +10,8 @@ from antibocor.persistence import db
 from tests.test_api import AGENT, analyse, sse
 from tests.test_studio import CHOICE, DIGEST, GOOD, fake_embed, fake_model, standards_pdf
 
+GUIDED_INTENT = {"pattern": "variation_price", "item_ms": "helaian", "item_en": "sheet", "reason": "Find a unit price from a total."}
+GUIDED_WORDING = {"context_ms": "Sebuah kedai menawarkan perkhidmatan percetakan.", "context_en": "A shop offers a printing service."}
 
 def import_standards(client, tmp_path):
     response = client.post("/api/sources/import", files={"file": ("dskp.pdf", standards_pdf(tmp_path), "application/pdf")}, data={"attribution": "Synthetic test document"})
@@ -35,7 +37,7 @@ def stored(client, draft_id):
 
 def drafted(client, monkeypatch, replies=1):
     """Draft ids from the patched model returning GOOD; afterwards any model call fails the test."""
-    fake_model(monkeypatch, iter([GOOD] * replies))
+    fake_model(monkeypatch, iter([item for _ in range(replies) for item in (GUIDED_INTENT, GUIDED_WORDING)]))
     ids = []
     for _ in range(replies):
         events = run(client, "synthetic-curriculum-v2")
@@ -70,8 +72,8 @@ def test_draft_records_learning_standard_retrieval(client, tmp_path, monkeypatch
     source = import_standards(client, tmp_path)
 
     def reply(messages, info):
-        cited = re.findall(r"^\[(p\d+-[\d-]+)\]", messages[0].parts[0].content, re.MULTILINE)[:1]
-        return ModelResponse(parts=[TextPart(json.dumps({**GOOD, "source_chunk_ids": cited}))])
+        properties = info.model_request_parameters.output_object.json_schema["properties"]
+        return ModelResponse(parts=[TextPart(json.dumps(GUIDED_INTENT if "pattern" in properties else GUIDED_WORDING))])
     monkeypatch.setattr(ollama, "chat_model", lambda model, client: FunctionModel(reply))
     monkeypatch.setattr(ollama, "embed", fake_embed)
     monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
@@ -98,7 +100,7 @@ def test_format_and_brief_reach_the_draft(client, monkeypatch):
     assert [(a["kind"], a["patch"]) for a in draft["attempts"]] == [("draft", None)]
     assert 'Examiner brief: "Use a school canteen."' in sent[0][0][-1].parts[0].content
     result = next(e["value"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "validate_attempt_1")
-    assert result == {"step": "validate_attempt_1", "fields": ["quantities", "context", "source_chunk_ids", "steps", "distractors"], "errors": []}
+    assert result == {"step": "validate_attempt_1", "fields": ["quantities", "context", "source_chunk_ids", "steps", "distractors"], "errors": [], "failed_checks": []}
     for props in ({"format": "essay"}, {"brief": "x" * 201}, {"brief": ""}):
         assert start(client, **props).status_code == 422
     assert len(sent) == 1
@@ -125,6 +127,7 @@ def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatc
     assert "p min" in client.post(f"/api/drafts/{draft_id}/preview", json={**edit(draft, {"p": {"min": -1}}), "seed": 7}).json()["detail"]
     v2 = client.post(f"/api/drafts/{draft_id}/revisions", json={**wider, "version": 1}).json()
     assert v2["status"] == "validated" and [r["version"] for r in v2["revisions"]] == [1, 2] and v2["revisions"][-1]["author"] == "examiner"
+    assert any(flag["name"] == "guided_interpretation" for flag in v2["revisions"][-1]["validation"]["flags"])
     v3 = client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(v2, {"k": {"max": 2}}), "version": 2}).json()
     assert v3["status"] == "failed" and not v3["revisions"][-1]["validation"]["passed"]
     assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 3}).status_code == 409
@@ -138,6 +141,7 @@ def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatc
     assert any(f["family_id"] == draft["family_id"] and f["approval_status"] == "approved" for f in scenario["families"])
     approved = next(d for d in scenario["drafts"] if d["id"] == draft_id)
     assert (approved["status"], approved["approved_version"], approved["family_record_id"]) == ("approved", 4, f"family:{draft['family_id']}:v1")
+    assert any(flag["name"] == "guided_interpretation" for flag in approved["revisions"][-1]["validation"]["flags"])
     assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 4}).json() == family
     assert client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(v4), "version": 4}).status_code == 409
     assert client.post(f"/api/drafts/{draft_id}/reject").status_code == 409
@@ -265,7 +269,10 @@ def test_drafts_are_listed_read_and_compared(client, monkeypatch):
     assert client.post(f"/api/drafts/{first}/preview", json={**edit(draft), "seed": 5, "count": 13}).status_code == 422
     client.post(f"/api/drafts/{first}/revisions", json={**edit(draft, {"p": {"max": 11}}), "version": 1}).raise_for_status()
     diff = client.get(f"/api/drafts/{first}/compare", params={"base": 1, "head": 2}).json()
-    assert diff == {"base": 1, "head": 2, "changes": [{"field": "parameters.p.max", "before": 20, "after": 11}], "checks": [], "flags_before": [], "flags_after": []}
+    assert diff["base"] == 1 and diff["head"] == 2
+    assert diff["changes"] == [{"field": "parameters.p.max", "before": 20, "after": 11}] and diff["checks"] == []
+    assert [flag["name"] for flag in diff["flags_before"]] == ["guided_interpretation"]
+    assert diff["flags_before"] == diff["flags_after"]
     assert client.get(f"/api/drafts/{first}/compare", params={"base": 1, "head": 3}).status_code == 404
     assert client.get(f"/api/drafts/{first}/compare", params={"base": 0, "head": 2}).status_code == 422
     client.post(f"/api/drafts/{first}/approve", json={"version": 2}).raise_for_status()

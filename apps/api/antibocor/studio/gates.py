@@ -145,10 +145,11 @@ def _instances(family: QuestionFamily, report: dict) -> Check:
                                                         "compute the shown values from the answer instead of sampling them.")
 
 
-def _concealment(shown: Sequence[QuestionInstance]) -> Check:
+def _concealment(family: QuestionFamily, shown: Sequence[QuestionInstance]) -> Check:
     if not shown:
         return Check(name="concealment", passed=False, detail="No valid instance was generated, so the shown numbers could not be checked.")
-    hidden = [item for item in shown if item.answer not in {str(v) for k, v in item.values.items() if k != item.unknown}]
+    visible_names = family.shown_names() - {family.unknown}
+    hidden = [item for item in shown if item.answer not in {str(item.values[name]) for name in visible_names if name in item.values}]
     if len(hidden) != len(shown):
         return Check(name="concealment", passed=False, detail=f"The answer appears among the shown numbers in {len(shown) - len(hidden)} of {len(shown)} samples; review the quantities and question wording.")
     return Check(name="concealment", passed=True, detail=f"The answer differs from every shown number in {len(hidden)} of {len(shown)} samples")
@@ -244,7 +245,7 @@ def validate(family: QuestionFamily, *, retrieved_ids: Collection[str], existing
         _instances(family, report),
         Check(name="answers", passed=True, detail=f"{distinct} different answers occur") if distinct >= MIN_ANSWERS
         else Check(name="answers", passed=False, detail=f"Fewer than {MIN_ANSWERS} different answers occur; widen the parameter ranges."),
-        _concealment(shown),
+        _concealment(family, shown),
         _siblings(family, existing),
         _novelty(family, existing),
     ]

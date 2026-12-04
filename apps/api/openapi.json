@@ -3139,7 +3139,9 @@
             "type": "string",
             "enum": [
               "draft",
-              "repair"
+              "repair",
+              "intent",
+              "wording"
             ],
             "title": "Kind"
           },

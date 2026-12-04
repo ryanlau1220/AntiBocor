@@ -34,7 +34,7 @@ class Attempt(StrictModel):
     ``proposal`` is the full proposal after merging, or None when the output did not parse.
     """
     attempt: int = Field(ge=1)
-    kind: Literal["draft", "repair"]
+    kind: Literal["draft", "repair", "intent", "wording"]
     fields: list[str]
     patch: dict | None
     model: str
@@ -289,6 +289,16 @@ def _retrieved_ids(draft: Draft) -> list[str]:
     return [c.chunk_id for c in draft.retrieved]
 
 
+def guided_review(validation: Validation) -> Validation:
+    """Keep the examiner's brief and bilingual review visible on every recheck."""
+    flag = ReviewFlag(name="guided_interpretation", detail="Confirm the selected structure and both languages match the examiner's brief; automated checks do not establish semantic equivalence.")
+    return validation.model_copy(update={"flags": [flag, *(f for f in validation.flags if f.name != flag.name)]})
+
+
+def _review_draft(draft: Draft, validation: Validation) -> Validation:
+    return guided_review(validation) if any(attempt.kind == "intent" for attempt in draft.attempts) else validation
+
+
 def revise(draft: Draft, request: RevisionRequest, existing: Sequence[QuestionFamily], now: datetime) -> Draft:
     """Append an examiner revision and re-run every gate; an identical edit changes nothing."""
     _open(draft)
@@ -298,7 +308,7 @@ def revise(draft: Draft, request: RevisionRequest, existing: Sequence[QuestionFa
     family = candidate(draft, request)
     if family == current.family:
         return draft
-    validation = validate(family, retrieved_ids=_retrieved_ids(draft), existing=existing)
+    validation = _review_draft(draft, validate(family, retrieved_ids=_retrieved_ids(draft), existing=existing))
     revision = Revision(version=current.version + 1, author="examiner", at=now, notes=_changes(current.family, family), family=family, validation=validation,
                         inventory_sha256=snapshot(existing).sha256)
     return draft.model_copy(update={"revisions": [*draft.revisions, revision], "status": "validated" if validation.passed else "failed"})
@@ -354,7 +364,7 @@ def approve(draft: Draft, version: int, existing: Sequence[QuestionFamily], now:
         raise DraftError(409, "The current version fails a check; save a version that passes before approving.")
     if version != current.version:
         raise DraftError(409, f"Version {version} is not the current version {current.version}; review the current version before approving.")
-    validation = validate(current.family, retrieved_ids=_retrieved_ids(draft), existing=existing)
+    validation = _review_draft(draft, validate(current.family, retrieved_ids=_retrieved_ids(draft), existing=existing))
     inventory_sha256 = snapshot(existing).sha256
     rechecked = current.model_copy(update={"validation": validation, "inventory_sha256": inventory_sha256})
     revisions = [*draft.revisions[:-1], rechecked]

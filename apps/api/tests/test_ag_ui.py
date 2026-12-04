@@ -20,6 +20,8 @@ def test_studio_stream_reports_real_steps_and_emits_a2ui_activity():
     async def run():
         yield {"type": "step", "name": "retrieve_sources", "status": "started"}
         yield {"type": "step", "name": "retrieve_sources", "status": "finished", "chunks": ["sec-2-variation"]}
+        yield {"type": "step", "name": "interpret_intent", "status": "finished", "intent": {"pattern": "variation_price", "item_ms": "buku", "item_en": "book", "reason": "Direct cost"}}
+        yield {"type": "step", "name": "validate_intent", "status": "finished", "summary": "Direct variation · rate"}
         yield {"type": "result", "draft": draft()}
     events = frames(studio.stream_studio(run, "thread", "run", saved.append))
     types = [e["type"] for e in events]
@@ -27,6 +29,8 @@ def test_studio_stream_reports_real_steps_and_emits_a2ui_activity():
     assert "ACTIVITY_SNAPSHOT" in types and saved and saved[0].id == "draft-1"
     assert types.index("ACTIVITY_SNAPSHOT") > types.index("STEP_FINISHED")
     assert any(e["type"] == "CUSTOM" and e["value"]["chunks"] == ["sec-2-variation"] for e in events)
+    assert any(e["type"] == "CUSTOM" and e["value"].get("summary") == "Direct variation · rate" for e in events)
+    assert any(e["type"] == "CUSTOM" and e["value"].get("intent", {}).get("pattern") == "variation_price" for e in events)
     assert events[-1]["result"] == {"draft_id": "draft-1", "status": "validated"}
 
 

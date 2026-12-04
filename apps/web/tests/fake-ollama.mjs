@@ -23,8 +23,15 @@ const calls = { chat: 0, embed: 0, show: 0, tags: 0, generate: 0 }
 function proposal(messages, responseFormat) {
   const content = messages.find((message) => message.role === 'user')?.content ?? ''
   const text = Array.isArray(content) ? content.map((part) => part.text ?? '').join('') : content
+  const schema = JSON.stringify(responseFormat)
+  if (schema.includes('"item_ms"') && schema.includes('"pattern"')) {
+    return { pattern: text.includes('allowed pattern: linear_count') ? 'linear_count' : 'variation_price', item_ms: 'helaian', item_en: 'sheet', reason: 'The requested structure is supported.' }
+  }
+  if (schema.includes('"context_ms"') && !schema.includes('"answer"')) {
+    return { context_ms: 'Sebuah kedai menawarkan perkhidmatan percetakan.', context_en: 'A shop offers a printing service.' }
+  }
   const match = text.match(/\nSources:\n\[([a-z0-9-]+)\]/)
-  const choice = JSON.stringify(responseFormat).includes('"distractors"')
+  const choice = schema.includes('"distractors"')
   return { ...PROPOSAL, source_chunk_ids: [match[1]], ...(choice ? { distractors: [
     { expression: 'r - p', why_ms: 'menolak bukannya membahagi', why_en: 'subtracted instead of dividing' },
     { expression: 'r*p', why_ms: 'mendarab bukannya membahagi', why_en: 'multiplied instead of dividing' },

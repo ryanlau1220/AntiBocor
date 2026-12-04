@@ -100,6 +100,8 @@ function Studio() {
                     <SelectContent><SelectItem value="numeric">Numeric</SelectItem><SelectItem value="multiple_choice">Multiple choice</SelectItem></SelectContent>
                   </Select></div>
                   <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="studio-brief">Brief <span className="font-normal text-ink-soft">(optional)</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={run.running} placeholder="Describe a context for the question" className="min-h-16 resize-y bg-card" /></div>
+                  {format === 'numeric' && focus === 'algebra.linear' && <p className="text-sm text-ink-soft sm:col-span-2">Guided numeric questions find the number of items from a unit price, fixed fee and total.</p>}
+                  {format === 'numeric' && focus === 'relations.variation' && <p className="text-sm text-ink-soft sm:col-span-2">Guided numeric questions find the unit price from a quantity and total cost.</p>}
                 </div>
                 <Button size="lg" className="mt-4" disabled={run.running} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles /> {run.running ? 'Drafting…' : 'Draft a new family'}</Button>
                 {run.running && <Button type="button" variant="outline" className="mt-4 ml-2" onClick={cancel}>Cancel drafting</Button>}

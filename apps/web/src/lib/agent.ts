@@ -2,7 +2,7 @@ import { HttpAgent } from '@ag-ui/client'
 import { EventType, type AGUIEvent } from '@ag-ui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type Step = { name: string; status: 'running' | 'done' | 'failed'; startedAt: number; endedAt?: number; detail?: { chunks?: string[]; errors?: string[]; summary?: string } }
+export type Step = { name: string; status: 'running' | 'done' | 'failed'; startedAt: number; endedAt?: number; detail?: { chunks?: string[]; errors?: string[]; summary?: string; intent?: { pattern: string; item_ms: string; item_en: string; reason: string }; failed_checks?: string[] } }
 export type AgentRun = { steps: Step[]; running: boolean; error: string | null; activity: unknown[] | null; result: Record<string, unknown> | null }
 
 const idle: AgentRun = { steps: [], running: false, error: null, activity: null, result: null }
@@ -16,7 +16,7 @@ export function applyEvent(run: AgentRun, event: AGUIEvent, now: number): AgentR
       return { ...run, steps: run.steps.map((s) => (s.name === event.stepName && s.status === 'running' ? { ...s, status: 'done', endedAt: now } : s)) }
     case EventType.CUSTOM: {
       if (event.name !== 'antibocor.step_result') return run
-      const value = event.value as { step: string; chunks?: string[]; errors?: string[]; summary?: string }
+      const value = event.value as { step: string; chunks?: string[]; errors?: string[]; summary?: string; intent?: { pattern: string; item_ms: string; item_en: string; reason: string }; failed_checks?: string[] }
       return { ...run, steps: run.steps.map((s) => (s.name === value.step ? { ...s, detail: value, status: value.errors?.length ? 'failed' : s.status } : s)) }
     }
     case EventType.ACTIVITY_SNAPSHOT: {
@@ -65,6 +65,14 @@ export function useAgentRun(url: string) {
 const stepLabels: Record<string, string> = {
   embed_sources: 'Embed curriculum chunks (BGE-M3)',
   retrieve_sources: 'Retrieve curriculum sources',
+  interpret_intent: 'Interpret the assessment brief',
+  validate_intent: 'Check the requested structure',
+  interpret_intent_retry: 'Clarify the interpretation',
+  validate_intent_retry: 'Recheck the requested structure',
+  draft_wording_1: 'Draft the bilingual wording',
+  validate_wording_1: 'Check the generated family',
+  draft_wording_2: 'Revise the bilingual wording',
+  validate_wording_2: 'Recheck the generated family',
   draft_attempt_1: 'Local model drafts a family',
   validate_attempt_1: 'Code checks the draft',
   draft_attempt_2: 'Model revises using the failed checks',

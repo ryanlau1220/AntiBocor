@@ -21,7 +21,7 @@ from antibocor.studio.drafts import Draft
 from antibocor.studio.gates import validate
 from antibocor.studio.retrieval import ABSTAIN_SEMANTIC, CONTEXT_CHARS, candidates, embed_candidates, query, rank, retrieve
 from antibocor.studio.realize import drop_statements, statement
-from antibocor.studio.service import ChoiceProposal, NumericProposal, assess, author
+from antibocor.studio.service import ChoiceProposal, NumericProposal, assess, author, author_freeform
 from antibocor.studio.sources import DEFAULT_SOURCE, Chunk, Source, excerpt, make_pdf_source, make_source, summarize
 
 VARIATION = OBJECTIVES[1]
@@ -345,7 +345,7 @@ def only(proposal, *fields):
 
 def author_run(monkeypatch, replies, **options):
     sent = fake_model(monkeypatch, iter(replies))
-    events = drain(author(VARIATION, DEFAULT_SOURCE, demo_families(), family_id="ai.variation.001", marks=3, **options))
+    events = drain(author_freeform(VARIATION, DEFAULT_SOURCE, demo_families(), family_id="ai.variation.001", marks=3, **options))
     return sent, events, events[-1]["draft"]
 
 
@@ -620,10 +620,10 @@ def test_concealment_rejects_even_one_sample_with_answer_among_shown_values():
     family, _, _ = assessed(GOOD)
     items = generate_instances(family, seed=0, limit=3)
     revealed = items[0].model_copy(update={"values": {**items[0].values, "p": int(items[0].answer)}})
-    check = _concealment([revealed, *items[1:]])
+    check = _concealment(family, [revealed, *items[1:]])
     assert not check.passed
     assert "1 of 3 samples" in check.detail
-    assert _concealment(items).passed
+    assert _concealment(family, items).passed
 
 
 def test_source_offsets_and_limits_preserve_all_imported_text():
