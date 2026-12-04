@@ -109,6 +109,7 @@ def main() -> None:
     warm = {"warm_up": warm_up(args.model), **wait_for_load(args.max_load, args.max_wait)} if args.warm else None
     started_at, load_start = datetime.now(timezone.utc), load()
     families, rows = demo_families(), []
+    output.parent.mkdir(parents=True, exist_ok=True)
     for case in cases:
         objective = objectives[case["objective_id"]]
         started = time.monotonic()
@@ -122,9 +123,10 @@ def main() -> None:
         rows.append(case_row(case, events, time.monotonic() - started))
         row = rows[-1]
         print(f"{case['id']:26} {row['status']:9} {row['seconds']:6.1f}s {[(a['kind'], a['fields'], [f['check'] for f in a['failed']]) for a in row['attempts']]}", flush=True)
+        output.write_text(json.dumps({"complete": False, "model": args.model, "rows": rows}, indent=1, ensure_ascii=False) + "\n")
     resident = listed(args.model, loaded()) or {}
     tags = listed(args.model, ollama_api("/api/tags").get("models", [])) or {}
-    result = {
+    result = {"complete": True,
         "engine": "pydantic-ai", "pydantic_ai_slim": version("pydantic-ai-slim"), "model": args.model,
         "model_digest": digest, "manifest_digest": tags.get("digest"),
         "details": {k: show.get("details", {}).get(k) for k in ("family", "parameter_size", "quantization_level")},
@@ -139,7 +141,6 @@ def main() -> None:
         "notes": "Passing means every deterministic gate passed; relevance and wording still need examiner review.",
         "rows": rows,
     }
-    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     print(f"{args.model}: {result['passed']}/{result['total']} drafts passed every gate; median {result['median_seconds']} s, p90 {result['p90_seconds']} s", flush=True)
     print(f"Report: {output}", flush=True)
