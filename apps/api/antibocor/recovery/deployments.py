@@ -14,6 +14,10 @@ def _reach(compilation, form) -> dict:
     return {"reach_batch_ids": result["affected_batch_ids"], "reach_candidate_count": result["affected_candidate_count"]}
 
 
+def shared_family_count(forms) -> int:
+    """Families shared between each pair of papers, summed over every pair."""
+    families = [{item.family_id for item in form.instances} for form in forms]
+    return sum(len(a & b) for a, b in combinations(families, 2))
 def active_deployments(base, view, deployments: list[dict], sittings: dict, *, version: int, shared=None) -> dict:
     """Each batch's original and active paper, every reserve's state and the reach of each paper in ``view``."""
     by_batch = {d["batch_id"]: d for d in deployments}
@@ -40,7 +44,6 @@ def active_deployments(base, view, deployments: list[dict], sittings: dict, *, v
     population = {batch.id: batch.candidate_count for batch in base.batches}
     reach = [{"form_id": form.id, "batch_ids": [form.batch_id], "candidate_count": population[form.batch_id], **_reach(view, form)}
              for form in view.forms if not form.is_reserve]
-    families = [{item.family_id for item in form.instances} for form in view.forms]
     baseline = None
     if shared is not None:
         paper = next(form for form in shared.forms if not form.is_reserve)
@@ -51,6 +54,6 @@ def active_deployments(base, view, deployments: list[dict], sittings: dict, *, v
         "total_candidate_count": sum(population.values()),
         "batches": batches, "reserves": reserves, "reach": reach,
         "worst_reach_candidate_count": max((entry["reach_candidate_count"] for entry in reach), default=0),
-        "shared_families_between_papers": sum(len(a & b) for a, b in combinations(families, 2)),
+        "shared_families_between_papers": shared_family_count(view.forms),
         "shared_baseline": baseline,
     }
