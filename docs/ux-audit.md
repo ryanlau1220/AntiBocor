@@ -121,4 +121,46 @@ These findings apply to every route:
 
 ## After the shell
 
-TODO(stage 4)
+Captured with the same method on the shell commits (code at `f646d7e`, branch `feat/web-examination-atlas`) and the same read-only dev data: original sitting `MATH-DEMO-2`, 5 isolated papers, 24 approved families, no evidence reports. Output: [`screenshots/after-shell/`](screenshots/after-shell/) (20 PNGs and `report.json`).
+
+### Overflow and console, before and after
+
+Each cell shows overflow (`scrollWidth` minus the requested width, in CSS px) and then console entries (errors, warnings and page errors), before → after.
+
+| Route | 1440×900 | 1280×720 | 1920×1080 | 390×844 |
+|---|---|---|---|---|
+| Control room | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 |
+| Assessment studio | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 |
+| Compile papers | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | **262 → 0 px** · 0 → 0 |
+| Forensics | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 |
+| Recovery | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 | 0 → 0 px · 0 → 0 |
+
+No request failed in either capture. Compile's overflow came from grids with an implicit `auto` column, which let the overlap matrix and the paper sheets set the minimum width. An explicit `minmax(0, 1fr)` column fixes it, and the fairness table now scrolls inside its own container.
+
+### Tests
+
+| Check | Result |
+|---|---|
+| `./manage.sh check` | API import, typecheck and build passed |
+| `pnpm test` (vitest) | 251 passed in 6 files: 86 existing, 19 token contrast, 146 dictionary parity |
+| Browser suite (`E2E_API_PORT=18310 E2E_WEB_PORT=15310`, production preview) | 14 passed in 1.1 min: the 9 existing tests and 5 in `shell.spec.ts` |
+
+### Accessibility fixes
+
+- The first Tab now focuses "Skip to content" on every route and viewport, and Enter moves focus to `#main`.
+- After a route change, focus moves to `#main` without scrolling, so keyboard and screen-reader users start at the new page.
+- The active stage link has `aria-current="page"` and an ink underline, so the active state does not rely on colour.
+- Local AI readiness is a stamp with an icon and text ("Local AI ready" or "Local AI unavailable"). Each model's status is in screen-reader text instead of a `title` tooltip.
+- Reset opens a dialog with a title and a description of what is deleted. Focus starts on Cancel, and Escape closes it and returns focus to the trigger.
+- The EN/BM switch is a labelled group of `aria-pressed` buttons with `lang` attributes, and `<html lang>` follows the choice.
+- At 390 px all five stage links fit on one row with no sideways scrolling. Their status lines appear from 1024 px.
+- The sitting shows its start in Malaysia time (MYT) instead of a day count from the device clock.
+- Under `prefers-reduced-motion: reduce`, animations and transitions last 0.01 ms.
+- At 390 px, Studio shows Draft and Inventory as tabs instead of one long column.
+
+### Known limitations
+
+- In BM, only the shell, the shared components and the five page titles are translated. Route bodies stay English until the per-screen tasks.
+- The per-screen redesigns (UX-03 to UX-08) are still pending, so findings such as the Control Room reach from the original compilation and the Forensics "First seen" device-clock default remain.
+- The scenario selector is a slot (`scenarioSlot`) that waits for the scenario API. Today it shows a read-only "Synthetic scenario" stamp and the candidate total.
+- The sitting selector is read-only and shows the original compilation's sitting.
