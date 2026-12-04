@@ -413,12 +413,20 @@ export type Blueprint = {
      * Id
      */
     id: string;
-    title: BilingualText;
     /**
-     * Slots
+     * Subject
      */
-    slots: Array<BlueprintSlot>;
+    subject: string;
+    title: BilingualText;
     sitting: Sitting;
+    /**
+     * Sections
+     */
+    sections: Array<BlueprintSection>;
+    /**
+     * Total Marks
+     */
+    total_marks: number;
     /**
      * Max Shared Families
      */
@@ -438,6 +446,32 @@ export type Blueprint = {
 };
 
 /**
+ * BlueprintCheck
+ */
+export type BlueprintCheck = {
+    /**
+     * Feasible
+     */
+    feasible: boolean;
+    /**
+     * Total Marks
+     */
+    total_marks: number;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Papers
+     */
+    papers: number;
+    /**
+     * Issues
+     */
+    issues: Array<BlueprintIssue>;
+};
+
+/**
  * BlueprintContent
  */
 export type BlueprintContent = {
@@ -445,12 +479,20 @@ export type BlueprintContent = {
      * Id
      */
     id: string;
-    title: BilingualText;
     /**
-     * Slots
+     * Subject
      */
-    slots: Array<BlueprintSlot>;
+    subject?: string;
+    title: BilingualText;
     sitting: Sitting;
+    /**
+     * Sections
+     */
+    sections: Array<BlueprintSection>;
+    /**
+     * Total Marks
+     */
+    total_marks: number;
     /**
      * Max Shared Families
      */
@@ -466,7 +508,66 @@ export type BlueprintContent = {
 };
 
 /**
+ * BlueprintIssue
+ */
+export type BlueprintIssue = {
+    /**
+     * Code
+     */
+    code: 'unknown_objective' | 'shortage';
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Section Id
+     */
+    section_id: string | null;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level: 'knowledge' | 'application' | 'reasoning' | null;
+    /**
+     * Needed
+     */
+    needed: number | null;
+    /**
+     * Available
+     */
+    available: number | null;
+};
+
+/**
+ * BlueprintSection
+ */
+export type BlueprintSection = {
+    /**
+     * Id
+     */
+    id: string;
+    title: BilingualText;
+    /**
+     * Slots
+     */
+    slots: Array<BlueprintSlot>;
+};
+
+/**
  * BlueprintSlot
+ *
+ * ``count`` questions on one objective and mark value; a kind or cognitive level, when set, is required of each.
  */
 export type BlueprintSlot = {
     /**
@@ -481,6 +582,14 @@ export type BlueprintSlot = {
      * Count
      */
     count?: number;
+    /**
+     * Kind
+     */
+    kind?: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level?: 'knowledge' | 'application' | 'reasoning' | null;
 };
 
 /**
@@ -3093,6 +3202,10 @@ export type SharedBaseline = {
  */
 export type Shortage = {
     /**
+     * Section Id
+     */
+    section_id: string | null;
+    /**
      * Objective Id
      */
     objective_id: string;
@@ -3100,6 +3213,14 @@ export type Shortage = {
      * Marks
      */
     marks: number;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level: 'knowledge' | 'application' | 'reasoning' | null;
     /**
      * Needed
      */
@@ -3113,6 +3234,8 @@ export type Shortage = {
 
 /**
  * Sitting
+ *
+ * A paper's sitting window, held in Malaysia time; times without an offset are rejected.
  */
 export type Sitting = {
     /**
@@ -4271,6 +4394,41 @@ export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetR
 };
 
 export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponse = ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses[keyof ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses];
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostData = {
+    body: BlueprintContent;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'isolated' | 'shared';
+    };
+    url: '/api/scenarios/{scenario_id}/blueprint/check';
+};
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostError = CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostErrors[keyof CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostErrors];
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlueprintCheck;
+};
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponse = CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses[keyof CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses];
 
 export type CompileFormsApiCompilePostData = {
     body: CompileOptions;
