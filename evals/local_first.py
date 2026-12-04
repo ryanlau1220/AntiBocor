@@ -24,9 +24,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
-import platform
 import re
-import subprocess
 import sys
 import threading
 import time
@@ -61,7 +59,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 import anyio  # noqa: E402
-import httpx  # noqa: E402
 import psutil  # noqa: E402
 
 from antibocor.compiler.fixtures import MARKS, OBJECTIVES, demo_families, demo_request  # noqa: E402
@@ -74,46 +71,13 @@ from antibocor.persistence.db import engine  # noqa: E402
 from antibocor.studio import StudioError, ollama  # noqa: E402
 from antibocor.studio.service import author  # noqa: E402
 from antibocor.studio.sources import DEFAULT_SOURCE  # noqa: E402
+from provenance import commit, listed, loaded, machine, ollama_api  # noqa: E402
 
 # The settings module loads the repository's .env, which holds the local database password.
 LOADED = sorted(name for name in os.environ if CREDENTIAL.search(name))
 
 INTERVAL = 0.25
 DRAFT_LIMIT = 600
-
-
-def ollama_api(path: str, body: dict | None = None) -> dict:
-    """One request to the local Ollama API, without proxies."""
-    with httpx.Client(timeout=httpx.Timeout(30.0, connect=3.0), trust_env=False) as client:
-        response = client.post(ollama.endpoint() + path, json=body) if body is not None else client.get(ollama.endpoint() + path)
-        response.raise_for_status()
-        return response.json()
-
-
-def listed(name: str, entries: list[dict]) -> dict | None:
-    """A model's entry in /api/tags or /api/ps; a name without a tag means :latest."""
-    names = {name} if ":" in name else {name, f"{name}:latest"}
-    return next((entry for entry in entries if entry.get("name") in names or entry.get("model") in names), None)
-
-
-def loaded() -> list[dict]:
-    """The models Ollama holds in memory now, with their loaded size, the part in VRAM and the allocated context."""
-    return [{key: entry.get(key) for key in ("name", "size", "size_vram", "context_length")} for entry in ollama_api("/api/ps").get("models", [])]
-
-
-def cpu_model() -> str:
-    try:
-        with open("/proc/cpuinfo", encoding="utf-8") as cpuinfo:
-            return next(line.split(":", 1)[1].strip() for line in cpuinfo if line.startswith("model name"))
-    except (OSError, StopIteration):
-        return platform.processor()
-
-
-def machine() -> dict:
-    release = platform.release()
-    return {"platform": platform.platform(), "release": release, "wsl": "microsoft" in release.lower(), "machine": platform.machine(), "cpu": cpu_model(),
-            "logical_cpus": psutil.cpu_count(), "physical_cpus": psutil.cpu_count(logical=False), "memory_bytes": psutil.virtual_memory().total,
-            "python": platform.python_version(), "ollama": ollama_api("/api/version").get("version")}
 
 
 def model(name: str, digest: str, tags: list[dict]) -> dict:
@@ -271,10 +235,9 @@ def main() -> None:
     after = loaded()
     for name in models:
         models[name]["loaded_after_runs"] = listed(name, after)
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     draft = phases["studio_draft"]
     result = {
-        "started_at": started_at.isoformat(timespec="seconds"), "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": commit,
+        "started_at": started_at.isoformat(timespec="seconds"), "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **commit(),
         "sampling_interval_s": INTERVAL,
         "machine": {**host, "load_average_start": [round(x, 2) for x in load_start], "load_average_end": [round(x, 2) for x in os.getloadavg()]},
         "models": models, "phases": phases, "network": network(),
