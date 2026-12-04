@@ -28,22 +28,22 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
         const siteBreached = breached.has(site.id)
         return (
           <div key={batch.id} className="rise flex flex-col" style={{ animationDelay: `${index * 80}ms` }}>
-            <div className={cn('relative rounded-lg border bg-card px-4 py-3 transition-colors', siteBreached && 'border-oxblood bg-oxblood-soft pulse-ring')}>
+            <div className={cn('relative rounded-lg border bg-card px-4 py-3 transition-colors', siteBreached && 'border-compromise bg-compromise-soft pulse-ring')}>
               <div className="flex items-center gap-2">
-                <Vault className={cn('size-4', siteBreached ? 'text-oxblood' : 'text-intaglio')} />
+                <Vault className={cn('size-4', siteBreached ? 'text-compromise' : 'text-ink')} />
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
-                {siteBreached && <span className="stamp ml-auto border-oxblood text-oxblood">Breach</span>}
+                {siteBreached && <span className="stamp ml-auto border-compromise text-compromise">Breach</span>}
               </div>
               <p className="mt-1 font-mono text-[11px] text-muted-foreground">{!form ? 'no paper compiled' : form.storage_site_id === site.id ? `holds the ${paperName(scenario, form.id)}` : `${batch.name} now sits ${paperName(scenario, form.id)}, held elsewhere`}</p>
             </div>
             <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
-            <div className={cn('flex-1 rounded-lg border bg-card p-4 transition-colors', exposed && 'border-oxblood/70 bg-oxblood-soft/70', doubtful && 'border-dashed border-ochre bg-ochre-soft', !exposed && !doubtful && switched && 'border-verdigris/60 bg-verdigris-soft/60')}>
+            <div className={cn('flex-1 rounded-lg border bg-card p-4 transition-colors', exposed && 'border-compromise/70 bg-compromise-soft/70', doubtful && 'border-dashed border-uncertain bg-uncertain-soft', !exposed && !doubtful && switched && 'border-verified/60 bg-verified-soft/60')}>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="eyebrow">Batch</p>
                   <p className="font-display text-xl font-medium text-ink">{batch.name}</p>
                 </div>
-                {exposed ? <span className="stamp border-oxblood text-oxblood">Exposed</span> : doubtful ? <span className="stamp border-ochre text-ochre">Uncertain</span> : switched ? <span className="stamp border-verdigris text-verdigris">{form?.id.includes('reserve') ? 'Reserve active' : 'Replaced'}</span> : form ? <span className="stamp border-intaglio/50 text-intaglio">Sealed</span> : null}
+                {exposed ? <span className="stamp border-compromise text-compromise">Exposed</span> : doubtful ? <span className="stamp border-uncertain text-uncertain">Uncertain</span> : switched ? <span className="stamp border-verified text-verified">{form?.id.includes('reserve') ? 'Reserve active' : 'Replaced'}</span> : form ? <span className="stamp border-ink/50 text-ink">Sealed</span> : null}
               </div>
               <ul className="mt-3 space-y-1.5">
                 {batch.centres.map((centre) => (
@@ -55,7 +55,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
               </ul>
               <div className="mt-3 flex items-center justify-between border-t pt-2">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /> candidates</span>
-                <span className={cn('numeral text-2xl', exposed ? 'text-oxblood' : doubtful ? 'text-ochre' : 'text-ink')}>{nf.format(candidates(batch))}</span>
+                <span className={cn('numeral text-2xl', exposed ? 'text-compromise' : doubtful ? 'text-uncertain' : 'text-ink')}>{nf.format(candidates(batch))}</span>
               </div>
             </div>
           </div>
@@ -63,17 +63,17 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
       })}
       {reserveSite && (
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
-          <div className="rounded-lg border border-dashed border-ochre/60 bg-ochre-soft/50 px-4 py-3">
-            <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-ochre" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
+          <div className="rounded-lg border border-dashed border-uncertain/60 bg-uncertain-soft/50 px-4 py-3">
+            <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-uncertain" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
             <p className="mt-1 font-mono text-[11px] text-muted-foreground">held apart from every primary paper</p>
           </div>
           <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
-          <div className="guilloche flex-1 rounded-lg border border-ochre/40 bg-card p-4">
+          <div className="guilloche flex-1 rounded-lg border border-uncertain/40 bg-card p-4">
             <p className="eyebrow">Sealed reserves</p>
-            <p className="numeral text-3xl text-ochre">{sealed.length}</p>
+            <p className="numeral text-3xl text-uncertain">{sealed.length}</p>
             <ul className="mt-2 space-y-1">
               {sealed.map((form) => (
-                <li key={form.id} className={cn('flex items-center justify-between font-mono text-[11px]', compromisedReserves.has(form.id) ? 'text-oxblood' : uncertainReserves.has(form.id) ? 'text-ochre' : 'text-ink-soft')}>
+                <li key={form.id} className={cn('flex items-center justify-between font-mono text-[11px]', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
                   {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <ShieldAlert className="size-3.5" /> : uncertainReserves.has(form.id) && <CircleHelp className="size-3.5" aria-label="Uncertain related exposure" />}
                 </li>
               ))}
@@ -93,8 +93,8 @@ export function Containment({ impact }: { impact: Impact }) {
   return (
     <div className="grid gap-3">
       <div>
-        <div className="mb-1 flex items-baseline justify-between text-sm"><span className="text-ink">Affected candidates</span><span className="numeral text-xl text-oxblood">{nf.format(impact.affected_candidate_count)}</span></div>
-        <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-oxblood transition-[width] duration-700" style={{ width: `${Math.max(share * 100, 1.5)}%` }} /></div>
+        <div className="mb-1 flex items-baseline justify-between text-sm"><span className="text-ink">Affected candidates</span><span className="numeral text-xl text-compromise">{nf.format(impact.affected_candidate_count)}</span></div>
+        <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-compromise transition-[width] duration-700" style={{ width: `${Math.max(share * 100, 1.5)}%` }} /></div>
       </div>
       {impact.affected_candidate_count < total && (
         <div>

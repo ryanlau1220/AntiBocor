@@ -12,7 +12,7 @@ import { api, timeAgo, useAction, type Draft, type FamilyEdit, type Preview, typ
 import { cn } from '@/lib/utils'
 
 const statusLabel: Record<Draft['status'], string> = { validated: 'passes checks', failed: 'failed checks', approved: 'approved', rejected: 'rejected' }
-const statusTone: Record<Draft['status'], string> = { validated: 'border-intaglio/40 text-intaglio', failed: 'border-oxblood/40 text-oxblood', approved: 'border-verdigris/50 text-verdigris', rejected: 'border-oxblood/40 text-oxblood' }
+const statusTone: Record<Draft['status'], string> = { validated: 'border-ink/40 text-ink', failed: 'border-compromise/40 text-compromise', approved: 'border-verified/50 text-verified', rejected: 'border-compromise/40 text-compromise' }
 
 export function DraftStatus({ status }: { status: Draft['status'] }) {
   return <Badge variant="outline" className={cn('font-mono text-[10px] uppercase', statusTone[status])}>{statusLabel[status]}</Badge>
@@ -44,7 +44,7 @@ export function DraftEditor({ draft }: { draft: Draft }) {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="eyebrow">Examiner review</p>
-          <p className="font-mono text-sm text-ink">{draft.family_id} <span className="text-intaglio">v{revision.version}</span></p>
+          <p className="font-mono text-sm text-ink">{draft.family_id} <span className="text-ink">v{revision.version}</span></p>
           <p className="text-xs text-muted-foreground">{draft.attempts.at(-1)?.model} · {draft.attempts.length} attempt{draft.attempts.length === 1 ? '' : 's'} · {seconds.toFixed(1)} s model time</p>
         </div>
         <DraftStatus status={draft.status} />
@@ -55,7 +55,7 @@ export function DraftEditor({ draft }: { draft: Draft }) {
       <ol className="mt-5 space-y-1 border-t pt-3">
         {[...draft.revisions].reverse().map((r) => (
           <li key={r.version} className="text-xs text-ink-soft">
-            <span className="font-mono text-ink">v{r.version}</span> · {r.author === 'model' ? draft.attempts.at(-1)?.model : 'examiner'} · {timeAgo(r.at)} · <span className={r.validation.passed ? 'text-verdigris' : 'text-oxblood'}>{r.validation.passed ? 'passes' : 'fails'}</span>
+            <span className="font-mono text-ink">v{r.version}</span> · {r.author === 'model' ? draft.attempts.at(-1)?.model : 'examiner'} · {timeAgo(r.at)} · <span className={r.validation.passed ? 'text-verified' : 'text-compromise'}>{r.validation.passed ? 'passes' : 'fails'}</span>
             {r.notes.length > 0 && ` · ${r.notes.join('; ')}`}
           </li>
         ))}
@@ -67,7 +67,7 @@ export function DraftEditor({ draft }: { draft: Draft }) {
 function Failures({ revision }: { revision: Revision }) {
   const failures = revision.validation.checks.filter((c) => !c.passed)
   if (!failures.length) return null
-  return <ul className="space-y-1 text-sm text-oxblood">{failures.map((c, i) => <li key={i}>{c.detail}</li>)}</ul>
+  return <ul className="space-y-1 text-sm text-compromise">{failures.map((c, i) => <li key={i}>{c.detail}</li>)}</ul>
 }
 
 function FamilyForm({ draft, revision, family }: { draft: Draft; revision: Revision; family: QuestionFamily }) {
@@ -157,7 +157,7 @@ function FamilyForm({ draft, revision, family }: { draft: Draft; revision: Revis
         <div className="min-w-48 flex-1"><Failures revision={revision} /></div>
       </div>
       {open && <p className="text-xs text-muted-foreground">Check relevance, wording, BM/EN equivalence and difficulty. Approval here is simulated, not authenticated.</p>}
-      {resample.error && <p role="alert" className="rounded-md bg-oxblood-soft px-3 py-2 text-sm text-oxblood">{resample.error.message}</p>}
+      {resample.error && <p role="alert" className="rounded-md bg-compromise-soft px-3 py-2 text-sm text-compromise">{resample.error.message}</p>}
       {resample.data && (
         <div className="space-y-2">
           <p className="font-mono text-xs text-ink-soft">{resample.data.valid} of {resample.data.checked} valid · {resample.data.distinct_answers} answer{resample.data.distinct_answers === 1 ? '' : 's'}</p>

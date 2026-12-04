@@ -49,7 +49,7 @@ function ModelStatus() {
   const ready = health.data.ollama.reachable && models.every((m) => m.available)
   return (
     <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground md:flex" title={models.map((m) => `${m.name}: ${m.available ? 'ready' : 'missing'}`).join('\n')}>
-      <span className={cn('size-2 rounded-full', ready ? 'bg-verdigris' : 'bg-oxblood')} />
+      <span className={cn('size-2 rounded-full', ready ? 'bg-verified' : 'bg-compromise')} />
       {ready ? `Local AI ready · ${models.map((m) => m.name).join(' + ')}` : 'Local AI unavailable'}
     </span>
   )
@@ -63,10 +63,10 @@ function Shell({ children }: { children: ReactNode }) {
   const days = sitting ? Math.ceil((new Date(sitting.starts_at).getTime() - Date.now()) / 86400000) : null
   return (
     <div className="min-h-screen">
-      <header className="border-b bg-paper/80 backdrop-blur">
+      <header className="border-b bg-canvas/80 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-8 gap-y-3 px-6 py-4">
           <Link to="/" className="group flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-full border-2 border-intaglio text-intaglio transition-transform group-hover:rotate-12"><ShieldCheck className="size-5" /></span>
+            <span className="grid size-10 place-items-center rounded-full border-2 border-ink text-ink transition-transform group-hover:rotate-12"><ShieldCheck className="size-5" /></span>
             <span>
               <span className="block font-display text-2xl leading-none font-semibold tracking-tight text-ink">AntiBocor</span>
             </span>
@@ -76,7 +76,7 @@ function Shell({ children }: { children: ReactNode }) {
               const active = path.startsWith(stage.to)
               return (
                 <Link key={stage.to} to={stage.to} className={cn('group flex min-w-[150px] flex-1 items-center gap-3 rounded-md border border-transparent px-3 py-2 transition-colors hover:border-border hover:bg-card', active && 'border-border bg-card shadow-sm')}>
-                  <span className={cn('grid size-7 shrink-0 place-items-center rounded-full border font-mono text-[11px]', active ? 'border-intaglio bg-intaglio text-primary-foreground' : 'text-ink-soft')}>{index + 1}</span>
+                  <span className={cn('grid size-7 shrink-0 place-items-center rounded-full border font-mono text-[11px]', active ? 'border-ink bg-ink text-primary-foreground' : 'text-ink-soft')}>{index + 1}</span>
                   <span className="min-w-0">
                     <span className="flex items-center gap-1.5 text-sm font-semibold text-ink"><stage.icon className="size-3.5" />{stage.label}</span>
                     <span className="block truncate text-[11px] text-muted-foreground">{scenario.data ? stage.status(scenario.data) : '…'}</span>

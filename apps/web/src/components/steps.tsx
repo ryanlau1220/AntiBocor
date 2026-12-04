@@ -14,7 +14,7 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
       <ol className="space-y-2">
         {run.steps.map((step, index) => (
           <li key={`${step.name}-${index}`} className="rise flex gap-3" style={{ animationDelay: `${index * 40}ms` }}>
-            <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', step.status === 'done' && 'border-verdigris bg-verdigris text-white', step.status === 'failed' && 'border-oxblood bg-oxblood text-white', step.status === 'running' && 'border-intaglio text-intaglio')}>
+            <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', step.status === 'done' && 'border-verified bg-verified text-white', step.status === 'failed' && 'border-compromise bg-compromise text-white', step.status === 'running' && 'border-ink text-ink')}>
               {step.status === 'running' ? <LoaderCircle className="size-3 animate-spin" /> : step.status === 'failed' ? <CircleAlert className="size-3" /> : <Check className="size-3" />}
             </span>
             <div className="min-w-0 flex-1">
@@ -24,12 +24,12 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
               </div>
               {step.detail?.summary && <p className="text-[11px] text-muted-foreground">{step.detail.summary}</p>}
               {step.detail?.chunks && <p className="font-mono text-[11px] text-muted-foreground">sources {step.detail.chunks.join(', ')}</p>}
-              {step.detail?.errors?.map((error) => <p key={error} className="text-xs text-oxblood">{error}</p>)}
+              {step.detail?.errors?.map((error) => <p key={error} className="text-xs text-compromise">{error}</p>)}
             </div>
           </li>
         ))}
       </ol>
-      {run.error && <p role="alert" className="mt-3 rounded-md bg-oxblood-soft px-3 py-2 text-sm text-oxblood">{run.error}</p>}
+      {run.error && <p role="alert" className="mt-3 rounded-md bg-compromise-soft px-3 py-2 text-sm text-compromise">{run.error}</p>}
     </div>
   )
 }

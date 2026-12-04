@@ -62,12 +62,12 @@ function Studio() {
           const count = families.filter((f) => f.objective_id === objective.id && f.approval_status === 'approved').length
           const spare = count - papers
           return (
-            <button key={objective.id} type="button" onClick={() => setSelected(objective.id)} className={cn('rounded-lg border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md', focus === objective.id && 'border-intaglio ring-2 ring-intaglio/20')}>
+            <button key={objective.id} type="button" onClick={() => setSelected(objective.id)} className={cn('rounded-lg border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md', focus === objective.id && 'border-ink ring-2 ring-ink/20')}>
               <p className="eyebrow">{objective.curriculum_ref}</p>
               <p className="mt-1 font-display text-lg leading-tight text-ink">{objective.title.en}</p>
               <p className="text-xs text-muted-foreground italic">{objective.title.ms}</p>
               <div className="mt-3 flex gap-1" aria-label={`${count} families for ${papers} papers`}>
-                {Array.from({ length: Math.max(count, papers) }, (_, i) => <span key={i} className={cn('h-2 flex-1 rounded-full', i < Math.min(count, papers) ? 'bg-intaglio' : i < count ? 'bg-verdigris' : 'bg-oxblood/30')} />)}
+                {Array.from({ length: Math.max(count, papers) }, (_, i) => <span key={i} className={cn('h-2 flex-1 rounded-full', i < Math.min(count, papers) ? 'bg-ink' : i < count ? 'bg-verified' : 'bg-compromise/30')} />)}
               </div>
               <p className="mt-2 text-xs text-ink-soft">{count} families · {spare >= 0 ? `${spare} spare for recovery` : `${-spare} short of full isolation`}</p>
             </button>
@@ -130,12 +130,12 @@ function Inventory({ families }: { families: QuestionFamily[] }) {
         {families.map((family) => (
           <li key={family.family_id} className="px-5 py-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[11px] text-intaglio">{family.family_id} v{family.version}</span>
+              <span className="font-mono text-[11px] text-ink">{family.family_id} v{family.version}</span>
               <span className="font-mono text-[10.5px] text-muted-foreground">{family.relation}</span>
             </div>
             <p className="mt-1 text-sm leading-snug text-ink">{highlight(family.stem.en)}</p>
             <p className="text-xs leading-snug text-muted-foreground italic">{highlight(family.stem.ms)}</p>
-            {family.family_id.startsWith('ai.') && <Badge variant="outline" className="mt-1.5 border-ochre/50 font-mono text-[10px] text-ochre uppercase">AI drafted · examiner approved</Badge>}
+            {family.family_id.startsWith('ai.') && <Badge variant="outline" className="mt-1.5 border-uncertain/50 font-mono text-[10px] text-uncertain uppercase">AI drafted · examiner approved</Badge>}
           </li>
         ))}
       </ul>
@@ -144,7 +144,7 @@ function Inventory({ families }: { families: QuestionFamily[] }) {
 }
 
 function highlight(template: string) {
-  return template.split(/(\{[a-z][a-z0-9_]*\})/g).map((part, i) => (part.startsWith('{') ? <mark key={i} className="rounded bg-ochre-soft px-0.5 font-mono text-[0.85em] text-ochre">{part.slice(1, -1)}</mark> : part))
+  return template.split(/(\{[a-z][a-z0-9_]*\})/g).map((part, i) => (part.startsWith('{') ? <mark key={i} className="rounded bg-uncertain-soft px-0.5 font-mono text-[0.85em] text-uncertain">{part.slice(1, -1)}</mark> : part))
 }
 
 function SourcePanel({ scenario }: { scenario: Scenario }) {

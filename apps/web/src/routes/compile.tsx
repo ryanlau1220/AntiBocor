@@ -54,7 +54,7 @@ function CompilePage() {
             )}
           </div>
           {compile.isError && (
-            <div role="alert" className="rounded-lg border border-oxblood/40 bg-oxblood-soft p-4 text-sm text-oxblood">
+            <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">
               <p className="font-semibold">Nothing was published.</p>
               <p className="mt-1">{compile.error.message}</p>
               {shortages.map((s) => <p key={s.objective_id} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">Author {s.needed - s.available} more {objectiveTitle(data, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></p>)}
@@ -64,8 +64,8 @@ function CompilePage() {
         </aside>
         <section>
           {c?.mode === 'shared' && (
-            <div className="mb-5 rounded-lg border border-oxblood/40 bg-oxblood-soft px-5 py-4">
-              <p className="font-display text-lg font-medium text-oxblood">Shared-paper baseline</p>
+            <div className="mb-5 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+              <p className="font-display text-lg font-medium text-compromise">Shared-paper baseline</p>
               <p className="text-sm text-ink-soft">Every batch sits the same paper, so one leak reaches every centre.</p>
             </div>
           )}
@@ -94,14 +94,14 @@ function CompilePage() {
 
 function ReplayBadge({ compilation }: { compilation: Compilation }) {
   const replay = useQuery({ queryKey: ['replay', compilation.id], queryFn: () => api<ReplayReport>(`/compilations/${compilation.id}/replay`, {}), staleTime: Infinity, retry: false })
-  if (replay.isError) return <p className="text-[11px] text-oxblood">{replay.error.message}</p>
+  if (replay.isError) return <p className="text-[11px] text-compromise">{replay.error.message}</p>
   if (!replay.data) return <Badge variant="outline" className="text-muted-foreground">Replaying…</Badge>
-  if (replay.data.matches) return <Badge variant="outline" className="border-verdigris/40 bg-verdigris-soft text-verdigris">Replay matches</Badge>
+  if (replay.data.matches) return <Badge variant="outline" className="border-verified/40 bg-verified-soft text-verified">Replay matches</Badge>
   const differ = replay.data.papers.filter((p) => !p.matches).length
   return (
     <div className="space-y-1">
-      <Badge variant="outline" className="border-oxblood/40 bg-oxblood-soft text-oxblood">Solver variance · {differ === 1 ? '1 paper differs' : `${differ} papers differ`}</Badge>
-      {replay.data.reason && <p className="text-[11px] text-oxblood">{replay.data.reason}</p>}
+      <Badge variant="outline" className="border-compromise/40 bg-compromise-soft text-compromise">Solver variance · {differ === 1 ? '1 paper differs' : `${differ} papers differ`}</Badge>
+      {replay.data.reason && <p className="text-[11px] text-compromise">{replay.data.reason}</p>}
     </div>
   )
 }
@@ -116,7 +116,7 @@ function Paper({ form, scenario, index }: { form: ExamForm; scenario: Scenario; 
     <article className="paper-sheet rise flex flex-col p-5" style={{ animationDelay: `${index * 70}ms` }}>
       <div className="flex items-start justify-between gap-2 border-b pb-3">
         <div>
-          <p className={cn('stamp', form.is_reserve ? 'border-ochre text-ochre' : 'border-intaglio text-intaglio')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
+          <p className={cn('stamp', form.is_reserve ? 'border-uncertain text-uncertain' : 'border-ink text-ink')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
           <p className="mt-2 font-mono text-[11px] text-muted-foreground">{paperName(scenario, form.id)} · {site?.name}</p>
           {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {date} MYT</p>}
         </div>
@@ -167,7 +167,7 @@ function Fairness({ compilation, scenario }: { compilation: Compilation; scenari
         </TableBody>
       </Table>
       <div className="mt-3">
-        {flags.length ? <FlagList flags={flags} scenario={scenario} /> : <p className="text-xs text-verdigris">No structural imbalance beyond the tolerances.</p>}
+        {flags.length ? <FlagList flags={flags} scenario={scenario} /> : <p className="text-xs text-verified">No structural imbalance beyond the tolerances.</p>}
       </div>
     </div>
   )
@@ -186,7 +186,7 @@ function Overlap({ compilation, scenario }: { compilation: Compilation; scenario
               <th className="pr-1 text-left font-normal text-muted-foreground">{label(row, scenario)}</th>
               {compilation.forms.map((col, c) => {
                 const shared = r === c ? null : [...families[r]].filter((f) => families[c].has(f)).length
-                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-oxblood-soft text-oxblood' : 'bg-verdigris-soft text-verdigris')}>{shared ?? '·'}</span></td>
+                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-compromise-soft text-compromise' : 'bg-verified-soft text-verified')}>{shared ?? '·'}</span></td>
               })}
             </tr>
           ))}

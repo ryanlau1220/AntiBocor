@@ -84,8 +84,8 @@ function Forensics() {
           <aside className="space-y-4">
             <form onSubmit={submit} className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">Submit evidence</p>
-              <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-paper/60 px-4 py-6 text-center hover:border-intaglio">
-                <Upload className="size-5 text-intaglio" />
+              <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
+                <Upload className="size-5 text-ink" />
                 <span className="text-sm text-ink">{file ? file.name : 'Photo, screenshot, PDF or text'}</span>
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
@@ -117,7 +117,7 @@ function Forensics() {
   )
 }
 
-const position = { before_sitting: ['Seen before the sitting', 'bg-oxblood-soft text-oxblood'], during_sitting: ['Seen during the sitting', 'bg-ochre-soft text-ochre'], after_sitting: ['Seen after the sitting ended', 'bg-verdigris-soft text-verdigris'], undetermined: ['Multiple sitting windows · verify timing', 'bg-ochre-soft text-ochre'] } as const
+const position = { before_sitting: ['Seen before the sitting', 'bg-compromise-soft text-compromise'], during_sitting: ['Seen during the sitting', 'bg-uncertain-soft text-uncertain'], after_sitting: ['Seen after the sitting ended', 'bg-verified-soft text-verified'], undetermined: ['Multiple sitting windows · verify timing', 'bg-uncertain-soft text-uncertain'] } as const
 
 function IncidentView({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const report = incident.report
@@ -141,7 +141,7 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
                   : <img src={`/api/incidents/${incident.id}/evidence`} alt={`Evidence ${incident.evidence.filename}`} className="block max-h-[420px] max-w-full" />}
                 {used && lines.map((line, i) => {
                   const [x0, y0, x1, y1] = line.box!
-                  return <span key={i} aria-hidden className="pointer-events-none absolute rounded-sm border-2 border-ochre bg-ochre/15" style={{ left: `${(x0 / used.width) * 100}%`, top: `${(y0 / used.height) * 100}%`, width: `${((x1 - x0) / used.width) * 100}%`, height: `${((y1 - y0) / used.height) * 100}%` }} />
+                  return <span key={i} aria-hidden className="pointer-events-none absolute rounded-sm border-2 border-uncertain bg-uncertain/15" style={{ left: `${(x0 / used.width) * 100}%`, top: `${(y0 / used.height) * 100}%`, width: `${((x1 - x0) / used.width) * 100}%`, height: `${((y1 - y0) / used.height) * 100}%` }} />
                 })}
               </div>
             </div>
@@ -149,11 +149,11 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
           {passes.length > 0 && (
             <ul className="divide-y border-t text-xs">
               {passes.map((p) => (
-                <li key={`${p.page}-${p.name}`} className={cn('flex items-baseline gap-3 px-3 py-1.5', p.chosen && 'bg-intaglio/5')}>
+                <li key={`${p.page}-${p.name}`} className={cn('flex items-baseline gap-3 px-3 py-1.5', p.chosen && 'bg-ink/5')}>
                   <span className="w-24 shrink-0 font-mono text-ink">{p.name}{passes.some((q) => q.page > 0) ? ` · p${p.page + 1}` : ''}</span>
                   <span className="min-w-0 flex-1 text-muted-foreground">{p.steps.join(' · ') || 'As received'}</span>
                   <span className="shrink-0 font-mono text-muted-foreground">{p.lines.length} lines · {p.mean_score.toFixed(2)}</span>
-                  <span className="w-4 shrink-0">{p.chosen && <Check className="size-3.5 text-verdigris" aria-label="Used for matching" />}</span>
+                  <span className="w-4 shrink-0">{p.chosen && <Check className="size-3.5 text-verified" aria-label="Used for matching" />}</span>
                 </li>
               ))}
             </ul>
@@ -176,7 +176,7 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
   )
 }
 
-const chipTone = { agrees: 'bg-intaglio text-white', partial: 'bg-ochre-soft text-ochre', weak: 'bg-muted text-muted-foreground' }
+const chipTone = { agrees: 'bg-ink text-white', partial: 'bg-uncertain-soft text-uncertain', weak: 'bg-muted text-muted-foreground' }
 
 /** One chip per channel; agreeing channels are filled. */
 function Chips({ candidate }: { candidate: InstanceCandidate }) {
@@ -206,30 +206,30 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
         <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText className="size-3.5" /> Extraction · {report.extraction.method}{report.extraction.confidence !== null ? ` · recogniser score ${report.extraction.confidence}` : ''}</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || 'No text recognised'}</p>
         {decoded.length ? decoded.map((p) => (
-          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-intaglio/10 px-3 py-2 text-sm text-intaglio"><QrCode className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
+          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
         )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
       </div>
       <div className="rounded-lg border bg-card p-5">
-        <div className={cn('rounded-md px-3 py-2.5', fusion.lead ? 'bg-ochre-soft text-ink' : 'bg-muted text-ink-soft')}>
+        <div className={cn('rounded-md px-3 py-2.5', fusion.lead ? 'bg-uncertain-soft text-ink' : 'bg-muted text-ink-soft')}>
           <p className="text-sm font-semibold">{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
           {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
         <ul className="mt-3 space-y-2">
           {top.map((c) => (
-            <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-intaglio/40 bg-intaglio/5', c.level === 'family' && 'border-ochre/50 bg-ochre-soft/40')}>
+            <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40')}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm text-ink">{capital(questionText(c, scenario))}</span>
                 <span className="font-mono text-[10.5px] text-muted-foreground">{c.family_id}</span>
               </div>
               <Chips candidate={c} />
               {c.spans.length > 0 && (
-                <blockquote className="mt-1.5 border-l-2 border-intaglio/30 pl-2 font-mono text-[11px] text-ink-soft">
+                <blockquote className="mt-1.5 border-l-2 border-ink/30 pl-2 font-mono text-[11px] text-ink-soft">
                   {c.spans.slice(0, 4).map((i) => <p key={i} className="truncate">{report.extraction.lines[i]?.text}</p>)}
                   {c.spans.length > 4 && <p>…</p>}
                 </blockquote>
               )}
-              {c.contradictions.map((x) => <p key={x} className="mt-1 text-[11px] text-oxblood">{x}</p>)}
+              {c.contradictions.map((x) => <p key={x} className="mt-1 text-[11px] text-compromise">{x}</p>)}
             </li>
           ))}
           {!top.length && <li className="text-sm text-muted-foreground">No printed question matched.</li>}
@@ -255,9 +255,9 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
         {report.historical.matches.length > 0 && <ul className="mt-3 space-y-2">{report.historical.matches.map((match) => <li key={match.form_id} className="rounded-md border p-3 text-xs">
           <p className="font-mono break-all">{match.form_id}</p>
           <p className="mt-1 text-muted-foreground">Compilation {match.compilation_id} · {evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
-          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-intaglio underline">Open historical paper</a>
-          {match.current_content_matches.length > 0 && <p className="mt-1 text-ochre">Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.</p>}
-          {match.contradictions.map((text) => <p key={text} className="mt-1 text-oxblood">{text}</p>)}
+          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-ink underline">Open historical paper</a>
+          {match.current_content_matches.length > 0 && <p className="mt-1 text-uncertain">Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.</p>}
+          {match.contradictions.map((text) => <p key={text} className="mt-1 text-compromise">{text}</p>)}
         </li>)}</ul>}
         {report.historical.complete && report.historical.searched_forms > 0 && report.historical.matches.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No evidence-backed historical matches met the thresholds.</p>}
       </div>}
@@ -296,7 +296,7 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
     <div className="rounded-lg border-2 border-ink/80 bg-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><p className="eyebrow">Examiner decision · simulated</p><p className="font-display text-xl text-ink">What exactly was compromised?</p></div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sat} onChange={(e) => setSat(e.target.checked)} className="accent-oxblood" /> This paper has already been sat</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sat} onChange={(e) => setSat(e.target.checked)} className="accent-compromise" /> This paper has already been sat</label>
       </div>
       <div className="space-y-4">
         {groups.map((group) => (
@@ -306,10 +306,10 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
               {group.options.map((option) => {
                 const preview = previews[option.key]
                 return (
-                  <button key={option.key} type="button" onClick={() => void confirm(option.scope, option.id)} className="group rounded-md border bg-paper/60 p-3 text-left transition-colors hover:border-oxblood hover:bg-oxblood-soft/50">
+                  <button key={option.key} type="button" onClick={() => void confirm(option.scope, option.id)} className="group rounded-md border bg-canvas/60 p-3 text-left transition-colors hover:border-compromise hover:bg-compromise-soft/50">
                     <p className="text-sm font-semibold text-ink">{option.title}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">{option.detail}</p>
-                    <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-oxblood">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">candidates · {preview.affected_batch_ids.length} batch{preview.affected_batch_ids.length === 1 ? '' : 'es'}</span>{preview.related.length > 0 && <span className="block text-xs text-ochre">+{preview.related.length} uncertain related</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? 'Tracing…'}</span>}</p>
+                    <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-compromise">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">candidates · {preview.affected_batch_ids.length} batch{preview.affected_batch_ids.length === 1 ? '' : 'es'}</span>{preview.related.length > 0 && <span className="block text-xs text-uncertain">+{preview.related.length} uncertain related</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? 'Tracing…'}</span>}</p>
                   </button>
                 )
               })}

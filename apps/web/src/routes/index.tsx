@@ -81,7 +81,7 @@ function ControlRoom() {
                       <Link to={incident.scope ? '/recovery' : '/forensics'} search={{ incident: incident.id }} className="font-medium text-ink hover:underline">{shortId(incident.id)} · {incident.evidence.filename}</Link>
                       <p className="text-xs text-muted-foreground">{statusText[incident.status]} · {timeAgo(incident.created_at)}</p>
                     </div>
-                    {incident.impact && <span className="font-mono text-xs text-oxblood">{nf.format(incident.impact.affected_candidate_count)}</span>}
+                    {incident.impact && <span className="font-mono text-xs text-compromise">{nf.format(incident.impact.affected_candidate_count)}</span>}
                   </li>
                 ))}
               </ol>

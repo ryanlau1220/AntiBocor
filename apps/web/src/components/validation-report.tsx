@@ -15,7 +15,7 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
   const shown = questions.reduce((s, q) => s + q.shown_values, 0)
   const digits = Math.max(0, ...questions.map((q) => q.answer_digits))
   const choice = questions.some((q) => q.kind === 'multiple_choice')
-  const mark = (check: FairnessFlag['check']) => flagged.includes(check) && 'rounded-sm bg-oxblood-soft px-1 font-semibold text-oxblood'
+  const mark = (check: FairnessFlag['check']) => flagged.includes(check) && 'rounded-sm bg-compromise-soft px-1 font-semibold text-compromise'
   const part = (check: FairnessFlag['check'], text: string) => <span className={cn('whitespace-nowrap', mark(check))}>{text}</span>
   return (
     <>
@@ -28,7 +28,7 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
 
 export function FlagList({ flags, scenario }: { flags: FairnessFlag[]; scenario: Scenario }) {
   return (
-    <ul className="grid gap-x-6 gap-y-1 text-xs text-oxblood sm:grid-cols-2">
+    <ul className="grid gap-x-6 gap-y-1 text-xs text-compromise sm:grid-cols-2">
       {flags.map((f) => <li key={`${f.check}-${f.objective_id}`}>{objectiveTitle(scenario, f.objective_id)} · {f.detail}</li>)}
     </ul>
   )
@@ -44,7 +44,7 @@ export function ValidationReportDialog({ formId, scenario }: { formId: string; s
       <DialogTrigger asChild><Button variant="ghost" size="sm"><ListChecks /> Validation</Button></DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Validation report · {paperName(scenario, formId)}</DialogTitle></DialogHeader>
-        {report.isError ? <p role="alert" className="text-sm text-oxblood">{report.error.message}</p>
+        {report.isError ? <p role="alert" className="text-sm text-compromise">{report.error.message}</p>
           : report.data ? <ValidationBody report={report.data} scenario={scenario} />
           : <p className="text-sm text-muted-foreground">Checking…</p>}
         <DialogFooter>
@@ -62,9 +62,9 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
   return (
     <div className="space-y-5 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <Badge variant="outline" className={report.passed ? 'border-verdigris/40 bg-verdigris-soft text-verdigris' : 'border-oxblood/40 bg-oxblood-soft text-oxblood'}>{report.passed ? 'Passed' : 'Failed'}</Badge>
+        <Badge variant="outline" className={report.passed ? 'border-verified/40 bg-verified-soft text-verified' : 'border-compromise/40 bg-compromise-soft text-compromise'}>{report.passed ? 'Passed' : 'Failed'}</Badge>
         <span>{validated} of {report.instances.length} questions validated</span>
-        {!report.blueprint_satisfied && <span className="text-oxblood">Blueprint not met</span>}
+        {!report.blueprint_satisfied && <span className="text-compromise">Blueprint not met</span>}
       </div>
       <section>
         <p className="eyebrow mb-1">Overlap</p>
@@ -74,7 +74,7 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
           </TableHeader>
           <TableBody>
             {report.overlap.map((o) => (
-              <TableRow key={o.form_id} className={cn(exceeds(o) && 'bg-oxblood-soft text-oxblood')}>
+              <TableRow key={o.form_id} className={cn(exceeds(o) && 'bg-compromise-soft text-compromise')}>
                 <TableCell className="font-sans">{o.same_paper ? copyName(o.form_id) : paperName(scenario, o.form_id)}{o.same_paper && <Badge variant="outline" className="ml-2 text-muted-foreground">Same paper</Badge>}</TableCell>
                 <TableCell>{o.shared_families}</TableCell>
                 <TableCell>{o.shared_instances}</TableCell>
@@ -94,7 +94,7 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
         <p className="eyebrow">Artifacts</p>
         {report.artifacts.map((a) => (
           <p key={a.kind} className="font-mono text-[10.5px] break-all">
-            <span className={a.intact ? 'text-verdigris' : 'text-oxblood'}>{a.intact ? 'Intact' : 'Altered'}</span> · {a.kind} · {a.sha256}
+            <span className={a.intact ? 'text-verified' : 'text-compromise'}>{a.intact ? 'Intact' : 'Altered'}</span> · {a.kind} · {a.sha256}
           </p>
         ))}
       </section>
