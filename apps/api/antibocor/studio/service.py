@@ -2,7 +2,7 @@
 
 The model drafts wording, parameter ranges, the relation, marking steps and,
 for multiple choice, distractors with their rationales. Code assigns IDs,
-normalises two recurring slips and runs the deterministic gates. A failing
+normalises recurring slips and runs the deterministic gates. A failing
 draft is repaired field group by field group: the model rewrites only the
 fields the failing checks point at, within at most three requests in total.
 The result is a typed draft whose first revision an examiner reviews, edits
@@ -34,7 +34,7 @@ from antibocor.compiler.service import family_report
 from antibocor.domain.expressions import ExpressionError, Var, names, parse_expression, parse_relation, to_sympy
 from antibocor.domain.models import MAX_COMBINATIONS, Label, Objective, QuestionFamily, parse_family
 from antibocor.domain.units import UnitId
-from antibocor.studio.realize import realize
+from antibocor.studio.realize import drop_statements, realize, statement
 from antibocor.studio import StudioError, ollama
 from antibocor.studio.drafts import Attempt, Draft, Format, Revision, snapshot
 from antibocor.studio.gates import CHECK_LABELS, MIN_VALID, PROMPT_EXAMPLE, Validation, citations, failed, validate
@@ -388,6 +388,92 @@ def forward(proposal: NumericProposal) -> tuple[NumericProposal, str, str] | Non
     return proposal.model_copy(update={"computed": rest}), computed.expression, name
 
 
+def _used(proposal: NumericProposal) -> set[str] | None:
+    """Every name the relation, the computed expressions and the steps use; None when one does not parse."""
+    try:
+        used = names(parse_relation(proposal.relation))
+        for expression in [*(c.expression for c in proposal.computed), *(s.expression for s in proposal.steps)]:
+            used |= names(parse_expression(expression))
+    except ExpressionError:
+        return None
+    return used
+
+
+def orient(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Write a relation whose right side is a lone name (``p / h = t``) as ``t = p / h``, so forward() can read it."""
+    try:
+        relation = parse_relation(proposal.relation)
+    except ExpressionError:
+        return proposal, []
+    if not isinstance(relation.right, Var) or isinstance(relation.left, Var):
+        return proposal, []
+    left, right = (side.strip() for side in proposal.relation.split("=", 1))
+    proposal = proposal.model_copy(update={"relation": f"{right} = {left}"})
+    return proposal, [f"Code wrote the relation as {proposal.relation}."]
+
+
+def unstate_twin(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Stop stating the answer restated under another name, so forward() makes that value the computed answer.
+
+    Models often name the answer twice: answer c 'total commission' unused,
+    computed k 'total commission' = s*r/100, and a context that states {k}.
+    When the answer's letter is used nowhere and exactly one computed value
+    carries the answer's label, the sentences that state that value alone are
+    removed in both languages.
+    """
+    used = _used(proposal)
+    answer = proposal.answer
+    twins = [c for c in proposal.computed if c.label_en.casefold() == answer.label_en.casefold()]
+    if used is None or answer.name in used or len(twins) != 1:
+        return proposal, []
+    name = twins[0].name
+    token = "{" + name + "}"
+    if token not in proposal.context_ms + proposal.context_en:
+        return proposal, []
+    dropped_ms, dropped_en = drop_statements(proposal.context_ms, name), drop_statements(proposal.context_en, name)
+    if dropped_ms is None or dropped_en is None:
+        return proposal, []
+    proposal = proposal.model_copy(update={"context_ms": dropped_ms, "context_en": dropped_en})
+    return proposal, [f"Code removed the sentence that stated {name}, the answer {answer.name} under another name."]
+
+
+def relate_answer(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Set a relation that lacks the answer to the one computed value whose expression uses it, the prompt's own rule."""
+    answer = proposal.answer.name
+    try:
+        relation = parse_relation(proposal.relation)
+        users = [c for c in proposal.computed if answer in names(parse_expression(c.expression))]
+    except ExpressionError:
+        return proposal, []
+    if answer in names(relation) or len(users) != 1 or forward(proposal) is not None:
+        return proposal, []
+    proposal = proposal.model_copy(update={"relation": f"{users[0].name} = {users[0].expression}"})
+    return proposal, [f"Code set the relation to the computed value that uses the answer {answer}: {proposal.relation}."]
+
+
+def state_shown(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """State every given, and every computed value declared shown, that a context never places.
+
+    The value forward() would make the answer is left alone: stating it would reveal the answer.
+    """
+    turned = forward(proposal)
+    answer_twin = turned[2] if turned else None
+    contexts = {"ms": proposal.context_ms, "en": proposal.context_en}
+    notes = []
+    for value in [*proposal.givens, *(c for c in proposal.computed if c.shown)]:
+        token = "{" + value.name + "}"
+        missing = [lang for lang, context in contexts.items() if token not in context]
+        if value.name == answer_twin or not missing:
+            continue
+        label = Label(ms=value.label_ms, en=value.label_en)
+        for lang in missing:
+            contexts[lang] = f"{contexts[lang]} {statement(label, value.name, value.unit, lang)}"
+        notes.append(f"Code stated {value.name} in the context; the model declared it shown but never placed it.")
+    if not notes:
+        return proposal, []
+    return proposal.model_copy(update={"context_ms": contexts["ms"], "context_en": contexts["en"]}), notes
+
+
 RANGE_VALUES = 50  # what the prompt asks for; the family language allows 200 per range and 20,000 combinations
 
 
@@ -433,20 +519,28 @@ def bound(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
 
 def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, source: Source, retrieved: Sequence[RetrievedChunk],
            existing: Sequence[QuestionFamily], marks: int) -> tuple[QuestionFamily | None, Validation, list[str]]:
-    """Normalise two recurring slips, build the family and run every gate.
+    """Normalise recurring slips, build the family and run every gate.
 
     Returns the family (None when it cannot be built), its validation and one
     note per normalisation, so the examiner sees what code changed.
     """
     ids = [c.chunk_id for c in retrieved]
     notes = []
-    token = "{" + proposal.answer.name + "}"
+    proposal, note = orient(proposal)
+    notes += note
+    answer = proposal.answer.name
+    token = "{" + answer + "}"
     if token in proposal.context_ms or token in proposal.context_en:
-        # Referring to the unknown by its letter ("find the value of m") reveals
-        # nothing; a placeholder would print its value. Normalise, and say so.
-        letter = proposal.answer.name
-        proposal = proposal.model_copy(update={"context_ms": proposal.context_ms.replace(token, letter), "context_en": proposal.context_en.replace(token, letter)})
-        notes.append(f"Code wrote the answer as the symbol {letter} instead of a value placeholder.")
+        dropped_ms, dropped_en = drop_statements(proposal.context_ms, answer), drop_statements(proposal.context_en, answer)
+        if dropped_ms is not None and dropped_en is not None:
+            # A sentence that only states the answer would print its value; the question already asks for it.
+            proposal = proposal.model_copy(update={"context_ms": dropped_ms, "context_en": dropped_en})
+            notes.append(f"Code removed the sentence that stated the answer {answer}.")
+        else:
+            # Referring to the unknown by its letter ("find the value of m") reveals
+            # nothing; a placeholder would print its value. Normalise, and say so.
+            proposal = proposal.model_copy(update={"context_ms": proposal.context_ms.replace(token, answer), "context_en": proposal.context_en.replace(token, answer)})
+            notes.append(f"Code wrote the answer as the symbol {answer} instead of a value placeholder.")
     restated = [c for c in proposal.computed if c.name == proposal.answer.name]
     if restated:
         # The answer written again as a computed value (t = d/v) duplicates its name. The answer is
@@ -460,6 +554,9 @@ def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, s
         steps.append(proposal.steps[-1].model_copy(update={"marks": marks - len(steps)}))
         proposal = proposal.model_copy(update={"steps": steps})
         notes.append(f"Code set the step marks to {', '.join(str(s.marks) for s in steps)} so they sum to {marks}; the model's marks summed to {total}.")
+    for normalise in (unstate_twin, relate_answer, state_shown):
+        proposal, note = normalise(proposal)
+        notes += note
     proposal, bounded = bound(proposal)
     notes += bounded
     computed_answer = None
