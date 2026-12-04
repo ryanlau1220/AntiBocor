@@ -121,7 +121,7 @@ These findings apply to every route:
 
 ## After the shell
 
-Captured with the same method on the shell commits (code at `f646d7e`, branch `feat/web-examination-atlas`) and the same read-only dev data: original sitting `MATH-DEMO-2`, 5 isolated papers, 24 approved families, no evidence reports. Output: [`screenshots/after-shell/`](screenshots/after-shell/) (20 PNGs and `report.json`).
+Captured with the same method on the shell commits (code at `7877b1c`, branch `feat/web-examination-atlas`) and the same read-only dev data: original sitting `MATH-DEMO-2`, 5 isolated papers, 24 approved families, no evidence reports. Output: [`screenshots/after-shell/`](screenshots/after-shell/) (20 PNGs and `report.json`).
 
 ### Overflow and console, before and after
 
@@ -149,18 +149,21 @@ No request failed in either capture. Compile's overflow came from grids with an 
 
 - The first Tab now focuses "Skip to content" on every route and viewport, and Enter moves focus to `#main`.
 - After a route change, focus moves to `#main` without scrolling, so keyboard and screen-reader users start at the new page.
-- The active stage link has `aria-current="page"` and an ink underline, so the active state does not rely on colour.
+- The active stage link has `aria-current="page"` and an ink underline, so the active state does not rely on colour. The wordmark links home without reporting itself as the current page, so the header announces the current page once.
 - Local AI readiness is a stamp with an icon and text ("Local AI ready" or "Local AI unavailable"). Each model's status is in screen-reader text instead of a `title` tooltip.
 - Reset opens a dialog with a title and a description of what is deleted. Focus starts on Cancel, and Escape closes it and returns focus to the trigger.
 - The EN/BM switch is a labelled group of `aria-pressed` buttons with `lang` attributes, and `<html lang>` follows the choice.
 - At 390 px all five stage links fit on one row with no sideways scrolling. Their status lines appear from 1024 px.
 - The sitting shows its start in Malaysia time (MYT) instead of a day count from the device clock.
-- Under `prefers-reduced-motion: reduce`, animations and transitions last 0.01 ms.
-- At 390 px, Studio shows Draft and Inventory as tabs instead of one long column.
+- Under `prefers-reduced-motion: reduce`, animations and transitions last 0.01 ms and start without delay, so staggered entrances appear together.
+- At 390 px, Studio shows Draft and Inventory as tabs instead of one long column. Both layouts share one tree, so crossing 1024 px keeps unsaved draft edits.
+- The uncertain colour now marks uncertain exposure only. The Compile reserve stamp, the Studio "AI drafted" badge and the template-variable marks use neutral tones.
 
 ### Known limitations
 
-- In BM, only the shell, the shared components and the five page titles are translated. Route bodies stay English until the per-screen tasks.
+- In BM, only the shell, the shared components and the five page titles are translated. Route bodies stay English until the per-screen tasks. `<html lang="ms">` still covers those English bodies, so a screen reader reads them with Malay pronunciation until each screen is translated.
+- **UX-07:** Recovery still uses the uncertain colour for the selected reserve and its radio accent.
+- **UX-08:** Forensics still uses the uncertain colour for the photo region boxes and the fusion lead.
 - The per-screen redesigns (UX-03 to UX-08) are still pending, so findings such as the Control Room reach from the original compilation and the Forensics "First seen" device-clock default remain.
 - The scenario selector is a slot (`scenarioSlot`) that waits for the scenario API. Today it shows a read-only "Synthetic scenario" stamp and the candidate total.
 - The sitting selector is read-only and shows the original compilation's sitting.
