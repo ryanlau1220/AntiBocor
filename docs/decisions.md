@@ -44,6 +44,10 @@ Departures from the HANDOFF baseline and the reasons for them. Measurements were
 - **Source copyright.** Imported original PDF/text files stay in the local content-addressed artifact store; extracted text and chunks stay in the local database. Imports require an attribution and reject documents producing more than 200 chunks. The API and UI expose only summaries and, per retrieved chunk, its code, page, an excerpt of at most 200 characters and the attribution; no route returns full source text.
 - **Frontend.** TanStack Start with file routes, TanStack Query, the Hey API client generated from FastAPI's OpenAPI, Tailwind CSS v4 with shadcn/ui components, KaTeX for math rendered from the same expression trees as the Typst papers, and Cytoscape for the dependency graph.
 
+## Studio authoring model (pre-registered)
+
+- **Switch rule, written before the ExamIR 4.0 benchmark.** qwen3:8b, qwen3:4b, qwen2.5:7b, gemma3:4b and llama3.1:8b are screened on the 16 dev cases of `evals/studio_cases.json`, one model at a time, warmed, with the load recorded. qwen3:8b and the screening alternative with the most gate passes (then the lower median draft time) run the full 24 cases. `OLLAMA_MODEL`'s default changes in `studio/ollama.py` and `.env.example` only if that alternative, on the full set, has at least qwen3:8b's gate passes, at least its blinded-usable count, and a median draft time at least 20% lower. Otherwise qwen3:8b stays.
+
 ## Forensics and recovery
 
 - **Historical evidence.** Archived papers are compared separately using codes, wording, numbers and equations; they cannot automatically create a current batch scope. Matching current instances and families are offered only for examiner review. The bounded search currently covers at most 25 historical papers and explicitly reports an incomplete search beyond that limit. Historical matching does not use semantic ranking.
