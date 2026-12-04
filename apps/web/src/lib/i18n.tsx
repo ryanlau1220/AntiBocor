@@ -11,6 +11,7 @@ const en = {
   nav: {
     label: 'Workflow',
     controlRoom: 'Control room',
+    network: 'Network',
     author: 'Author',
     compile: 'Compile',
     detect: 'Detect',
@@ -191,6 +192,7 @@ const ms: Messages = {
   nav: {
     label: 'Aliran kerja',
     controlRoom: 'Bilik kawalan',
+    network: 'Rangkaian',
     author: 'Gubal',
     compile: 'Susun',
     detect: 'Kesan',

@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { API } from './env'
-const routes = ['/', '/studio', '/compile', '/forensics', '/recovery']
+const routes = ['/', '/studio', '/network', '/compile', '/forensics', '/recovery']
 async function compiled(request: APIRequestContext) {
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   const compilation = await (await request.post(`${API}/compile`, { data: {} })).json()
@@ -24,12 +24,12 @@ test('the skip link and stage navigation move keyboard focus to the page', async
   await expect(page.locator('#main')).toBeFocused()
   const nav = page.getByRole('navigation', { name: 'Workflow' })
   const links = nav.getByRole('link')
-  await expect(links).toHaveCount(5)
-  for (const [index, name] of [/^Control room$/, /^1\s*Author/, /^2\s*Compile/, /^3\s*Detect/, /^4\s*Recover/].entries()) await expect(links.nth(index)).toHaveAccessibleName(name)
+  await expect(links).toHaveCount(6)
+  for (const [index, name] of [/^Control room$/, /^Network$/, /^1\s*Author/, /^2\s*Compile/, /^3\s*Detect/, /^4\s*Recover/].entries()) await expect(links.nth(index)).toHaveAccessibleName(name)
   await expect(links.nth(0)).toHaveAttribute('aria-current', 'page')
   await nav.getByRole('link', { name: /Compile/ }).click()
   await expect(page).toHaveURL(/\/compile$/)
-  await expect(links.nth(2)).toHaveAttribute('aria-current', 'page')
+  await expect(links.nth(3)).toHaveAttribute('aria-current', 'page')
   await expect(links.nth(0)).not.toHaveAttribute('aria-current', 'page')
   await expect(page.locator('#main')).toBeFocused()
 })
@@ -38,7 +38,7 @@ test('the interface language switches to Bahasa Melayu and persists', async ({ p
   // The navigation's own label is translated too, so find it by position.
   const nav = page.locator('header nav')
   await page.getByRole('group', { name: 'Interface language' }).getByRole('button', { name: 'BM', exact: true }).click()
-  for (const label of ['Bilik kawalan', 'Gubal', 'Susun', 'Kesan', 'Pulih']) await expect(nav.getByRole('link', { name: new RegExp(label) })).toBeVisible()
+  for (const label of ['Bilik kawalan', 'Rangkaian', 'Gubal', 'Susun', 'Kesan', 'Pulih']) await expect(nav.getByRole('link', { name: new RegExp(label) })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'ms')
   await expect(page.getByRole('button', { name: 'BM', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
