@@ -8,7 +8,7 @@ from antibocor.compiler.fixtures import OBJECTIVES, demo_families
 from antibocor.studio.drafts import Attempt, Draft, Revision
 from antibocor.studio.gates import failed
 from antibocor.studio.retrieval import RetrievedChunk
-from antibocor.studio.service import Proposal, assess
+from antibocor.studio.service import NumericProposal, assess
 from antibocor.studio.sources import DEFAULT_SOURCE, excerpt, summarize
 from tests.test_studio import DIGEST, GOOD
 
@@ -23,12 +23,12 @@ def draft(status="validated"):
     if status == "failed":
         family, validation, notes = None, failed("language", [LANGUAGE_ERROR]), []
     else:
-        family, validation, notes = assess(Proposal.model_validate(GOOD), objective=OBJECTIVES[1], family_id="ai.variation.001", source=DEFAULT_SOURCE,
+        family, validation, notes = assess(NumericProposal.model_validate(GOOD), objective=OBJECTIVES[1], family_id="ai.variation.001", source=DEFAULT_SOURCE,
                                            retrieved=retrieved, existing=demo_families(), marks=3)
     now = datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)
-    attempt = Attempt(attempt=1, model="qwen3:8b", model_digest=DIGEST, temperature=0.2, seed=1, latency_ms=61000, prompt_tokens=900, output_tokens=210,
+    attempt = Attempt(attempt=1, kind="draft", fields=["quantities", "context", "source_chunk_ids", "steps"], patch=None, model="qwen3:8b", model_digest=DIGEST, temperature=0.2, seed=1, latency_ms=61000, prompt_tokens=900, output_tokens=210,
                       proposal=GOOD, errors=[c.detail for c in validation.checks if not c.passed])
-    return Draft(id="draft-1", objective_id="relations.variation", family_id="ai.variation.001", status=status, source=summarize(DEFAULT_SOURCE), retrieved=retrieved,
+    return Draft(id="draft-1", objective_id="relations.variation", family_id="ai.variation.001", format="numeric", brief=None, status=status, source=summarize(DEFAULT_SOURCE), retrieved=retrieved,
                  embedding_model="bge-m3", attempts=[attempt], revisions=[Revision(version=1, author="model", at=now, notes=notes, family=family, validation=validation)],
                  created_at=now, decided_at=None, approved_version=None, family_record_id=None)
 
@@ -48,7 +48,7 @@ def test_surface_shows_source_wording_samples_and_every_check():
     family, validation = d.current.family, d.current.validation
     texts = [plain(c["text"]) for c in items.values() if c["component"] == "Text"]
     assert {c["component"] for c in items.values()} <= {"Column", "Row", "Card", "Text"}
-    assert [c["id"] for c in items.values() if c["component"] == "Card"] == ["source", "wording", "quantities", "structure", "samples", "checks"]
+    assert [c["id"] for c in items.values() if c["component"] == "Card"] == ["source", "wording", "quantities", "structure", "working", "samples", "checks"]
     assert "2.1.1 · p. 3 · match 0.81 (lexical 1.00, semantic 0.62)" in texts
     assert d.retrieved[0].excerpt in texts and len(d.retrieved[0].excerpt) <= 200
     assert f"{DEFAULT_SOURCE.title} — {DEFAULT_SOURCE.attribution}" in texts
@@ -62,7 +62,7 @@ def test_surface_shows_source_wording_samples_and_every_check():
         cells = [items[c] for c in items[f"sample_{i}"]["children"]]
         assert [plain(c["text"]) for c in cells] == [item.stem.ms, item.stem.en, f"Answer RM {item.answer}"] and [c.get("weight") for c in cells] == [1, 1, None]
     checks = [t for t in texts if t.startswith(("Passed · ", "Failed · "))]
-    assert len(checks) == len(validation.checks) == 11 and all(t.startswith("Passed · ") for t in checks)
+    assert len(checks) == len(validation.checks) == 12 and all(t.startswith("Passed · ") for t in checks)
     assert "Passed · No structural sibling in the inventory: Shares its arithmetic structure with demo.variation.005, but the wording differs" in checks
     assert "Version 1 · passes every check" in texts
     event = review_event(d)

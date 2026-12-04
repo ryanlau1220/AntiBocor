@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError
 
@@ -21,8 +21,19 @@ from antibocor.studio.retrieval import RetrievedChunk
 from antibocor.studio.sources import SourceSummary, StrictModel
 
 
+Format = Literal["numeric", "multiple_choice"]
+Brief = Annotated[str, Field(min_length=1, max_length=200)]
+
+
 class Attempt(StrictModel):
+    """One model request. A draft writes every field; a repair writes only ``fields`` and ``patch`` is its output.
+
+    ``proposal`` is the full proposal after merging, or None when the output did not parse.
+    """
     attempt: int = Field(ge=1)
+    kind: Literal["draft", "repair"]
+    fields: list[str]
+    patch: dict | None
     model: str
     model_digest: str
     temperature: float
@@ -47,6 +58,8 @@ class Draft(StrictModel):
     id: str
     objective_id: str
     family_id: str
+    format: Format
+    brief: Brief | None
     status: Literal["failed", "validated", "approved", "rejected"]
     source: SourceSummary
     retrieved: list[RetrievedChunk]

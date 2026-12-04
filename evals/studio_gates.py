@@ -30,7 +30,7 @@ from pydantic_evals.reporting import EvaluationReportAdapter, ReportAnalysis, Ta
 from antibocor.compiler.fixtures import MARKS, OBJECTIVES, demo_families  # noqa: E402
 from antibocor.studio import gates  # noqa: E402
 from antibocor.studio.retrieval import RetrievedChunk  # noqa: E402
-from antibocor.studio.service import Proposal, assess  # noqa: E402
+from antibocor.studio.service import NumericProposal, assess  # noqa: E402
 from antibocor.studio.sources import DEFAULT_SOURCE, excerpt  # noqa: E402
 
 OBJECTIVE = OBJECTIVES[1]
@@ -42,6 +42,7 @@ GOOD = {"answer": {"name": "k", "min": 2, "max": 9, "step": 1, "unit": "RM", "la
         "computed": [{"name": "r", "expression": "k*p", "unit": "RM", "label_ms": "kos", "label_en": "cost", "shown": True}], "relation": "r = k*p", "show_relation": False,
         "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
         "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
+        "steps": [{"expression": "r/p", "marks": 3, "label_ms": "kos dibahagi bilangan helaian", "label_en": "cost divided by the number of sheets"}],
         "source_chunk_ids": ["sec-2-variation"]}
 # Retrieval is not under test: every case sees the variation section as the one retrieved chunk.
 _SECTION = next(chunk for chunk in DEFAULT_SOURCE.chunks if chunk.id == "sec-2-variation")
@@ -49,11 +50,11 @@ RETRIEVED = [RetrievedChunk(chunk_id=_SECTION.id, code=_SECTION.code, page=_SECT
                             sha256=_SECTION.sha256, lexical=1.0, semantic=1.0, score=1.0)]
 
 
-def assessed(proposal: Proposal, family_id: str, existing: list) -> tuple:
+def assessed(proposal: NumericProposal, family_id: str, existing: list) -> tuple:
     return assess(proposal, objective=OBJECTIVE, family_id=family_id, source=DEFAULT_SOURCE, retrieved=RETRIEVED, existing=existing, marks=MARKS[OBJECTIVE.id])
 
 
-_COPY = assessed(Proposal.model_validate(GOOD), "ai.variation.009", demo_families())[0].model_copy(update={"approval_status": "approved"})
+_COPY = assessed(NumericProposal.model_validate(GOOD), "ai.variation.009", demo_families())[0].model_copy(update={"approval_status": "approved"})
 INVENTORY = {"demo": demo_families(), "with_copy": [*demo_families(), _COPY]}
 
 
@@ -66,7 +67,7 @@ class GateCase:
 def check(case: GateCase) -> dict:
     """The gates' result for one proposal: the schema first, then every gate assess() runs."""
     try:
-        proposal = Proposal.model_validate(case.proposal)
+        proposal = NumericProposal.model_validate(case.proposal)
     except ValidationError as exc:
         # The wording the authoring loop gives an attempt that does not parse.
         family, notes = None, []

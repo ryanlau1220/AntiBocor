@@ -2,9 +2,10 @@
 
 Run from apps/api:  uv run python ../../evals/studio.py [--model qwen3:8b] [--runs 2]
 Every run drafts one family per objective through the app's own pipeline
-(hybrid retrieval, the Pydantic AI agent with at most three attempts, the
-deterministic gates) and records retrieval scores, every attempt with the
-model digest, latency, token counts and failed checks, and a summary with the
+(hybrid retrieval, a full draft and targeted repairs within three model
+requests, the deterministic gates) and records retrieval scores, every attempt
+with its kind (draft or repair), the field groups it wrote, the model digest,
+latency, token counts and failed checks, and a summary with the
 pass count, latency, resident size and load average.
 No model judge is used; passing the deterministic gates is not a quality verdict.
 """
@@ -60,7 +61,7 @@ def draft_row(run: int, objective_id: str, events: list[dict], seconds: float) -
     attempts = []
     for a in draft.attempts:
         names = failed.get(f"validate_attempt_{a.attempt}", [])
-        attempts.append({**a.model_dump(include={"attempt", "model", "model_digest", "temperature", "latency_ms", "prompt_tokens", "output_tokens", "proposal"}),
+        attempts.append({**a.model_dump(include={"attempt", "kind", "fields", "model", "model_digest", "temperature", "latency_ms", "prompt_tokens", "output_tokens", "proposal", "patch"}),
                          "failed": [{"check": n, "detail": d} for n, d in zip(names, a.errors)]})
     revision = draft.revisions[-1]
     return {"run": run, "objective": objective_id, "status": draft.status, "seconds": round(seconds, 1),
@@ -92,7 +93,7 @@ def main() -> None:
                 continue
             rows.append(draft_row(run, objective.id, events, time.monotonic() - started))
             row = rows[-1]
-            print(f"{run} {objective.id:22} {row['status']:9} {row['seconds']:6.1f}s {[[f['check'] for f in a['failed']] for a in row['attempts']]}", flush=True)
+            print(f"{run} {objective.id:22} {row['status']:9} {row['seconds']:6.1f}s {[(a['kind'], a['fields'], [f['check'] for f in a['failed']]) for a in row['attempts']]}", flush=True)
     drafted = [r for r in rows if r["status"] != "error"]
     passed = [r for r in drafted if r["status"] == "validated"]
     seconds = [r["seconds"] for r in drafted]

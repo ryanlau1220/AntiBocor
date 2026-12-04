@@ -6,7 +6,7 @@ from pydantic_ai.models.function import FunctionModel
 
 from antibocor.studio import StudioError, ollama
 from tests.test_api import AGENT, sse
-from tests.test_studio import DIGEST, GOOD, fake_embed, fake_model, standards_pdf
+from tests.test_studio import CHOICE, DIGEST, GOOD, fake_embed, fake_model, standards_pdf
 
 
 def import_standards(client, tmp_path):
@@ -15,8 +15,12 @@ def import_standards(client, tmp_path):
     return response.json()
 
 
-def run(client, source_id):
-    return sse(client.post("/api/agents/studio/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": "relations.variation", "source_id": source_id}}))
+def start(client, **props):
+    return client.post("/api/agents/studio/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": "relations.variation", **props}})
+
+
+def run(client, source_id, **props):
+    return sse(start(client, source_id=source_id, **props))
 
 
 def review(client, draft_id):
@@ -80,6 +84,21 @@ def test_draft_records_learning_standard_retrieval(client, tmp_path, monkeypatch
     assert ref["chunk_id"] in {c["chunk_id"] for c in draft["retrieved"]} and ref["page"] in {1, 2}
     labels = next(e["value"]["chunks"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "retrieve_sources")
     assert all(re.fullmatch(r"\d+\.\d+\.\d+ \(p\. \d\)", label) for label in labels)
+
+
+def test_format_and_brief_reach_the_draft(client, monkeypatch):
+    sent = fake_model(monkeypatch, iter([CHOICE]))
+    events = run(client, "synthetic-curriculum-v2", format="multiple_choice", brief="Use a school canteen.")
+    assert events[-1]["type"] == "RUN_FINISHED" and events[-1]["result"]["status"] == "validated", events[-1]
+    draft = stored(client, events[-1]["result"]["draft_id"])
+    assert (draft["format"], draft["brief"]) == ("multiple_choice", "Use a school canteen.") and draft["revisions"][-1]["family"]["kind"] == "multiple_choice"
+    assert [(a["kind"], a["patch"]) for a in draft["attempts"]] == [("draft", None)]
+    assert 'Examiner brief: "Use a school canteen."' in sent[0][0][-1].parts[0].content
+    result = next(e["value"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "validate_attempt_1")
+    assert result == {"step": "validate_attempt_1", "fields": ["quantities", "context", "source_chunk_ids", "steps", "distractors"], "errors": []}
+    for props in ({"format": "essay"}, {"brief": "x" * 201}, {"brief": ""}):
+        assert start(client, **props).status_code == 422
+    assert len(sent) == 1
 
 
 def test_unavailable_embedding_model_ends_with_an_actionable_error(client, monkeypatch):

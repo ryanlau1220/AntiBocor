@@ -19,7 +19,7 @@ from antibocor.domain.models import QuestionFamily
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.db import Session
 from antibocor.studio import StudioError, drafts
-from antibocor.studio.drafts import Approval, Draft, DraftError, Preview, PreviewRequest, RevisionRequest
+from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, Preview, PreviewRequest, RevisionRequest
 from antibocor.studio.service import author
 from antibocor.studio.sources import DEFAULT_SOURCE, SourceSummary, make_source, summarize
 from antibocor.studio.pdf_worker import extract_pdf
@@ -33,6 +33,8 @@ class StudioRunProps(BaseModel):
     model_config = ConfigDict(extra="forbid")
     objective_id: str
     source_id: str = DEFAULT_SOURCE.id
+    format: Format = "numeric"
+    brief: Brief | None = None
 
 
 class ReviewRunProps(BaseModel):
@@ -97,7 +99,8 @@ def studio_agent_run(input: RunAgentInput):
     try:
         props = StudioRunProps.model_validate(input.forwarded_props)
     except ValidationError as exc:
-        raise HTTPException(422, "forwardedProps must contain objective_id and may contain source_id") from exc
+        raise HTTPException(422, "forwardedProps must contain objective_id and may contain source_id, format ('numeric' or 'multiple_choice') "
+                                 "and a brief of at most 200 characters") from exc
     _run_ids(input)
     objective = require(state.objective(props.objective_id), 422, "Choose a known objective")
     with lock, Session() as session:
@@ -118,7 +121,7 @@ def studio_agent_run(input: RunAgentInput):
             repository.save_draft(session, draft)
             session.commit()
 
-    run = lambda: author(objective, source, existing, family_id=family_id, marks=MARKS.get(objective.id, 3))  # noqa: E731
+    run = lambda: author(objective, source, existing, family_id=family_id, marks=MARKS.get(objective.id, 3), format=props.format, brief=props.brief)  # noqa: E731
     async def events():
         try:
             async for event in stream_studio(run, input.thread_id, input.run_id, save):

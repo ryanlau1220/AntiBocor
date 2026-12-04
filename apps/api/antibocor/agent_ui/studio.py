@@ -29,7 +29,7 @@ async def stream_studio(run: Callable[[], AsyncIterator[dict[str, Any]]], thread
                 yield encoder.encode(StepStartedEvent(step_name=event["name"]))
             else:
                 yield encoder.encode(StepFinishedEvent(step_name=event["name"]))
-                detail = {key: event[key] for key in ("chunks", "errors") if key in event}
+                detail = {key: event[key] for key in ("chunks", "fields", "errors") if key in event}
                 if detail:
                     yield encoder.encode(CustomEvent(name="antibocor.step_result", value={"step": event["name"], **detail}))
         if draft is None:

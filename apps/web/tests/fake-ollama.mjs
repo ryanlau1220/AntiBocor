@@ -1,5 +1,5 @@
 // A deterministic stand-in for the Ollama endpoints the API uses, so browser tests never load a model.
-// The chat endpoint answers with one valid variation proposal citing the first source its prompt lists.
+// The chat endpoint answers with one valid numeric variation proposal citing the first source its prompt lists.
 // Usage: node tests/fake-ollama.mjs <port>. GET /__calls returns how often each endpoint was called.
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -15,9 +15,10 @@ const PROPOSAL = {
   show_relation: false,
   context_ms: 'Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.',
   context_en: 'The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.',
+  steps: [{ expression: 'r/p', marks: 3, label_ms: 'kos dibahagi bilangan helaian', label_en: 'cost divided by the number of sheets' }],
 }
 
-const calls = { chat: 0, embed: 0, show: 0, tags: 0 }
+const calls = { chat: 0, embed: 0, show: 0, tags: 0, generate: 0 }
 /** The proposal citing the first chunk listed under 'Sources:' in the user prompt, as '[<chunk id>] <text>'. */
 function proposal(messages) {
   const content = messages.find((message) => message.role === 'user')?.content ?? ''
@@ -46,6 +47,11 @@ const routes = {
       choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(proposal(body.messages)) }, finish_reason: 'stop' }],
       usage: { prompt_tokens: 900, completion_tokens: 200, total_tokens: 1100 },
     }
+  },
+  // The warm-up request: Ollama loads the weights and generates nothing.
+  'POST /api/generate': (body) => {
+    calls.generate += 1
+    return { model: body.model, done: true, done_reason: 'load' }
   },
   'POST /api/embed': (body) => {
     calls.embed += 1

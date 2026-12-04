@@ -15,7 +15,7 @@ from rapidfuzz import fuzz
 import sympy as sp
 
 from antibocor.compiler.service import family_report, generate_instances, siblings, structure
-from antibocor.domain.expressions import PLACEHOLDER, parse_expression, parse_relation, to_sympy
+from antibocor.domain.expressions import PLACEHOLDER, evaluate, parse_expression, parse_relation, to_sympy
 from antibocor.domain.models import MultipleChoiceFamily, NumericFamily, QuestionFamily, QuestionInstance
 from antibocor.domain.semantics import assess_semantics
 from antibocor.studio.sources import StrictModel
@@ -33,6 +33,8 @@ PROMPT_EXAMPLE = {
     "relation": "2*(l + w) = p", "show_relation": False,
     "context_ms": "Sebuah segi empat tepat mempunyai panjang {l} cm dan perimeter {p} cm.",
     "context_en": "A rectangle has a length of {l} cm and a perimeter of {p} cm.",
+    "steps": [{"expression": "p/2", "marks": 1, "label_ms": "separuh perimeter", "label_en": "half the perimeter"},
+              {"expression": "p/2 - l", "marks": 2, "label_ms": "tolak panjang", "label_en": "subtract the length"}],
     "source_chunk_ids": ["sec-0"],
 }
 EXAMPLE_FAMILY = NumericFamily.model_validate({
@@ -113,13 +115,32 @@ def citations(cited: Sequence[str], retrieved_ids: Collection[str]) -> Check:
     return Check(name="citations", passed=True, detail=f"Cites {', '.join(cited)}")
 
 
-def _instances(report: dict) -> Check:
+def _bare(family: QuestionFamily) -> NumericFamily:
+    """The family as a numeric question without marking steps: only its relation decides which combinations work."""
+    return NumericFamily.model_validate({**family.model_dump(exclude={"kind", "distractors"}), "steps": []})
+
+
+def _shortfall(family: QuestionFamily) -> str | None:
+    """Why combinations whose relation works were still rejected: the marking steps or the options, else None."""
+    if not family.steps and not isinstance(family, MultipleChoiceFamily):
+        return None
+    if family_report(_bare(family))["valid"] < MIN_VALID:
+        return None
+    if family.steps and family_report(family.model_copy(update={"steps": []}))["valid"] >= MIN_VALID:
+        return "keep every marking step a positive whole number ending at the answer; correct the marking steps."
+    return "keep four distinct positive whole-number options; change the distractors so none equals the answer or another option."
+
+
+def _instances(family: QuestionFamily, report: dict) -> Check:
     valid, checked = report["valid"], report["checked"]
     if valid >= MIN_VALID:
         return Check(name="instances", passed=True, detail=f"{valid} of {checked} sampled combinations give one positive whole-number answer")
     if valid == checked:
         # Every combination works; there are simply too few of them.
         return Check(name="instances", passed=False, detail=f"Only {report['combinations']} parameter combinations exist; at least {MIN_VALID} are needed. Widen the parameter ranges.")
+    cause = _shortfall(family)
+    if cause:
+        return Check(name="instances", passed=False, detail=f"Only {valid} of {checked} sampled combinations {cause}")
     return Check(name="instances", passed=False, detail=f"Only {valid} of {checked} sampled combinations give one positive whole-number answer; "
                                                         "compute the shown values from the answer instead of sampling them.")
 
@@ -154,7 +175,10 @@ def _novelty(family: QuestionFamily, existing: Sequence[QuestionFamily]) -> Chec
 
 
 def _distractors(family: MultipleChoiceFamily) -> Check:
-    """The distractors must differ from the symbolic solution and from one another."""
+    """Every distractor names its error in both languages and differs from the symbolic solution and from the others."""
+    unexplained = [d.expression for d in family.distractors if not d.rationale.ms.strip() or not d.rationale.en.strip()]
+    if unexplained:
+        return Check(name="distractors", passed=False, detail=f"The distractor {unexplained[0]} needs a Malay and an English rationale naming the error.")
     symbols = {q.name: sp.Symbol(q.name, positive=True) for q in family.quantities}
     relation = parse_relation(family.relation)
     unknown = symbols[family.unknown]
@@ -174,11 +198,27 @@ def _distractors(family: MultipleChoiceFamily) -> Check:
     return Check(name="distractors", passed=True, detail="Each distractor differs from the answer and from the others")
 
 
+def _reaches(family: QuestionFamily, item: QuestionInstance) -> bool:
+    try:
+        values = [evaluate(parse_expression(step.expression), item.values) for step in family.steps]
+    except ZeroDivisionError:
+        return False
+    return all(v.denominator == 1 and v > 0 for v in values) and values[-1] == int(item.answer)
+
+
 def _working(family: QuestionFamily) -> Check:
-    """Report how many of three samples' last marking step reaches the answer."""
-    items = generate_instances(family, seed=0, limit=3)
-    reached = sum(1 for item in items if item.working and item.working[-1].value == item.answer)
-    return Check(name="working", passed=reached == len(items) and bool(items), detail=f"{reached} of {len(items)} samples' last step equals the answer")
+    """Every marking step is a positive whole number and the last equals the answer, in three samples of the bare family.
+
+    The family's own marks fix the step marks: the family language rejects steps whose marks do not sum to them.
+    """
+    items = generate_instances(_bare(family), seed=0, limit=3)
+    reached = sum(_reaches(family, item) for item in items)
+    if not items:
+        return Check(name="working", passed=False, detail="No valid instance was generated, so the marking steps could not be checked.")
+    if reached != len(items):
+        return Check(name="working", passed=False, detail=f"The last marking step equals the answer in only {reached} of {len(items)} samples; "
+                                                          "each step must be a positive whole number and the last must compute the answer from shown values.")
+    return Check(name="working", passed=True, detail=f"The last marking step equals the answer in {reached} of {len(items)} samples")
 
 
 def validate(family: QuestionFamily, *, retrieved_ids: Collection[str], existing: Sequence[QuestionFamily]) -> Validation:
@@ -189,7 +229,7 @@ def validate(family: QuestionFamily, *, retrieved_ids: Collection[str], existing
     checks = [
         Check(name="language", passed=True, detail="The relation, values and both stems follow every rule"),
         citations([ref.chunk_id for ref in family.source_refs], retrieved_ids),
-        _instances(report),
+        _instances(family, report),
         Check(name="answers", passed=True, detail=f"{distinct} different answers occur") if distinct >= MIN_ANSWERS
         else Check(name="answers", passed=False, detail=f"Fewer than {MIN_ANSWERS} different answers occur; widen the parameter ranges."),
         _concealment(shown),

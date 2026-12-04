@@ -50,6 +50,18 @@ def chat_model(model: str, client: httpx2.AsyncClient) -> Model:
     return OllamaModel(model, provider=OllamaProvider(base_url=endpoint() + "/v1", http_client=client))
 
 
+def warm(model: str, keep_alive: str = "30m") -> None:
+    """Load the model's weights without generating, so the first draft request does not wait for them.
+
+    A failure is not reported here: the draft request that follows reports an unavailable model.
+    """
+    try:
+        with _client(180.0) as client:
+            client.post(endpoint() + "/api/generate", json={"model": model, "keep_alive": keep_alive}).raise_for_status()
+    except httpx.HTTPError:
+        pass
+
+
 def embed(model: str, texts: list[str]) -> list[list[float]]:
     """One finite vector per input text, in order."""
     unavailable = StudioError("embedding_unavailable", f"The local embedding model {model} is unavailable. Start Ollama and run `ollama pull {model}`.")
