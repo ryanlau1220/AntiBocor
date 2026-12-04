@@ -22,6 +22,10 @@ Run `apps/api/.venv/bin/python evals/containment.py` from the repository root. I
 
 The fixture has 3,560 candidates: Perak 1,160, Selangor 1,640 and Sabah 760. In the recorded run, every isolated scope reached only its own batch (1,160, 1,640 or 760 candidates), and every shared-paper scope reached all three batches (3,560 candidates), because every copy carries the same questions. This is dependency exposure under the stated fixture assumptions, not observed leak spread, a resit count, expected savings, or a national-scale claim. There is no assumed probability distribution over which item leaks. Different solver or fixture inputs can change these numbers.
 
+## Network scale
+
+Run `uv run --locked python ../../evals/network_scale.py` from `apps/api` (or `./manage.sh eval network-scale`); it needs no database and no model. It generates seeded synthetic networks (seed 7, three centres per batch, 100 to 1,200 candidates per centre) with 3, 6, 12, 24 and 48 batches, and compiles the quick blueprint against the 24 demonstration families for each, with `max_shared_families` 0 and 1. The report (a new artifact path; `--output` overrides it) records per run the generator parameters, batches, papers requested (batches plus reserves), candidates, the solver status or the `CompilationError` code with its detail and shortages, the wall seconds, and CP-SAT's wall and deterministic time; and the machine, CPU count and load averages. It does not use the database, so it measures the compiler alone. Solver times depend on the CPU and its load. Current figures are in [docs/evaluation.md](../docs/evaluation.md).
+
 ## Studio authoring
 With the database running (start it from the repository root with `./manage.sh db-up`), Ollama running and the model and `bge-m3` pulled, run from `apps/api`:
 ```sh

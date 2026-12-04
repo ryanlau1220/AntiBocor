@@ -46,6 +46,7 @@ The database must be running (`./manage.sh db-up`). pytest creates and drops its
 ./manage.sh eval forensics      # OCR and bge-m3; about 5 min
 ./manage.sh eval local-first    # live draft and two forensic runs; 1–10 min
 ./manage.sh eval studio         # 8 live drafts; 20–40 min on CPU
+./manage.sh eval network-scale  # compiler on generated networks, no model or database; about 3 min
 ```
 
 See [implementation decisions](docs/decisions.md) and [evaluation notes](docs/evaluation.md). The product brief is [HANDOFF.md](HANDOFF.md).
