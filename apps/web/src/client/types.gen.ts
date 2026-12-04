@@ -169,6 +169,41 @@ export type Assignment = {
 };
 
 /**
+ * AssignmentPreview
+ */
+export type AssignmentPreview = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Before Form Id
+     */
+    before_form_id: string;
+    /**
+     * After Form Id
+     */
+    after_form_id: string;
+    /**
+     * Questions
+     */
+    questions: Array<QuestionChange>;
+    /**
+     * Retained Family Ids
+     */
+    retained_family_ids: Array<string>;
+    /**
+     * Removed Family Ids
+     */
+    removed_family_ids: Array<string>;
+    /**
+     * Added Family Ids
+     */
+    added_family_ids: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
  * AssistantMessage
  *
  * An assistant message.
@@ -921,6 +956,47 @@ export type CsvError = {
      * Message
      */
     message: string;
+};
+
+/**
+ * CumulativeExposure
+ *
+ * Confirmed exposure across incidents; structural siblings are uncertain and stay usable.
+ */
+export type CumulativeExposure = {
+    /**
+     * Incidents
+     */
+    incidents: Array<IncidentExposure>;
+    /**
+     * Instance Ids
+     */
+    instance_ids: Array<string>;
+    /**
+     * Family Ids
+     */
+    family_ids: Array<string>;
+    /**
+     * Affected Batch Ids
+     */
+    affected_batch_ids: Array<string>;
+    /**
+     * Affected Candidate Count
+     */
+    affected_candidate_count: number;
+    /**
+     * Compromised Reserve Ids
+     */
+    compromised_reserve_ids: Array<string>;
+    /**
+     * Allocated Reserve Ids
+     */
+    allocated_reserve_ids: Array<string>;
+    /**
+     * Structural Siblings
+     */
+    structural_siblings: Array<StructuralSibling>;
+    [key: string]: unknown;
 };
 
 /**
@@ -1739,6 +1815,42 @@ export type Incident = {
      * Decisions
      */
     decisions?: Array<Decision> | null;
+    /**
+     * Analysed At
+     */
+    analysed_at?: string | null;
+    [key: string]: unknown;
+};
+
+/**
+ * IncidentExposure
+ */
+export type IncidentExposure = {
+    /**
+     * Incident Id
+     */
+    incident_id: string;
+    /**
+     * Status
+     */
+    status: 'confirmed' | 'planned' | 'resolved';
+    scope: ConfirmedScope;
+    /**
+     * Confirmed At
+     */
+    confirmed_at: string;
+    /**
+     * Instance Count
+     */
+    instance_count: number;
+    /**
+     * Family Count
+     */
+    family_count: number;
+    /**
+     * Affected Candidate Count
+     */
+    affected_candidate_count: number;
     [key: string]: unknown;
 };
 
@@ -2607,6 +2719,70 @@ export type OperationalAssumptions = {
 };
 
 /**
+ * OptionExposure
+ */
+export type OptionExposure = {
+    /**
+     * Candidates Switched
+     */
+    candidates_switched: number;
+    /**
+     * Candidates Delayed
+     */
+    candidates_delayed: number;
+    /**
+     * Uncertain Related Candidates
+     */
+    uncertain_related_candidates: number;
+    /**
+     * Reserves With Uncertain Overlap
+     */
+    reserves_with_uncertain_overlap: number;
+    /**
+     * Excluded Family Count
+     */
+    excluded_family_count: number;
+    [key: string]: unknown;
+};
+
+/**
+ * OptionTiming
+ */
+export type OptionTiming = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * At
+     */
+    at: string | null;
+    /**
+     * Hours
+     */
+    hours: number | null;
+    /**
+     * Source
+     */
+    source: 'recorded' | 'computed' | 'user_entered' | 'not_entered' | 'undetermined';
+    [key: string]: unknown;
+};
+
+/**
+ * OptionsRequest
+ */
+export type OptionsRequest = {
+    /**
+     * Reserve Lead Hours
+     */
+    reserve_lead_hours?: number | null;
+    /**
+     * Replacement Lead Hours
+     */
+    replacement_lead_hours?: number | null;
+};
+
+/**
  * Overlap
  */
 export type Overlap = {
@@ -2825,7 +3001,7 @@ export type Plan = {
     /**
      * Kind
      */
-    kind: 'reserve' | 'replacement' | 'resit';
+    kind: 'reserve' | 'replacement' | 'resit' | 'reschedule';
     /**
      * Applied
      */
@@ -2864,6 +3040,10 @@ export type Plan = {
      */
     shortages?: Array<Shortage> | null;
     replacement_compilation?: Compilation | null;
+    /**
+     * Preview
+     */
+    preview?: Array<AssignmentPreview> | null;
     [key: string]: unknown;
 };
 
@@ -3006,6 +3186,49 @@ export type QuantityEdit = {
     label_en: string;
 };
 
+/**
+ * QuestionChange
+ */
+export type QuestionChange = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Before Instance Id
+     */
+    before_instance_id: string | null;
+    /**
+     * After Instance Id
+     */
+    after_instance_id: string | null;
+    /**
+     * Before Family Id
+     */
+    before_family_id: string | null;
+    /**
+     * After Family Id
+     */
+    after_family_id: string | null;
+    /**
+     * Change
+     */
+    change: 'retained' | 'renumbered' | 'replaced';
+    /**
+     * Exposed
+     */
+    exposed: boolean;
+    [key: string]: unknown;
+};
+
 export type QuestionFamily = ({
     kind: 'numeric';
 } & NumericFamily) | ({
@@ -3096,6 +3319,75 @@ export type ReasoningMessage = {
  */
 export type RecompileRequest = {
     sitting?: ResitSitting | null;
+};
+
+/**
+ * RecoveryOption
+ */
+export type RecoveryOption = {
+    /**
+     * Kind
+     */
+    kind: 'reserve' | 'replacement' | 'reschedule';
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Recommended
+     */
+    recommended: boolean;
+    /**
+     * Disabled Reason
+     */
+    disabled_reason: string | null;
+    /**
+     * Required Assumptions
+     */
+    required_assumptions: Array<'printing_feasible' | 'delivery_feasible' | 'reserve_available' | 'reserve_separately_protected'>;
+    /**
+     * Timings
+     */
+    timings: Array<OptionTiming>;
+    exposure: OptionExposure;
+    /**
+     * Eligible Reserve Ids
+     */
+    eligible_reserve_ids: Array<string>;
+    /**
+     * Shortages
+     */
+    shortages: Array<Shortage>;
+    [key: string]: unknown;
+};
+
+/**
+ * RecoveryOptions
+ *
+ * A comparison for the operator; it never chooses or applies anything.
+ */
+export type RecoveryOptions = {
+    /**
+     * Sitting Starts At
+     */
+    sitting_starts_at: string | null;
+    /**
+     * Hours Until Sitting
+     */
+    hours_until_sitting: number | null;
+    /**
+     * Options
+     */
+    options: Array<RecoveryOption>;
+    /**
+     * Recommendation
+     */
+    recommendation: 'reserve' | 'replacement' | 'reschedule' | null;
+    /**
+     * Recommendation Reason
+     */
+    recommendation_reason: string;
+    [key: string]: unknown;
 };
 
 /**
@@ -3764,6 +4056,22 @@ export type Shortage = {
      * Available
      */
     available: number;
+    /**
+     * Inventory Families
+     */
+    inventory_families?: number | null;
+    /**
+     * Exposed Families
+     */
+    exposed_families?: number | null;
+    /**
+     * In Use Families
+     */
+    in_use_families?: number | null;
+    /**
+     * Remaining Instances
+     */
+    remaining_instances?: number | null;
     [key: string]: unknown;
 };
 
@@ -4002,6 +4310,21 @@ export type StorageSite = {
      * Region
      */
     region: string;
+};
+
+/**
+ * StructuralSibling
+ */
+export type StructuralSibling = {
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Sibling Of
+     */
+    sibling_of: string;
+    [key: string]: unknown;
 };
 
 /**
@@ -4566,6 +4889,34 @@ export type DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetResponses = {
     200: unknown;
 };
 
+export type ReportApiIncidentsIncidentIdReportGetData = {
+    body?: never;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+    };
+    query?: never;
+    url: '/api/incidents/{incident_id}/report';
+};
+
+export type ReportApiIncidentsIncidentIdReportGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReportApiIncidentsIncidentIdReportGetError = ReportApiIncidentsIncidentIdReportGetErrors[keyof ReportApiIncidentsIncidentIdReportGetErrors];
+
+export type ReportApiIncidentsIncidentIdReportGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type PreviewImpactApiIncidentsIncidentIdImpactPreviewPostData = {
     body: Confirmation;
     path: {
@@ -4656,6 +5007,22 @@ export type IncludeApiIncidentsIncidentIdIncludePostResponses = {
 
 export type IncludeApiIncidentsIncidentIdIncludePostResponse = IncludeApiIncidentsIncidentIdIncludePostResponses[keyof IncludeApiIncidentsIncidentIdIncludePostResponses];
 
+export type RecoveryExposureApiRecoveryExposureGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/recovery/exposure';
+};
+
+export type RecoveryExposureApiRecoveryExposureGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CumulativeExposure;
+};
+
+export type RecoveryExposureApiRecoveryExposureGetResponse = RecoveryExposureApiRecoveryExposureGetResponses[keyof RecoveryExposureApiRecoveryExposureGetResponses];
+
 export type MakePlanApiIncidentsIncidentIdPlanPostData = {
     body: PlanRequest;
     path: {
@@ -4686,6 +5053,36 @@ export type MakePlanApiIncidentsIncidentIdPlanPostResponses = {
 
 export type MakePlanApiIncidentsIncidentIdPlanPostResponse = MakePlanApiIncidentsIncidentIdPlanPostResponses[keyof MakePlanApiIncidentsIncidentIdPlanPostResponses];
 
+export type RecoveryOptionsApiIncidentsIncidentIdOptionsPostData = {
+    body: OptionsRequest;
+    path: {
+        /**
+         * Incident Id
+         */
+        incident_id: string;
+    };
+    query?: never;
+    url: '/api/incidents/{incident_id}/options';
+};
+
+export type RecoveryOptionsApiIncidentsIncidentIdOptionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RecoveryOptionsApiIncidentsIncidentIdOptionsPostError = RecoveryOptionsApiIncidentsIncidentIdOptionsPostErrors[keyof RecoveryOptionsApiIncidentsIncidentIdOptionsPostErrors];
+
+export type RecoveryOptionsApiIncidentsIncidentIdOptionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecoveryOptions;
+};
+
+export type RecoveryOptionsApiIncidentsIncidentIdOptionsPostResponse = RecoveryOptionsApiIncidentsIncidentIdOptionsPostResponses[keyof RecoveryOptionsApiIncidentsIncidentIdOptionsPostResponses];
+
 export type RecompilePlanApiIncidentsIncidentIdRecompilePostData = {
     body?: RecompileRequest;
     path: {
@@ -4715,6 +5112,42 @@ export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponses = {
 };
 
 export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponse = RecompilePlanApiIncidentsIncidentIdRecompilePostResponses[keyof RecompilePlanApiIncidentsIncidentIdRecompilePostResponses];
+
+export type PlanFormPdfApiRecoveryPlansPlanIdFormsFormIdKindGetData = {
+    body?: never;
+    path: {
+        /**
+         * Plan Id
+         */
+        plan_id: string;
+        /**
+         * Form Id
+         */
+        form_id: string;
+        /**
+         * Kind
+         */
+        kind: 'paper' | 'marking-scheme';
+    };
+    query?: never;
+    url: '/api/recovery-plans/{plan_id}/forms/{form_id}/{kind}';
+};
+
+export type PlanFormPdfApiRecoveryPlansPlanIdFormsFormIdKindGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PlanFormPdfApiRecoveryPlansPlanIdFormsFormIdKindGetError = PlanFormPdfApiRecoveryPlansPlanIdFormsFormIdKindGetErrors[keyof PlanFormPdfApiRecoveryPlansPlanIdFormsFormIdKindGetErrors];
+
+export type PlanFormPdfApiRecoveryPlansPlanIdFormsFormIdKindGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type ApplyPlanApiRecoveryPlansPlanIdApplyPostData = {
     body: ApplyRequest;
