@@ -417,12 +417,14 @@ def test_demo_evidence_and_derived_copies(client):
     assert len(passes) <= 3 and sum(p["chosen"] for p in passes) == 1
     corrected = next(p for p in passes if p["name"] == "corrected")
     assert "Perspective corrected from the page outline" in corrected["steps"] and any(s.startswith("Rotated") for s in corrected["steps"])
-    derived = client.get(f"/api/incidents/{incident['id']}/derived/corrected")
+    url = f"/api/incidents/{incident['id']}/evidence/{stored['evidence'][0]['sha256']}"
+    derived = client.get(f"{url}/derived/corrected")
     assert derived.status_code == 200 and derived.headers["content-type"] == "image/jpeg" and derived.content[:2] == b"\xff\xd8"
-    original = client.get(f"/api/incidents/{incident['id']}/evidence")
-    assert hashlib.sha256(original.content).hexdigest() == stored["evidence"]["sha256"] == hashlib.sha256(photo.content).hexdigest()
-    assert client.get(f"/api/incidents/{incident['id']}/derived/original").status_code == 404
-    assert client.get(f"/api/incidents/{incident['id']}/derived/unknown").status_code == 404
+    original = client.get(url)
+    assert hashlib.sha256(original.content).hexdigest() == stored["evidence"][0]["sha256"] == hashlib.sha256(photo.content).hexdigest()
+    assert client.get(f"{url}/derived/original").status_code == 404
+    assert client.get(f"{url}/derived/unknown").status_code == 404
+    assert client.get(f"{url}/pages/0").status_code == 404
 
 
 def test_including_related_exposure_makes_earlier_plans_stale(client):

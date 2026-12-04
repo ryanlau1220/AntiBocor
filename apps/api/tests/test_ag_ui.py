@@ -66,20 +66,27 @@ def test_studio_stream_reports_actionable_errors():
     assert events[-1] == {"type": "RUN_ERROR", "message": "The local embedding model bge-m3 is unavailable.", "code": "embedding_unavailable"}
 
 
+def text_file(data):
+    return {"sha256": "a" * 64, "filename": "leak.txt", "mime_type": "text/plain", "data": data,
+            "file": {"sha256": "a" * 64, "analysis_status": "pending", "extraction": None, "revisions": []}}
+
+
 def test_forensics_stream_emits_actual_steps_and_saves_report(monkeypatch):
     monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:1")
-    saved = []
-    events = frames(forensics.stream_forensics(b"Selesaikan persamaan linear berikut.", "text/plain", compile_exam(demo_request()), "thread", "run", saved.append))
+    saved, read = [], []
+    events = frames(forensics.stream_forensics([text_file(b"Selesaikan persamaan linear berikut.")], compile_exam(demo_request()), "thread", "run",
+                                               lambda sha256, result: read.append((sha256, result["status"])), saved.append))
     steps = [e["stepName"] for e in events if e["type"] == "STEP_FINISHED"]
-    assert steps == ["read_text", "match_channels", "semantic_retrieval", "fuse_evidence", "save_report"]
-    assert saved and set(saved[0]) == {"extraction", "semantic", "fusion"} and events[-1]["type"] == "RUN_FINISHED"
-    assert events[-1]["result"] == {"lead": saved[0]["fusion"]["lead"]}
+    assert steps == ["read_text", "read_evidence_file", "match_channels", "semantic_retrieval", "fuse_evidence", "save_report"]
+    assert read == [("a" * 64, "completed")]
+    assert saved and set(saved[0]) == {"extraction", "semantic", "fusion", "basis"} and events[-1]["type"] == "RUN_FINISHED"
+    assert events[-1]["result"] == {"lead": saved[0]["fusion"]["lead"], "degraded": ["semantic"]}
 
 
 def test_forensics_stream_reports_actionable_stale_view(monkeypatch):
-    monkeypatch.setattr(forensics, "analyse", lambda *_: iter([{"type": "result", "report": {"fusion": {"lead": None}}}]))
+    monkeypatch.setattr(forensics, "fuse_report", lambda *_, **__: iter([{"type": "result", "report": {"fusion": {"lead": None}, "semantic": {"status": "completed"}}}]))
     def stale(_):
         raise forensics.StaleForensicAnalysis("internal detail")
-    events = frames(forensics.stream_forensics(b"text", "text/plain", None, "thread", "run", stale))
+    events = frames(forensics.stream_forensics([text_file(b"text")], None, "thread", "run", lambda *_: None, stale))
     assert events[-1] == {"type": "RUN_ERROR", "code": "stale_view", "message": "Papers or the incident changed during analysis. Run the investigation again."}
     assert "RUN_FINISHED" not in [event["type"] for event in events]

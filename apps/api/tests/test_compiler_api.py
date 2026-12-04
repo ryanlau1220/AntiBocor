@@ -85,7 +85,7 @@ def test_papers_out_of_use_are_checked_only_within_their_compilation(client):
 def test_reset_restores_the_seeded_scenario(client):
     client.post("/api/compile", json={})
     incident = client.post("/api/evidence", files={"file": ("leak.txt", b"Synthetic excerpt reported by a teacher.", "text/plain")}).json()
-    hashes = {a["sha256"] for a in client.get("/api/scenario").json()["artifacts"]} | {incident["evidence"]["sha256"]}
+    hashes = {a["sha256"] for a in client.get("/api/scenario").json()["artifacts"]} | {incident["evidence"][0]["sha256"]}
     assert len(hashes) == 11 and all(artifacts.path(sha256).exists() for sha256 in hashes)
     assert client.post("/api/reset").json() == {"status": "reset"}
     scenario = client.get("/api/scenario").json()

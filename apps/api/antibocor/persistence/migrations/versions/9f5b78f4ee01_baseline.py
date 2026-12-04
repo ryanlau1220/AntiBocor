@@ -1,6 +1,6 @@
 """baseline
 
-Revision ID: fc2020aaa9e2
+Revision ID: 9f5b78f4ee01
 Revises: 
 Create Date: 2026-12-04 17:52:12.567351
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'fc2020aaa9e2'
+revision: str = '9f5b78f4ee01'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -239,10 +239,11 @@ def upgrade() -> None:
     sa.Column('sha256', sa.String(), nullable=False),
     sa.Column('mime_type', sa.String(), nullable=False),
     sa.Column('size', sa.Integer(), nullable=False),
+    sa.Column('position', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.ForeignKeyConstraint(['incident_id', 'scenario_id'], ['incidents.id', 'incidents.scenario_id'], name=op.f('fk_evidence_incident_id_incidents')),
     sa.ForeignKeyConstraint(['scenario_id'], ['scenarios.id'], name=op.f('fk_evidence_scenario_id_scenarios')),
-    sa.PrimaryKeyConstraint('scenario_id', 'incident_id', name=op.f('pk_evidence'))
+    sa.PrimaryKeyConstraint('scenario_id', 'incident_id', 'sha256', name=op.f('pk_evidence'))
     )
     op.create_table('exposed_families',
     sa.Column('scenario_id', sa.String(), nullable=False),

@@ -91,7 +91,7 @@ def test_activate_switches_the_workspace_and_back(client):
     # Scenario A's records are not reachable while B is active.
     form_id = compilation["forms"][0]["id"]
     for path in (f"/api/forms/{form_id}/paper", f"/api/forms/{form_id}/validation-report", f"/api/compilations/{compilation['id']}/manifest",
-                 f"/api/incidents/{incident['id']}/evidence"):
+                 f"/api/incidents/{incident['id']}/evidence/{incident['evidence'][0]['sha256']}"):
         assert client.get(path).status_code == 404, path
     assert client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": "batch", "target_id": "batch-prk"}).status_code == 404
     activate(client, "quick")
@@ -124,7 +124,7 @@ def test_reset_of_one_scenario_leaves_the_others_intact(client):
     assert client.get("/api/scenario").json() == original
     assert files_intact("quick")
     incident = original["incidents"][0]
-    assert client.get(f"/api/incidents/{incident['id']}/evidence").content == b"synthetic leaked question"
+    assert client.get(f"/api/incidents/{incident['id']}/evidence/{incident['evidence'][0]['sha256']}").content == b"synthetic leaked question"
 
 
 def test_duplicate_copies_network_blueprint_and_families_only(client):

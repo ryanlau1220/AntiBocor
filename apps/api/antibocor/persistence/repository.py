@@ -377,14 +377,23 @@ def incidents(session, scenario_id: str) -> list[dict]:
     return list(session.scalars(select(table.data).where(table.scenario_id == scenario_id).order_by(table.created_at, table.id)))
 
 
-def add_evidence(session, scenario_id: str, incident_id: str, sha256: str, mime_type: str, size: int) -> None:
-    session.execute(insert(schema.Evidence).values(scenario_id=scenario_id, incident_id=incident_id, sha256=sha256, mime_type=mime_type, size=size))
+def add_evidence(session, scenario_id: str, incident_id: str, sha256: str, mime_type: str, size: int, position: int) -> None:
+    session.execute(insert(schema.Evidence).values(scenario_id=scenario_id, incident_id=incident_id, sha256=sha256, mime_type=mime_type, size=size, position=position))
 
 
-def evidence(session, scenario_id: str, incident_id: str) -> dict | None:
+def _evidence(scenario_id: str, incident_id: str):
     table = schema.Evidence
-    row = session.execute(select(table.sha256, table.mime_type, table.size).where(table.scenario_id == scenario_id, table.incident_id == incident_id)).first()
+    return select(table.sha256, table.mime_type, table.size, table.position).where(table.scenario_id == scenario_id, table.incident_id == incident_id)
+
+
+def evidence(session, scenario_id: str, incident_id: str, sha256: str) -> dict | None:
+    row = session.execute(_evidence(scenario_id, incident_id).where(schema.Evidence.sha256 == sha256)).first()
     return row._asdict() if row else None
+
+
+def evidence_files(session, scenario_id: str, incident_id: str) -> list[dict]:
+    """An incident's stored evidence files in upload order."""
+    return [row._asdict() for row in session.execute(_evidence(scenario_id, incident_id).order_by(schema.Evidence.position))]
 
 
 def exposure(session, scenario_id: str, statuses: Iterable[str], *, exclude: str | None = None) -> tuple[set[str], set[str]]:

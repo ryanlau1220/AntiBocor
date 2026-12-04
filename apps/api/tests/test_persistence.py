@@ -105,9 +105,10 @@ def test_stored_files_are_checked_on_every_read(client):
     report = client.get(f"/api/forms/{form_id}/validation-report").json()
     assert not report["passed"] and [(a["kind"], a["intact"]) for a in report["artifacts"]] == [("paper", False), ("marking-scheme", True)]
     incident = client.post("/api/evidence", files={"file": ("leak.txt", b"Synthetic evidence that is altered on disk.", "text/plain")}).json()
-    assert client.get(f"/api/incidents/{incident['id']}/evidence").status_code == 200
-    artifacts.path(incident["evidence"]["sha256"]).write_bytes(b"altered evidence")
-    assert client.get(f"/api/incidents/{incident['id']}/evidence").status_code == 500
+    sha256 = incident["evidence"][0]["sha256"]
+    assert client.get(f"/api/incidents/{incident['id']}/evidence/{sha256}").status_code == 200
+    artifacts.path(sha256).write_bytes(b"altered evidence")
+    assert client.get(f"/api/incidents/{incident['id']}/evidence/{sha256}").status_code == 500
 
 
 FIELDS = ("affected_form_ids", "affected_batch_ids", "affected_centres", "compromised_reserve_ids", "affected_candidate_count",

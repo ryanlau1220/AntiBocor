@@ -1,8 +1,9 @@
 """Evidence intake, forensic analysis, confirmation and recovery routes."""
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from ag_ui.core import RunAgentInput
@@ -14,9 +15,10 @@ from sqlalchemy import select
 from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
-from antibocor.api.contracts import AssumptionName, Impact, Incident, Plan
+from antibocor.api.contracts import AssumptionName, EvidenceAdded, Impact, Incident, Plan
 from antibocor.domain.models import MYT, Compilation, Sitting
 from antibocor.forensics import synthetic
+from antibocor.forensics.evidence import merge_timing, report_current
 from antibocor.forensics.extract import MAX_EVIDENCE_BYTES, open_image, render_pdf_page
 from antibocor.forensics.history import capture_history
 from antibocor.forensics.preprocess import derive
@@ -91,45 +93,92 @@ class RecompileRequest(Strict):
     sitting: ResitSitting | None = None
 
 
-def _timing(first_seen: datetime, submitted: datetime, sitting) -> dict:
-    position = "before_sitting" if first_seen < sitting.starts_at else "during_sitting" if first_seen <= sitting.ends_at else "after_sitting"
-    return {"first_seen_at": first_seen.isoformat(), "submitted_at": submitted.isoformat(), "sitting_starts_at": sitting.starts_at.isoformat(),
-            "sitting_ends_at": sitting.ends_at.isoformat(), "position": position}
+class LineEdit(Strict):
+    line: int = Field(ge=0)
+    text: str = Field(max_length=2000)
 
 
-@router.post("/evidence", response_model=Incident, response_model_exclude_unset=True)
-async def evidence(file: UploadFile = File(...), first_seen_at: str | None = Form(default=None)):
+class OcrRevisionRequest(Strict):
+    """Corrections against the raw OCR lines of one file; a revision is complete on its own."""
+    edits: list[LineEdit] = Field(default_factory=list, max_length=500)
+    added: list[Annotated[str, Field(max_length=2000)]] = Field(default_factory=list, max_length=50)
+
+
+OPEN = {"uploaded", "investigating"}
+
+
+def _moment(value: str | None, name: str, submitted: datetime) -> datetime | None:
+    """An optional time from the form; empty means unknown, never the submission time."""
+    if not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise HTTPException(422, f"{name} must be an ISO date and time") from exc
+    moment = moment.replace(tzinfo=MYT) if moment.tzinfo is None else moment
+    if moment > submitted:
+        raise HTTPException(422, "Evidence cannot be first seen or posted in the future")
+    return moment
+
+
+async def _upload(file: UploadFile, first_seen_at: str | None, reported_posted_at: str | None) -> tuple[bytes, dict]:
     data = await file.read(MAX_EVIDENCE_BYTES + 1)
     if not data or len(data) > MAX_EVIDENCE_BYTES:
         raise HTTPException(422, "Evidence must contain 1 byte to 8 MiB")
     if file.content_type not in EVIDENCE_TYPES:
         raise HTTPException(422, "Supported evidence types are text, PDF, PNG and JPEG")
     submitted = now()
-    try:
-        seen = datetime.fromisoformat(first_seen_at) if first_seen_at else submitted
-    except ValueError as exc:
-        raise HTTPException(422, "first_seen_at must be an ISO date and time") from exc
-    seen = seen.replace(tzinfo=MYT) if seen.tzinfo is None else seen
-    if seen > submitted:
-        raise HTTPException(422, "Evidence cannot be first seen in the future")
+    seen, reported = _moment(first_seen_at, "first_seen_at", submitted), _moment(reported_posted_at, "reported_posted_at", submitted)
+    return data, {"filename": (file.filename or "evidence")[:200], "submitted_at": submitted.isoformat(),
+                  "first_seen_at": seen.isoformat() if seen else None, "reported_posted_at": reported.isoformat() if reported else None}
+
+
+def _new_file(data: bytes, mime_type: str, submission: dict, sittings: list[Sitting]) -> dict:
+    sha256 = artifacts.write(data)
+    return {"sha256": sha256, "filename": submission["filename"], "mime_type": mime_type, "bytes": len(data), "submissions": [submission],
+            "timing": merge_timing([submission], sittings), "analysis_status": "pending", "failure_reason": None, "extraction": None, "revisions": []}
+
+
+@router.post("/evidence", response_model=Incident, response_model_exclude_unset=True)
+async def evidence(file: UploadFile = File(...), first_seen_at: str | None = Form(default=None), reported_posted_at: str | None = Form(default=None)):
+    data, submission = await _upload(file, first_seen_at, reported_posted_at)
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         view = require(state.active_view(session, scenario_id), 409, "Compile papers before investigating evidence")
         incident_id = f"incident-{uuid4().hex[:12]}"
-        sha256 = artifacts.write(data)
         sittings = list(state.active_sittings(session, scenario_id).values())
-        windows = {(sitting.starts_at, sitting.ends_at) for sitting in sittings}
-        timing = _timing(seen, submitted, sittings[0]) if len(windows) == 1 else {
-            "first_seen_at": seen.isoformat(), "submitted_at": submitted.isoformat(),
-            "sitting_starts_at": None, "sitting_ends_at": None, "position": "undetermined",
-        }
+        entry = _new_file(data, file.content_type, submission, sittings)
         incident = {"id": incident_id, "compilation_id": view.id, "view_version": repository.current(session, scenario_id)["version"], "status": "uploaded", "scope": None, "impact": None,
-                    "evidence": {"sha256": sha256, "filename": (file.filename or "evidence")[:200], "mime_type": file.content_type, "bytes": len(data)},
-                    "timing": timing, "report": None, "created_at": submitted.isoformat()}
+                    "evidence": [entry], "timing": merge_timing([entry["timing"]], sittings), "report": None, "created_at": submission["submitted_at"]}
         repository.save_incident(session, scenario_id, incident)
-        repository.add_evidence(session, scenario_id, incident_id, sha256, file.content_type, len(data))
+        repository.add_evidence(session, scenario_id, incident_id, entry["sha256"], entry["mime_type"], entry["bytes"], 0)
         session.commit()
         return incident
+
+
+@router.post("/incidents/{incident_id}/evidence", response_model=EvidenceAdded, response_model_exclude_unset=True)
+async def add_evidence(incident_id: str, file: UploadFile = File(...), first_seen_at: str | None = Form(default=None), reported_posted_at: str | None = Form(default=None)):
+    """Add a file to an open incident; the same bytes again are recorded as another submission of that file."""
+    data, submission = await _upload(file, first_seen_at, reported_posted_at)
+    with lock, Session() as session:
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
+        if incident["status"] not in OPEN:
+            raise HTTPException(409, "Confirmed incidents keep the evidence they were confirmed on")
+        sittings = list(state.active_sittings(session, scenario_id).values())
+        sha256 = hashlib.sha256(data).hexdigest()
+        files = list(incident["evidence"])
+        index = next((i for i, item in enumerate(files) if item["sha256"] == sha256), None)
+        if index is None:
+            files.append(_new_file(data, file.content_type, submission, sittings))
+            repository.add_evidence(session, scenario_id, incident_id, sha256, file.content_type, len(data), len(repository.evidence_files(session, scenario_id, incident_id)))
+        else:
+            submissions = files[index]["submissions"] + [submission]
+            files[index] = {**files[index], "submissions": submissions, "timing": merge_timing(submissions, sittings)}
+        incident = {**incident, "evidence": files, "timing": merge_timing([item["timing"] for item in files], sittings)}
+        repository.save_incident(session, scenario_id, incident)
+        session.commit()
+        return {"incident": incident, "sha256": sha256, "duplicate": index is not None}
 
 
 def _read(sha256: str, failure: str) -> bytes:
@@ -139,34 +188,55 @@ def _read(sha256: str, failure: str) -> bytes:
         raise HTTPException(500, failure) from exc
 
 
+def _revisions(incident: dict) -> list[tuple[str, int]]:
+    return [(item["sha256"], len(item["revisions"])) for item in incident["evidence"]]
+
+
 @router.post("/agents/forensics/run")
 def forensics_agent_run(input: RunAgentInput):
     props = forwarded_props(input, {"incident_id"})
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         incident = require(repository.incident(session, scenario_id, props.get("incident_id", "")), 404, "Incident not found")
-        if incident["status"] not in {"uploaded", "investigating"}:
+        if incident["status"] not in OPEN:
             raise HTTPException(409, "Confirmed incidents keep their original analysis")
-        original = require(repository.evidence(session, scenario_id, incident["id"]), 404, "Evidence not found")
+        stored = {row["sha256"] for row in repository.evidence_files(session, scenario_id, incident["id"])}
+        if any(item["sha256"] not in stored for item in incident["evidence"]):
+            raise HTTPException(404, "Evidence not found")
         captured = require(_current_locked(session, scenario_id), 409, "Compile papers before investigating evidence")
         view = require(state.active_view(session, scenario_id), 409, "Compile papers before investigating evidence")
         if captured["compilation_id"] != incident["compilation_id"]:
             raise HTTPException(409, "Papers changed since upload; submit the evidence again")
         history = capture_history(session, scenario_id, view)
-    data = _read(original["sha256"], "Stored evidence failed its integrity check")
+    revisions = _revisions(incident)
+    files = [{"sha256": item["sha256"], "filename": item["filename"], "mime_type": item["mime_type"], "file": item,
+              "data": None if item["analysis_status"] == "completed" else _read(item["sha256"], "Stored evidence failed its integrity check")} for item in incident["evidence"]]
 
-    def save(report):
+    def save_file(sha256: str, result: dict) -> None:
+        """Store one file's raw extraction once; it does not depend on the papers, so no version check applies."""
+        with lock, Session() as session:
+            latest = repository.incident(session, scenario_id, incident["id"])
+            if latest is None or latest["status"] not in OPEN:
+                return
+            files = [item if item["sha256"] != sha256 or item["analysis_status"] == "completed" else
+                     {**item, "analysis_status": result["status"], "extraction": result.get("extraction"), "failure_reason": result.get("reason")} for item in latest["evidence"]]
+            repository.save_incident(session, scenario_id, {**latest, "evidence": files})
+            session.commit()
+
+    def save_report(report):
         with lock, Session() as session:
             latest = repository.incident(session, scenario_id, incident["id"])
             current = _current_locked(session, scenario_id)
-            if latest is None or latest["status"] not in {"uploaded", "investigating"}:
+            if latest is None or latest["status"] not in OPEN:
                 raise StaleForensicAnalysis("Incident changed during analysis")
             if current is None or (current["compilation_id"], current["version"]) != (captured["compilation_id"], captured["version"]):
                 raise StaleForensicAnalysis("Papers changed during analysis; run the investigation again")
+            if _revisions(latest) != revisions:
+                raise StaleForensicAnalysis("Evidence changed during analysis; run the investigation again")
             repository.save_incident(session, scenario_id, {**latest, "status": "investigating", "report": report, "analysed_view_version": captured["version"]})
             session.commit()
 
-    return StreamingResponse(stream_forensics(data, incident["evidence"]["mime_type"], view, input.thread_id, input.run_id, save, history=history), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+    return StreamingResponse(stream_forensics(files, view, input.thread_id, input.run_id, save_file, save_report, history=history), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 def _paper_pdf(scenario_id: str, form_id: str) -> bytes:
@@ -185,38 +255,80 @@ def demo_evidence(kind: Literal["page-photo", "cropped-question", "occluded-ques
     return Response(data, media_type=mime, headers={"X-Filename": name, "Cache-Control": "no-store"})
 
 
-def _stored_original(incident_id: str) -> tuple[dict, bytes]:
+def _stored_file(incident_id: str, sha256: str) -> tuple[dict, bytes]:
     with Session() as session:
         scenario_id = active_scenario(session)
         incident = require(repository.incident(session, scenario_id, incident_id), 404, "Evidence not found")
-        original = require(repository.evidence(session, scenario_id, incident_id), 404, "Evidence not found")
-    return incident, _read(original["sha256"], "Stored evidence failed its integrity check")
+        require(repository.evidence(session, scenario_id, incident_id, sha256), 404, "Evidence not found")
+    file = require(next((item for item in incident["evidence"] if item["sha256"] == sha256), None), 404, "Evidence not found")
+    return file, _read(sha256, "Stored evidence failed its integrity check")
 
 
-@router.get("/incidents/{incident_id}/evidence")
-def original_evidence(incident_id: str):
-    incident, data = _stored_original(incident_id)
-    return Response(data, media_type=incident["evidence"]["mime_type"], headers={"Content-Disposition": f'inline; filename="{incident_id}"', "X-Content-Type-Options": "nosniff"})
+def _pdf_page(data: bytes, page: int):
+    import pypdfium2 as pdfium
+    pdf = pdfium.PdfDocument(data)
+    try:
+        if not 0 <= page < len(pdf):
+            raise HTTPException(404, "No such page")
+        return render_pdf_page(pdf[page])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    finally:
+        pdf.close()
 
 
-@router.get("/incidents/{incident_id}/derived/{pass_name}")
-def derived_evidence(incident_id: str, pass_name: str, page: int = 0):
-    """Recompute a derived copy from the untouched original using the recorded transform."""
-    incident, data = _stored_original(incident_id)
-    passes = ((incident.get("report") or {}).get("extraction") or {}).get("passes", [])
+@router.get("/incidents/{incident_id}/evidence/{sha256}")
+def original_evidence(incident_id: str, sha256: str):
+    file, data = _stored_file(incident_id, sha256)
+    return Response(data, media_type=file["mime_type"], headers={"Content-Disposition": f'inline; filename="{incident_id}-{sha256[:12]}"', "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/incidents/{incident_id}/evidence/{sha256}/pages/{page}")
+def evidence_page(incident_id: str, sha256: str, page: int):
+    """A page of PDF evidence rendered as an image."""
+    file, data = _stored_file(incident_id, sha256)
+    if file["mime_type"] != "application/pdf":
+        raise HTTPException(404, "Only PDF evidence has pages")
+    return Response(synthetic.jpeg(_pdf_page(data, page), 85), media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@router.get("/incidents/{incident_id}/evidence/{sha256}/derived/{pass_name}")
+def derived_evidence(incident_id: str, sha256: str, pass_name: str, page: int = 0):
+    """Recompute a derived copy from the untouched original using the transform recorded in that file's extraction."""
+    file, data = _stored_file(incident_id, sha256)
+    passes = (file["extraction"] or {}).get("passes", [])
     recorded = require(next((p for p in passes if p["name"] == pass_name and p["page"] == page and p["transform"] is not None), None), 404, "No derived copy for that pass")
-    if incident["evidence"]["mime_type"] == "application/pdf":
-        import pypdfium2 as pdfium
-        pdf = pdfium.PdfDocument(data)
-        try:
-            image = render_pdf_page(pdf[page])
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        finally:
-            pdf.close()
-    else:
-        image = open_image(data, incident["evidence"]["mime_type"])
+    image = _pdf_page(data, page) if file["mime_type"] == "application/pdf" else open_image(data, file["mime_type"])
     return Response(synthetic.jpeg(derive(image, recorded["transform"]), 85), media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@router.post("/incidents/{incident_id}/evidence/{sha256}/revisions", response_model=Incident, response_model_exclude_unset=True)
+def revise(incident_id: str, sha256: str, request: OcrRevisionRequest):
+    """Record an OCR correction of one file as a new revision; the raw extraction is never changed."""
+    with lock, Session() as session:
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
+        index = require(next((i for i, item in enumerate(incident["evidence"]) if item["sha256"] == sha256), None), 404, "Evidence not found")
+        file = incident["evidence"][index]
+        if incident["status"] not in OPEN:
+            raise HTTPException(409, "Confirmed incidents keep the evidence they were confirmed on")
+        if file["analysis_status"] != "completed":
+            raise HTTPException(409, "Only a file that was read can be corrected")
+        raw = file["extraction"]["lines"]
+        if any(edit.line >= len(raw) for edit in request.edits):
+            raise HTTPException(422, f"This file has {len(raw)} OCR lines")
+        changed = {edit.line: edit.text for edit in request.edits if edit.text != raw[edit.line]["text"]}
+        edits = [{"line": line, "original": raw[line]["text"], "text": text} for line, text in sorted(changed.items())]
+        added = [text for text in request.added if text.strip()]
+        if not edits and not added:
+            raise HTTPException(422, "The revision changes nothing")
+        revision = {"number": len(file["revisions"]) + 1, "at": now().isoformat(), "edits": edits, "added": added}
+        files = list(incident["evidence"])
+        files[index] = {**file, "revisions": file["revisions"] + [revision]}
+        incident = {**incident, "evidence": files}
+        repository.save_incident(session, scenario_id, incident)
+        session.commit()
+        return incident
 
 
 def _shown(incident: dict) -> list[tuple[str, str]]:
@@ -243,6 +355,8 @@ def _require_current_analysis(session, scenario_id: str, incident: dict) -> None
     version = incident.get("analysed_view_version", incident["view_version"])
     if current["compilation_id"] != incident["compilation_id"] or current["version"] != version:
         raise HTTPException(409, "Papers changed since this evidence was analyzed; investigate it again")
+    if not report_current(incident):
+        raise HTTPException(409, "New evidence or an OCR correction has not been analysed yet; run the analysis again")
 
 
 @router.post("/incidents/{incident_id}/impact-preview", response_model=Impact, response_model_exclude_unset=True)
@@ -268,7 +382,8 @@ def confirm(incident_id: str, confirmation: Confirmation):
         result = _impact(require(state.active_view(session, scenario_id), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
         at = now().isoformat()
         incident = {**incident, "status": "confirmed", "scope": scope, "sitting_status": confirmation.sitting_status, "impact": result, "confirmed_at": at, "included": [],
-                    "decisions": [{"at": at, "action": "confirmed", "scope": scope, "sitting_status": confirmation.sitting_status}],
+                    "decisions": [{"at": at, "action": "confirmed", "scope": scope, "sitting_status": confirmation.sitting_status,
+                                   "evidence": [item["sha256"] for item in (incident["report"] or {}).get("basis", [])]}],
                     "exposure": {"instance_ids": result["excluded_instance_ids"], "family_ids": result["excluded_family_ids"]}}
         repository.save_incident(session, scenario_id, incident)
         session.commit()
