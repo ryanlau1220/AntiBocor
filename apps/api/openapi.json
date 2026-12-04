@@ -482,13 +482,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApplyRequest",
-                "default": {
-                  "printing_feasible": false
-                }
+                "$ref": "#/components/schemas/ApplyRequest"
               }
             }
           }
@@ -1469,6 +1467,33 @@
         }
       }
     },
+    "/api/active-deployments": {
+      "get": {
+        "summary": "Active Deployments",
+        "description": "The active scenario's papers in use per batch, reserve states and reach metrics; null before the first compilation.",
+        "operationId": "active_deployments_api_active_deployments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ActiveDeployments"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Active Deployments Api Active Deployments Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reset": {
       "post": {
         "summary": "Reset",
@@ -1489,6 +1514,85 @@
   },
   "components": {
     "schemas": {
+      "ActiveDeployments": {
+        "properties": {
+          "compilation_id": {
+            "type": "string",
+            "title": "Compilation Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated",
+              "shared"
+            ],
+            "title": "Mode"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "total_candidate_count": {
+            "type": "integer",
+            "title": "Total Candidate Count"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/BatchDeployment"
+            },
+            "type": "array",
+            "title": "Batches"
+          },
+          "reserves": {
+            "items": {
+              "$ref": "#/components/schemas/ReserveState"
+            },
+            "type": "array",
+            "title": "Reserves"
+          },
+          "reach": {
+            "items": {
+              "$ref": "#/components/schemas/PaperReach"
+            },
+            "type": "array",
+            "title": "Reach"
+          },
+          "worst_reach_candidate_count": {
+            "type": "integer",
+            "title": "Worst Reach Candidate Count"
+          },
+          "shared_families_between_papers": {
+            "type": "integer",
+            "title": "Shared Families Between Papers"
+          },
+          "shared_baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedBaseline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "compilation_id",
+          "mode",
+          "version",
+          "total_candidate_count",
+          "batches",
+          "reserves",
+          "reach",
+          "worst_reach_candidate_count",
+          "shared_families_between_papers",
+          "shared_baseline"
+        ],
+        "title": "ActiveDeployments",
+        "description": "The papers each batch will sit now, the state of every reserve and how far one leaked paper in use reaches."
+      },
       "ActivityMessage": {
         "properties": {
           "metadata": {
@@ -1575,14 +1679,15 @@
       },
       "ApplyRequest": {
         "properties": {
-          "printing_feasible": {
-            "type": "boolean",
-            "title": "Printing Feasible",
-            "default": false
+          "assumptions": {
+            "$ref": "#/components/schemas/OperationalAssumptions"
           }
         },
         "additionalProperties": false,
         "type": "object",
+        "required": [
+          "assumptions"
+        ],
         "title": "ApplyRequest"
       },
       "Approval": {
@@ -1927,6 +2032,80 @@
         "title": "Batch",
         "description": "Examination centres that receive the same paper variant."
       },
+      "BatchDeployment": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "batch_name": {
+            "type": "string",
+            "title": "Batch Name"
+          },
+          "storage_site_id": {
+            "type": "string",
+            "title": "Storage Site Id"
+          },
+          "centres": {
+            "items": {
+              "$ref": "#/components/schemas/CentrePopulation"
+            },
+            "type": "array",
+            "title": "Centres"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          },
+          "original_form_id": {
+            "type": "string",
+            "title": "Original Form Id"
+          },
+          "active_form_id": {
+            "type": "string",
+            "title": "Active Form Id"
+          },
+          "active_form_source": {
+            "type": "string",
+            "enum": [
+              "original",
+              "reserve",
+              "replacement"
+            ],
+            "title": "Active Form Source"
+          },
+          "active_form_storage_site_id": {
+            "type": "string",
+            "title": "Active Form Storage Site Id"
+          },
+          "sitting": {
+            "$ref": "#/components/schemas/Sitting"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentChange"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "batch_name",
+          "storage_site_id",
+          "centres",
+          "candidate_count",
+          "original_form_id",
+          "active_form_id",
+          "active_form_source",
+          "active_form_storage_site_id",
+          "sitting",
+          "history"
+        ],
+        "title": "BatchDeployment"
+      },
       "BilingualText": {
         "properties": {
           "ms": {
@@ -2239,6 +2418,30 @@
         ],
         "title": "Centre"
       },
+      "CentrePopulation": {
+        "properties": {
+          "centre_id": {
+            "type": "string",
+            "title": "Centre Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "centre_id",
+          "name",
+          "candidate_count"
+        ],
+        "title": "CentrePopulation"
+      },
       "Channels": {
         "properties": {
           "code": {
@@ -2498,6 +2701,40 @@
           "target_id"
         ],
         "title": "Confirmation"
+      },
+      "ConfirmedAssumptions": {
+        "properties": {
+          "printing_feasible": {
+            "type": "boolean",
+            "title": "Printing Feasible"
+          },
+          "delivery_feasible": {
+            "type": "boolean",
+            "title": "Delivery Feasible"
+          },
+          "reserve_available": {
+            "type": "boolean",
+            "title": "Reserve Available"
+          },
+          "reserve_separately_protected": {
+            "type": "boolean",
+            "title": "Reserve Separately Protected"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "printing_feasible",
+          "delivery_feasible",
+          "reserve_available",
+          "reserve_separately_protected",
+          "at"
+        ],
+        "title": "ConfirmedAssumptions"
       },
       "ConfirmedScope": {
         "properties": {
@@ -4916,6 +5153,34 @@
         ],
         "title": "OcrTransform"
       },
+      "OperationalAssumptions": {
+        "properties": {
+          "printing_feasible": {
+            "type": "boolean",
+            "title": "Printing Feasible",
+            "default": false
+          },
+          "delivery_feasible": {
+            "type": "boolean",
+            "title": "Delivery Feasible",
+            "default": false
+          },
+          "reserve_available": {
+            "type": "boolean",
+            "title": "Reserve Available",
+            "default": false
+          },
+          "reserve_separately_protected": {
+            "type": "boolean",
+            "title": "Reserve Separately Protected",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OperationalAssumptions",
+        "description": "Facts only the operator can establish; the software never infers them, not even from a successful compile."
+      },
       "Overlap": {
         "properties": {
           "form_id": {
@@ -5036,6 +5301,46 @@
           "questions"
         ],
         "title": "PaperProfile"
+      },
+      "PaperReach": {
+        "properties": {
+          "form_id": {
+            "type": "string",
+            "title": "Form Id"
+          },
+          "batch_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Batch Ids"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          },
+          "reach_batch_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reach Batch Ids"
+          },
+          "reach_candidate_count": {
+            "type": "integer",
+            "title": "Reach Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "form_id",
+          "batch_ids",
+          "candidate_count",
+          "reach_batch_ids",
+          "reach_candidate_count"
+        ],
+        "title": "PaperReach"
       },
       "Parameter": {
         "properties": {
@@ -5216,6 +5521,7 @@
             "type": "string",
             "enum": [
               "reserve_available",
+              "reserve_selection_required",
               "recompilation_available",
               "intervention_required",
               "no_primary_affected",
@@ -5233,6 +5539,43 @@
             },
             "type": "array",
             "title": "Assignments"
+          },
+          "required_assumptions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "printing_feasible",
+                "delivery_feasible",
+                "reserve_available",
+                "reserve_separately_protected"
+              ]
+            },
+            "type": "array",
+            "title": "Required Assumptions"
+          },
+          "confirmed_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmedAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reserve_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Ids"
           },
           "eligible_reserve_ids": {
             "anyOf": [
@@ -5296,19 +5639,20 @@
           "created_at",
           "status",
           "reason",
-          "assignments"
+          "assignments",
+          "required_assumptions"
         ],
         "title": "Plan"
       },
       "PlanRequest": {
         "properties": {
-          "independently_protected_reserve_ids": {
+          "reserve_ids": {
             "items": {
               "type": "string"
             },
             "type": "array",
             "maxItems": 10,
-            "title": "Independently Protected Reserve Ids"
+            "title": "Reserve Ids"
           }
         },
         "additionalProperties": false,
@@ -5823,6 +6167,47 @@
         ],
         "title": "Report"
       },
+      "ReserveState": {
+        "properties": {
+          "form_id": {
+            "type": "string",
+            "title": "Form Id"
+          },
+          "storage_site_id": {
+            "type": "string",
+            "title": "Storage Site Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sealed",
+              "assigned",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "form_id",
+          "storage_site_id",
+          "status",
+          "batch_id"
+        ],
+        "title": "ReserveState"
+      },
       "ResitSitting": {
         "properties": {
           "paper_code": {
@@ -6277,6 +6662,16 @@
             "type": "array",
             "title": "Deployments"
           },
+          "active_deployments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveDeployments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "incidents": {
             "items": {
               "$ref": "#/components/schemas/Incident"
@@ -6315,6 +6710,7 @@
           "active_sittings",
           "state",
           "deployments",
+          "active_deployments",
           "incidents",
           "recovery_plans",
           "artifacts"
@@ -6530,6 +6926,30 @@
           "cosine_similarity"
         ],
         "title": "SemanticCandidate"
+      },
+      "SharedBaseline": {
+        "properties": {
+          "compilation_id": {
+            "type": "string",
+            "title": "Compilation Id"
+          },
+          "reach_candidate_count": {
+            "type": "integer",
+            "title": "Reach Candidate Count"
+          },
+          "total_candidate_count": {
+            "type": "integer",
+            "title": "Total Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "compilation_id",
+          "reach_candidate_count",
+          "total_candidate_count"
+        ],
+        "title": "SharedBaseline"
       },
       "Shortage": {
         "properties": {
