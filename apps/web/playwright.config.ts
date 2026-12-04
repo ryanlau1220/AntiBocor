@@ -8,7 +8,6 @@ export default defineConfig({
   // The suite runs real OCR, CP-SAT and PDF rendering on a CPU it shares with model inference and other checkouts.
   timeout: 180_000,
   expect: { timeout: 15_000 },
-  projects: [{ name: 'warmup', testMatch: /warmup\.setup\.ts/ }, { name: 'e2e', dependencies: ['warmup'] }],
   use: { baseURL: `http://127.0.0.1:${WEB_PORT}`, browserName: 'chromium' },
   webServer: [
     {
@@ -24,10 +23,11 @@ export default defineConfig({
       timeout: 30000,
     },
     {
-      command: `VITE_CACHE_DIR=/tmp/antibocor-vite-playwright-${WEB_PORT} API_PROXY_TARGET=http://127.0.0.1:${API_PORT} pnpm exec vite --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
+      // The production build has no on-demand compilation or dependency optimiser, so every page is ready on its first visit.
+      command: `pnpm exec vite build && API_PROXY_TARGET=http://127.0.0.1:${API_PORT} pnpm exec vite preview --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       wait: { stdout: /Local:/ },
       reuseExistingServer: false,
-      timeout: 30000,
+      timeout: 120000,
     },
   ],
 })
