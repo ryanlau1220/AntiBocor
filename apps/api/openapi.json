@@ -1855,6 +1855,254 @@
         }
       }
     },
+    "/api/studio/patterns": {
+      "get": {
+        "summary": "Patterns",
+        "description": "The semantic patterns guided authoring supports; a brief outside them is declined, never bent.",
+        "operationId": "patterns_api_studio_patterns_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PatternInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Patterns Api Studio Patterns Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studio/runs": {
+      "get": {
+        "summary": "List Runs",
+        "description": "Staged runs in memory, newest first, with their reasons and results. Lost when the server restarts.",
+        "operationId": "list_runs_api_studio_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StagedRun"
+                  },
+                  "type": "array",
+                  "title": "Response List Runs Api Studio Runs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start Run",
+        "description": "Start a staged run and return its first ClientGenerationRequest.",
+        "operationId": "start_run_api_studio_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudioRunProps"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StagedRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studio/runs/{run_id}": {
+      "get": {
+        "summary": "Get Run",
+        "operationId": "get_run_api_studio_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StagedRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studio/runs/{run_id}/result": {
+      "post": {
+        "summary": "Submit Result",
+        "description": "Validate the client's raw model output. Returns the next request, or the saved draft's reference; a repeated identical result changes nothing.",
+        "operationId": "submit_result_api_studio_runs__run_id__result_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientGenerationResult"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StagedRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studio/runs/{run_id}/cancel": {
+      "post": {
+        "summary": "Cancel Run",
+        "operationId": "cancel_run_api_studio_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StagedRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/studio/staged": {
+      "post": {
+        "summary": "Staged Agent Run",
+        "description": "One server turn of a staged run as an AG-UI stream. forwardedProps: action 'start' (the Studio run props), 'result' or 'cancel' with the run's ID.",
+        "operationId": "staged_agent_run_api_agents_studio_staged_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunAgentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/scenarios/{scenario_id}/blueprint": {
       "get": {
         "summary": "Scenario Blueprint",
@@ -3138,8 +3386,6 @@
           "kind": {
             "type": "string",
             "enum": [
-              "draft",
-              "repair",
               "intent",
               "wording"
             ],
@@ -3151,18 +3397,6 @@
             },
             "type": "array",
             "title": "Fields"
-          },
-          "patch": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Patch"
           },
           "model": {
             "type": "string",
@@ -3224,6 +3458,19 @@
             },
             "type": "array",
             "title": "Errors"
+          },
+          "output": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Output"
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "server_observed",
+              "client_reported"
+            ],
+            "title": "Provenance"
           }
         },
         "additionalProperties": false,
@@ -3232,7 +3479,6 @@
           "attempt",
           "kind",
           "fields",
-          "patch",
           "model",
           "model_digest",
           "temperature",
@@ -3241,10 +3487,12 @@
           "prompt_tokens",
           "output_tokens",
           "proposal",
-          "errors"
+          "errors",
+          "output",
+          "provenance"
         ],
         "title": "Attempt",
-        "description": "One model request. A draft writes every field; a repair writes only ``fields`` and ``patch`` is its output.\n\n``proposal`` is the full proposal after merging, or None when the output did not parse."
+        "description": "One model request: the stage it served, the fields it wrote and what the model returned.\n\n``proposal`` is the parsed output, or None when it did not parse; ``output`` is the raw text, cut at 4000 characters.\n``provenance`` says who observed the model: this server (Ollama) or the client that reported it, whose model identity is not attested."
       },
       "AudioInputContent": {
         "properties": {
@@ -4184,6 +4432,158 @@
           "after"
         ],
         "title": "CheckChange"
+      },
+      "ClientGenerationRequest": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "intent",
+              "wording"
+            ],
+            "title": "Stage"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Attempt"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "json_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Json Schema"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "title": "Max Tokens"
+          },
+          "temperature": {
+            "type": "number",
+            "title": "Temperature"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "stage",
+          "attempt",
+          "prompt",
+          "json_schema",
+          "max_tokens",
+          "temperature",
+          "seed",
+          "expires_at"
+        ],
+        "title": "ClientGenerationRequest",
+        "description": "One bounded generation the executor must perform. ``attempt`` counts requests across the run, from 1."
+      },
+      "ClientGenerationResult": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "intent",
+              "wording"
+            ],
+            "title": "Stage"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Attempt"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Text"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelDescriptor"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "maximum": 3600000.0,
+            "minimum": 0.0,
+            "title": "Latency Ms"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "stage",
+          "attempt",
+          "text",
+          "model",
+          "latency_ms",
+          "prompt_tokens",
+          "output_tokens",
+          "error"
+        ],
+        "title": "ClientGenerationResult",
+        "description": "The executor's answer to one request; ``text`` is untrusted raw model output."
       },
       "Compilation": {
         "properties": {
@@ -6564,6 +6964,43 @@
         "title": "MarkingStep",
         "description": "One line of worked solution: an expression of shown values, its mark and bilingual label."
       },
+      "ModelDescriptor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "runtime": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Runtime"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "runtime",
+          "revision"
+        ],
+        "title": "ModelDescriptor",
+        "description": "What the executor says it ran. Reported, not attested."
+      },
       "MultipleChoiceFamily": {
         "properties": {
           "schema_version": {
@@ -8102,6 +8539,46 @@
           "step"
         ],
         "title": "ParameterEdit"
+      },
+      "PatternInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "concept": {
+            "type": "string",
+            "title": "Concept"
+          },
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "formats": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "numeric",
+                "multiple_choice"
+              ]
+            },
+            "type": "array",
+            "title": "Formats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "objective_id",
+          "concept",
+          "structure",
+          "formats"
+        ],
+        "title": "PatternInfo"
       },
       "Plan": {
         "properties": {
@@ -10210,6 +10687,58 @@
         "title": "RunAgentInput",
         "description": "Input for running an agent."
       },
+      "RunAttempt": {
+        "properties": {
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "intent",
+              "wording"
+            ],
+            "title": "Stage"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelDescriptor"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "result_sha256": {
+            "type": "string",
+            "title": "Result Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attempt",
+          "stage",
+          "at",
+          "model",
+          "latency_ms",
+          "errors",
+          "result_sha256"
+        ],
+        "title": "RunAttempt",
+        "description": "One accepted result. ``model`` is what the client reported."
+      },
       "ScenarioName": {
         "properties": {
           "name": {
@@ -11456,6 +11985,173 @@
         ],
         "title": "SourceWord"
       },
+      "StagedRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_client",
+              "completed",
+              "cancelled",
+              "expired",
+              "stale"
+            ],
+            "title": "Status"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "intent",
+                  "wording"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientGenerationRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "numeric",
+              "multiple_choice"
+            ],
+            "title": "Format"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "family_id": {
+            "type": "string",
+            "title": "Family Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "scenario_generation": {
+            "type": "integer",
+            "title": "Scenario Generation"
+          },
+          "inventory_sha256": {
+            "type": "string",
+            "title": "Inventory Sha256"
+          },
+          "retrieved_chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Retrieved Chunk Ids"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id"
+          },
+          "draft_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "failed",
+                  "validated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Status"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RunAttempt"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "status",
+          "stage",
+          "request",
+          "objective_id",
+          "format",
+          "source_id",
+          "family_id",
+          "scenario_id",
+          "scenario_generation",
+          "inventory_sha256",
+          "retrieved_chunk_ids",
+          "schema_version",
+          "created_at",
+          "updated_at",
+          "reason",
+          "draft_id",
+          "draft_status",
+          "results"
+        ],
+        "title": "StagedRun",
+        "description": "The public record of a run. ``request`` is set exactly while the run awaits the client."
+      },
       "StandardRef": {
         "properties": {
           "curriculum": {
@@ -11579,6 +12275,47 @@
           "sibling_of"
         ],
         "title": "StructuralSibling"
+      },
+      "StudioRunProps": {
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": "synthetic-curriculum-v2"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "numeric",
+              "multiple_choice"
+            ],
+            "title": "Format",
+            "default": "numeric"
+          },
+          "brief": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brief"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective_id"
+        ],
+        "title": "StudioRunProps"
       },
       "Submission": {
         "properties": {

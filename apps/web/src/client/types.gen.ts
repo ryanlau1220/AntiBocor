@@ -249,9 +249,10 @@ export type AssistantMessage = {
 /**
  * Attempt
  *
- * One model request. A draft writes every field; a repair writes only ``fields`` and ``patch`` is its output.
+ * One model request: the stage it served, the fields it wrote and what the model returned.
  *
- * ``proposal`` is the full proposal after merging, or None when the output did not parse.
+ * ``proposal`` is the parsed output, or None when it did not parse; ``output`` is the raw text, cut at 4000 characters.
+ * ``provenance`` says who observed the model: this server (Ollama) or the client that reported it, whose model identity is not attested.
  */
 export type Attempt = {
     /**
@@ -261,17 +262,11 @@ export type Attempt = {
     /**
      * Kind
      */
-    kind: 'draft' | 'repair' | 'intent' | 'wording';
+    kind: 'intent' | 'wording';
     /**
      * Fields
      */
     fields: Array<string>;
-    /**
-     * Patch
-     */
-    patch: {
-        [key: string]: unknown;
-    } | null;
     /**
      * Model
      */
@@ -310,6 +305,14 @@ export type Attempt = {
      * Errors
      */
     errors: Array<string>;
+    /**
+     * Output
+     */
+    output: string;
+    /**
+     * Provenance
+     */
+    provenance: 'server_observed' | 'client_reported';
 };
 
 /**
@@ -812,6 +815,93 @@ export type CheckChange = {
      * After
      */
     after: boolean | null;
+};
+
+/**
+ * ClientGenerationRequest
+ *
+ * One bounded generation the executor must perform. ``attempt`` counts requests across the run, from 1.
+ */
+export type ClientGenerationRequest = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Stage
+     */
+    stage: 'intent' | 'wording';
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Prompt
+     */
+    prompt: string;
+    /**
+     * Json Schema
+     */
+    json_schema: {
+        [key: string]: unknown;
+    };
+    /**
+     * Max Tokens
+     */
+    max_tokens: number;
+    /**
+     * Temperature
+     */
+    temperature: number;
+    /**
+     * Seed
+     */
+    seed: number;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+};
+
+/**
+ * ClientGenerationResult
+ *
+ * The executor's answer to one request; ``text`` is untrusted raw model output.
+ */
+export type ClientGenerationResult = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Stage
+     */
+    stage: 'intent' | 'wording';
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Text
+     */
+    text: string;
+    model: ModelDescriptor;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Prompt Tokens
+     */
+    prompt_tokens: number | null;
+    /**
+     * Output Tokens
+     */
+    output_tokens: number | null;
+    /**
+     * Error
+     */
+    error: string | null;
 };
 
 /**
@@ -2157,6 +2247,26 @@ export type MarkingStep = {
 };
 
 /**
+ * ModelDescriptor
+ *
+ * What the executor says it ran. Reported, not attested.
+ */
+export type ModelDescriptor = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Runtime
+     */
+    runtime: string;
+    /**
+     * Revision
+     */
+    revision: string | null;
+};
+
+/**
  * MultipleChoiceFamily
  *
  * Four options: the answer and three distractors computed from common-error expressions.
@@ -3083,6 +3193,32 @@ export type ParameterEdit = {
      * Step
      */
     step: number;
+};
+
+/**
+ * PatternInfo
+ */
+export type PatternInfo = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Concept
+     */
+    concept: string;
+    /**
+     * Structure
+     */
+    structure: string;
+    /**
+     * Formats
+     */
+    formats: Array<'numeric' | 'multiple_choice'>;
 };
 
 /**
@@ -4169,6 +4305,39 @@ export type RunAgentInput = {
 };
 
 /**
+ * RunAttempt
+ *
+ * One accepted result. ``model`` is what the client reported.
+ */
+export type RunAttempt = {
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Stage
+     */
+    stage: 'intent' | 'wording';
+    /**
+     * At
+     */
+    at: string;
+    model: ModelDescriptor;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Errors
+     */
+    errors: Array<string>;
+    /**
+     * Result Sha256
+     */
+    result_sha256: string;
+};
+
+/**
  * ScenarioName
  */
 export type ScenarioName = {
@@ -4866,6 +5035,87 @@ export type SourceWord = {
 };
 
 /**
+ * StagedRun
+ *
+ * The public record of a run. ``request`` is set exactly while the run awaits the client.
+ */
+export type StagedRun = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Status
+     */
+    status: 'awaiting_client' | 'completed' | 'cancelled' | 'expired' | 'stale';
+    /**
+     * Stage
+     */
+    stage: 'intent' | 'wording' | null;
+    request: ClientGenerationRequest | null;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Format
+     */
+    format: 'numeric' | 'multiple_choice';
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Scenario Id
+     */
+    scenario_id: string;
+    /**
+     * Scenario Generation
+     */
+    scenario_generation: number;
+    /**
+     * Inventory Sha256
+     */
+    inventory_sha256: string;
+    /**
+     * Retrieved Chunk Ids
+     */
+    retrieved_chunk_ids: Array<string>;
+    /**
+     * Schema Version
+     */
+    schema_version: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Draft Id
+     */
+    draft_id: string | null;
+    /**
+     * Draft Status
+     */
+    draft_status: 'failed' | 'validated' | null;
+    /**
+     * Results
+     */
+    results: Array<RunAttempt>;
+};
+
+/**
  * StandardRef
  *
  * A content standard of an official curriculum document, with its title as printed there.
@@ -4947,6 +5197,28 @@ export type StructuralSibling = {
      */
     sibling_of: string;
     [key: string]: unknown;
+};
+
+/**
+ * StudioRunProps
+ */
+export type StudioRunProps = {
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Source Id
+     */
+    source_id?: string;
+    /**
+     * Format
+     */
+    format?: 'numeric' | 'multiple_choice';
+    /**
+     * Brief
+     */
+    brief?: string | null;
 };
 
 /**
@@ -6527,6 +6799,180 @@ export type RejectDraftApiDraftsDraftIdRejectPostResponses = {
 };
 
 export type RejectDraftApiDraftsDraftIdRejectPostResponse = RejectDraftApiDraftsDraftIdRejectPostResponses[keyof RejectDraftApiDraftsDraftIdRejectPostResponses];
+
+export type PatternsApiStudioPatternsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/studio/patterns';
+};
+
+export type PatternsApiStudioPatternsGetResponses = {
+    /**
+     * Response Patterns Api Studio Patterns Get
+     *
+     * Successful Response
+     */
+    200: Array<PatternInfo>;
+};
+
+export type PatternsApiStudioPatternsGetResponse = PatternsApiStudioPatternsGetResponses[keyof PatternsApiStudioPatternsGetResponses];
+
+export type ListRunsApiStudioRunsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/studio/runs';
+};
+
+export type ListRunsApiStudioRunsGetResponses = {
+    /**
+     * Response List Runs Api Studio Runs Get
+     *
+     * Successful Response
+     */
+    200: Array<StagedRun>;
+};
+
+export type ListRunsApiStudioRunsGetResponse = ListRunsApiStudioRunsGetResponses[keyof ListRunsApiStudioRunsGetResponses];
+
+export type StartRunApiStudioRunsPostData = {
+    body: StudioRunProps;
+    path?: never;
+    query?: never;
+    url: '/api/studio/runs';
+};
+
+export type StartRunApiStudioRunsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartRunApiStudioRunsPostError = StartRunApiStudioRunsPostErrors[keyof StartRunApiStudioRunsPostErrors];
+
+export type StartRunApiStudioRunsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: StagedRun;
+};
+
+export type StartRunApiStudioRunsPostResponse = StartRunApiStudioRunsPostResponses[keyof StartRunApiStudioRunsPostResponses];
+
+export type GetRunApiStudioRunsRunIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/studio/runs/{run_id}';
+};
+
+export type GetRunApiStudioRunsRunIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRunApiStudioRunsRunIdGetError = GetRunApiStudioRunsRunIdGetErrors[keyof GetRunApiStudioRunsRunIdGetErrors];
+
+export type GetRunApiStudioRunsRunIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: StagedRun;
+};
+
+export type GetRunApiStudioRunsRunIdGetResponse = GetRunApiStudioRunsRunIdGetResponses[keyof GetRunApiStudioRunsRunIdGetResponses];
+
+export type SubmitResultApiStudioRunsRunIdResultPostData = {
+    body: ClientGenerationResult;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/studio/runs/{run_id}/result';
+};
+
+export type SubmitResultApiStudioRunsRunIdResultPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SubmitResultApiStudioRunsRunIdResultPostError = SubmitResultApiStudioRunsRunIdResultPostErrors[keyof SubmitResultApiStudioRunsRunIdResultPostErrors];
+
+export type SubmitResultApiStudioRunsRunIdResultPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: StagedRun;
+};
+
+export type SubmitResultApiStudioRunsRunIdResultPostResponse = SubmitResultApiStudioRunsRunIdResultPostResponses[keyof SubmitResultApiStudioRunsRunIdResultPostResponses];
+
+export type CancelRunApiStudioRunsRunIdCancelPostData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/studio/runs/{run_id}/cancel';
+};
+
+export type CancelRunApiStudioRunsRunIdCancelPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelRunApiStudioRunsRunIdCancelPostError = CancelRunApiStudioRunsRunIdCancelPostErrors[keyof CancelRunApiStudioRunsRunIdCancelPostErrors];
+
+export type CancelRunApiStudioRunsRunIdCancelPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: StagedRun;
+};
+
+export type CancelRunApiStudioRunsRunIdCancelPostResponse = CancelRunApiStudioRunsRunIdCancelPostResponses[keyof CancelRunApiStudioRunsRunIdCancelPostResponses];
+
+export type StagedAgentRunApiAgentsStudioStagedPostData = {
+    body: RunAgentInput;
+    path?: never;
+    query?: never;
+    url: '/api/agents/studio/staged';
+};
+
+export type StagedAgentRunApiAgentsStudioStagedPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StagedAgentRunApiAgentsStudioStagedPostError = StagedAgentRunApiAgentsStudioStagedPostErrors[keyof StagedAgentRunApiAgentsStudioStagedPostErrors];
+
+export type StagedAgentRunApiAgentsStudioStagedPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetData = {
     body?: never;
