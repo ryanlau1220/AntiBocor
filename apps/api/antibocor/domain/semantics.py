@@ -36,7 +36,7 @@ class SemanticReport:
     flags: list[tuple[str, str]] = field(default_factory=list)
 
 
-def _sentences(stem: str) -> list[str]:
+def sentences(stem: str) -> list[str]:
     return [s for s in _SENTENCE.split(stem.strip()) if s]
 
 
@@ -58,11 +58,11 @@ def _check_target(family: QuestionFamily) -> tuple[bool, str]:
     single_letter = len(target.name) == 1
     for lang in ("ms", "en"):
         stem = getattr(family.stem, lang)
-        sentences = _sentences(stem)
-        if not sentences:
+        parts = sentences(stem)
+        if not parts:
             return False, "The question has no sentence to ask for the target."
-        final = sentences[-1]
-        if any(_instruction_word(s, lang) for s in sentences[:-1]):
+        final = parts[-1]
+        if any(_instruction_word(s, lang) for s in parts[:-1]):
             return False, "An earlier sentence already asks a question; let the final sentence ask for the target."
         if not _instruction_word(final, lang):
             return False, "The final sentence does not ask for anything; begin it with an instruction such as Hitung / Calculate."
@@ -90,9 +90,9 @@ def _check_leakage(family: QuestionFamily) -> tuple[bool, str]:
         # Malay never uses a lone letter as an article, so a standalone letter there is always a symbol.
         # A letter touching a word character or '/' (as in "m/s") is part of a unit or word, not the symbol.
         letter = re.compile(rf"(?<![\w/]){re.escape(target.name)}(?![\w/])")
-        sentences = _sentences(family.stem.ms)
-        final = sentences[-1].casefold() if sentences else ""
-        before = " ".join(sentences[:-1]).casefold()
+        parts = sentences(family.stem.ms)
+        final = parts[-1].casefold() if parts else ""
+        before = " ".join(parts[:-1]).casefold()
         if letter.search(before) and not letter.search(final):
             return False, f"The target symbol {target.name} appears before the question; it should only be asked for at the end."
     return True, "The target symbol and placeholder appear only where the question asks for the target"
@@ -120,12 +120,12 @@ def _check_units(family: QuestionFamily) -> tuple[bool, str]:
     target_unit = family.target.unit
     expected = {target_unit} if target_unit else set()
     for lang in ("ms", "en"):
-        sentences = _sentences(getattr(family.stem, lang))
-        asked = asked_units(sentences[-1], lang) if sentences else set()
+        parts = sentences(getattr(family.stem, lang))
+        asked = asked_units(parts[-1], lang) if parts else set()
         if asked and asked != expected:
             return False, f"The {lang} question asks for {', '.join(sorted(asked))}, not the target unit."
-    ms_asked = asked_units(_sentences(family.stem.ms)[-1], "ms") if _sentences(family.stem.ms) else set()
-    en_asked = asked_units(_sentences(family.stem.en)[-1], "en") if _sentences(family.stem.en) else set()
+    ms_asked = asked_units(sentences(family.stem.ms)[-1], "ms") if sentences(family.stem.ms) else set()
+    en_asked = asked_units(sentences(family.stem.en)[-1], "en") if sentences(family.stem.en) else set()
     if ms_asked != en_asked:
         return False, "The two stems ask for different units."
     return True, "Every expression is dimensionally consistent and the asked unit matches the target"
@@ -148,10 +148,10 @@ def _flags(family: QuestionFamily) -> list[tuple[str, str]]:
     flags: list[tuple[str, str]] = []
     target = family.target
     for lang in ("ms", "en"):
-        sentences = _sentences(getattr(family.stem, lang))
-        if not sentences:
+        parts = sentences(getattr(family.stem, lang))
+        if not parts:
             continue
-        final_tokens = _tokens(sentences[-1])
+        final_tokens = _tokens(parts[-1])
         target_words = _content(target.label.en if lang == "en" else target.label.ms, lang)
         for quantity in family.quantities:
             if quantity.name not in family.shown_names():

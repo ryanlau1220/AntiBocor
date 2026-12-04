@@ -15,11 +15,12 @@ from rapidfuzz import fuzz
 
 from antibocor.compiler.fixtures import CHUNKS, OBJECTIVES, demo_families
 from antibocor.compiler.service import family_report, generate_instances
-from antibocor.domain.models import MultipleChoiceFamily
+from antibocor.domain.models import Label, MultipleChoiceFamily
 from antibocor.studio import StudioError, ollama
 from antibocor.studio.drafts import Draft
 from antibocor.studio.gates import validate
 from antibocor.studio.retrieval import ABSTAIN_SEMANTIC, CONTEXT_CHARS, candidates, embed_candidates, query, rank, retrieve
+from antibocor.studio.realize import drop_statements, statement
 from antibocor.studio.service import ChoiceProposal, NumericProposal, assess, author
 from antibocor.studio.sources import DEFAULT_SOURCE, Chunk, Source, excerpt, make_pdf_source, make_source, summarize
 
@@ -173,6 +174,22 @@ def test_gates_name_the_failing_check():
         assert (family is None) == (name == "language")
     _, language, _ = assessed({**GOOD, "relation": "r = k*q", "source_chunk_ids": ["sec-3-consumer"]})
     assert [c.name for c in language.checks] == ["language", "citations"] and language.valid is None and language.samples == []
+
+
+def test_a_statement_prints_the_value_with_its_unit_in_both_languages():
+    label = Label(ms="harga sebuah buku", en="price of a book")
+    assert [statement(label, "p", "RM", lang) for lang in ("ms", "en")] == ["Harga sebuah buku ialah RM {p}.", "The price of a book is RM {p}."]
+    assert statement(Label(ms="kadar diskaun", en="discount rate"), "d", "percent", "en") == "The discount rate is {d}%."
+    assert statement(Label(ms="panjang", en="length"), "l", "cm", "ms") == "Panjang ialah {l} cm."
+    assert statement(Label(ms="tempoh", en="period"), "t", "year", "ms") == "Tempoh ialah {t} tahun."
+    assert statement(Label(ms="bilangan murid", en="number of pupils"), "n", None, "en") == "The number of pupils is {n}."
+
+
+def test_drop_statements_removes_only_sentences_that_state_the_value_alone():
+    context = "A shop sells pens. Each pen costs RM{p}. The total is {k}."
+    assert drop_statements(context, "k") == "A shop sells pens. Each pen costs RM{p}."
+    assert drop_statements("Each of {n} pens costs RM{p}. Total {k}.", "p") is None
+    assert drop_statements(context, "q") == context
 
 
 def test_answer_placeholder_becomes_its_symbol():
