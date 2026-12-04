@@ -4,6 +4,7 @@ import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, Pl
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
+import { CumulativeExposurePanel } from '@/components/cumulative-exposure'
 import { DependencyGraph } from '@/components/dependency-graph'
 import { RecoveryComparison } from '@/components/recovery-options'
 import { ShortageCapacity } from '@/components/shortage-capacity'
@@ -84,6 +85,7 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
         </DocumentSheet>
       </div>
       {impact.related.length > 0 && <RelatedExposure incident={incident} scenario={scenario} editable={!applied} />}
+      <CumulativeExposurePanel scenario={scenario} />
       <details className="rounded-lg border bg-card p-4">
         <summary className="cursor-pointer text-sm font-semibold text-ink">Dependency graph from the manifest</summary>
         <div className="mt-3"><DependencyGraph scenario={scenario} impact={impact} /></div>
