@@ -18,6 +18,11 @@
   } else {
     question(q, pad(left: 10mm)[
       #text(weight: "bold")[Jawapan / Answer: #q.answer] \
+      #if "working" in q and q.working.len() > 0 {
+        for w in q.working [
+          #text(size: 8.5pt)[#w.label.ms / #w.label.en: #w.text = #w.value (#w.marks)] \
+        ]
+      }
       #text(size: 8.5pt)[Beri #q.marks markah untuk jawapan betul dengan langkah kerja yang munasabah. / Award #q.marks marks for a correct answer with reasonable working.]
     ])
   }

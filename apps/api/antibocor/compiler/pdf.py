@@ -53,6 +53,8 @@ def _payload(compilation: Compilation, form: ExamForm, marking: bool) -> dict:
             question["answer"] = answer_text(item)
             if choice:
                 question["key"] = item.key
+            if item.working:
+                question["working"] = [{"label": {"ms": w.label.ms, "en": w.label.en}, "text": w.text, "value": w.value, "marks": w.marks} for w in item.working]
         questions.append(question)
     return {
         "title": {"ms": compilation.blueprint.title.ms, "en": compilation.blueprint.title.en},

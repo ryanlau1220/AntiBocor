@@ -20,7 +20,7 @@ from antibocor.compiler.fairness import fairness_report
 from antibocor.domain.expressions import PLACEHOLDER, Relation, canonical, evaluate, fill, operations, parse_expression, parse_relation, render, to_sympy
 from antibocor.domain.models import (
     OPTION_LABELS, BilingualText, Compilation, CompileRequest, ExamForm, MultipleChoiceFamily, MultipleChoiceInstance, NumericInstance, QuestionFamily,
-    QuestionInstance, SolverSettings,
+    QuestionInstance, SolverSettings, WorkingStep,
 )
 
 MAX_VALUE = 1_000_000
@@ -90,7 +90,7 @@ def _build(family: QuestionFamily, sampled: dict[str, int]) -> QuestionInstance 
     choices = None
     if isinstance(family, MultipleChoiceFamily):
         try:
-            distractors = [evaluate(parse_expression(text), values) for text in family.distractors]
+            distractors = [evaluate(parse_expression(d.expression), values) for d in family.distractors]
         except ZeroDivisionError:
             return None
         if any(value.denominator != 1 or not 0 < value <= MAX_VALUE for value in distractors):
@@ -100,6 +100,12 @@ def _build(family: QuestionFamily, sampled: dict[str, int]) -> QuestionInstance 
             return None
     relation = parse_relation(family.relation)
     shown = {k: v for k, v in values.items() if k != family.unknown}
+    working = []
+    for step in family.steps:
+        result = evaluate(parse_expression(step.expression), values)
+        if result.denominator != 1 or result <= 0:
+            return None
+        working.append(WorkingStep(label=step.label, text=render(parse_expression(step.expression), shown, family.unknown, "text"), value=str(int(result)), marks=step.marks))
     prompt = BilingualText(ms=fill(family.stem.ms, shown), en=fill(family.stem.en, shown))
     math = None
     stem = prompt
@@ -112,7 +118,7 @@ def _build(family: QuestionFamily, sampled: dict[str, int]) -> QuestionInstance 
     fields = dict(id=f"item-{fingerprint[:20]}", family_id=family.family_id, family_version=family.version, objective_id=family.objective_id,
                   structure=shape, relation=family.relation, unknown=family.unknown, values=values, prompt=prompt, stem=stem, math=math,
                   answer=str(answer), answer_unit=family.answer_unit, marks=family.marks, cognitive_level=family.cognitive_level,
-                  operations=operations(relation), shown_values=len(family.shown_names()), fingerprint=fingerprint, validation_passed=False)
+                  operations=operations(relation), shown_values=len(family.shown_names()), working=working, fingerprint=fingerprint, validation_passed=False)
     if choices is None:
         item = NumericInstance(**fields)
     else:
@@ -167,6 +173,8 @@ def validate_instance(item: QuestionInstance) -> bool:
         if item.math and item.math["text"] not in item.stem.en:
             return False
         if isinstance(item, MultipleChoiceInstance) and not _options_valid(item, relation):
+            return False
+        if item.working and Fraction(item.working[-1].value) != Fraction(item.answer):
             return False
         return Fraction(item.answer) == Fraction(item.values[item.unknown])
     except (ValueError, TypeError, KeyError, ZeroDivisionError, sp.SympifyError):

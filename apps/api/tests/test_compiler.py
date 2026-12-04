@@ -317,15 +317,19 @@ def test_family_language_rejects_incoherent_families():
         parse_family({**base, "unknown": "q"})
 
 
+def _distractor(expression):
+    return {"expression": expression, "rationale": {"ms": "silap biasa", "en": "common error"}}
+
+
 def test_family_language_rejects_invalid_multiple_choice():
     numeric, choice = demo_families()[0], demo_families()[1]
     assert isinstance(parse_family(numeric.model_dump(mode="json")), NumericFamily)
-    assert parse_family(choice.model_dump(mode="json")) == choice and choice.schema_version == "3.0"
+    assert parse_family(choice.model_dump(mode="json")) == choice and choice.schema_version == "4.0"
     base = choice.model_dump()
     invalid = [
-        ({**base, "distractors": ["c/a", "c/a + b", "c - z"]}, "value_error"),
-        ({**base, "distractors": ["c/a", "c - b"]}, "too_short"),
-        ({**base, "distractors": ["c/a", "c / a", "c - b"]}, "value_error"),
+        ({**base, "distractors": [_distractor(e) for e in ("c/a", "c/a + b", "c - z")]}, "value_error"),
+        ({**base, "distractors": [_distractor(e) for e in ("c/a", "c - b")]}, "too_short"),
+        ({**base, "distractors": [_distractor(e) for e in ("c/a", "c / a", "c - b")]}, "value_error"),
         ({**base, "kind": "essay"}, "union_tag_invalid"),
         ({k: v for k, v in base.items() if k != "kind"}, "union_tag_not_found"),
     ]
