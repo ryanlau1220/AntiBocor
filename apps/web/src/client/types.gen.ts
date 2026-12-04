@@ -567,6 +567,10 @@ export type CompileOptions = {
      * Seed
      */
     seed?: number;
+    /**
+     * Excluded Family Ids
+     */
+    excluded_family_ids?: Array<string>;
 };
 
 /**
@@ -886,6 +890,10 @@ export type Draft = {
      * Family Record Id
      */
     family_record_id: string | null;
+    /**
+     * Origin
+     */
+    origin?: 'live' | 'pregenerated';
 };
 
 /**

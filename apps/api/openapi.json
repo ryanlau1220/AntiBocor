@@ -2559,6 +2559,14 @@
             "minimum": 0.0,
             "title": "Seed",
             "default": 42
+          },
+          "excluded_family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Excluded Family Ids"
           }
         },
         "additionalProperties": false,
@@ -3110,6 +3118,15 @@
               }
             ],
             "title": "Family Record Id"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "live",
+              "pregenerated"
+            ],
+            "title": "Origin",
+            "default": "live"
           }
         },
         "additionalProperties": false,
