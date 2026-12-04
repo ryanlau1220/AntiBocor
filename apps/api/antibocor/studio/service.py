@@ -44,7 +44,7 @@ from antibocor.studio.sources import Chunk, Source, summarize
 
 MAX_ATTEMPTS = 3  # model requests per draft, repairs included
 TEMPERATURE = 0.2
-MAX_TOKENS = {"numeric": 700, "multiple_choice": 900, "repair": 400}
+MAX_TOKENS = {"numeric": 700, "multiple_choice": 1100, "repair": 600}
 EXPRESSION = r"^[a-z0-9_ ()+*/^-]{1,80}$"
 
 
@@ -130,8 +130,10 @@ _RULES = {
               "a unit and a label. A name is the answer, a given or a computed value, never two of these.",
     "computed": "`computed`: values the situation states that follow from the answer and the givens, written with + - * and brackets (if the answer is a quotient, "
                 "compute the dividend: total = n*a); `shown` is true when the situation states it. None equals the answer alone.",
-    "relation": "`relation`: '<computed name> = <its expression>' for the computed value whose expression uses the answer's letter.",
-    "context": "`context_ms`/`context_en`: the situation only, with a {name} placeholder for every shown value. No question, no instruction word "
+    "relation": "`relation`: '<computed name> = <its expression>' for the computed value whose expression uses the answer's letter; "
+                "the right side uses the answer's letter.",
+    "context": "`context_ms`/`context_en`: the situation only, with a {name} placeholder for every shown value; every given appears as {name} in both contexts. "
+               "No question, no instruction word "
                "(Hitung, Calculate, Find) and never the answer's {name}: code adds the question.",
     "steps": "`steps`: 1 to 3 marking steps, each an expression of shown values only (never the answer's letter) with a short bilingual label; "
              "their marks sum to {marks} and the last step computes the answer.",
@@ -250,6 +252,28 @@ def repair_model(proposal_type: type[NumericProposal], groups: Sequence[str]) ->
     """The output schema of a repair: only the fields of ``groups``, with the proposal's own constraints."""
     fields = {name: (proposal_type.model_fields[name].annotation, proposal_type.model_fields[name]) for group in groups for name in GROUPS[group]}
     return create_model(f"{proposal_type.__name__}Repair", __base__=StrictModel, **fields)
+
+
+def merge_repair(current: NumericProposal, patch: dict, proposal_type: type[NumericProposal], failing_checks: Sequence[str]) -> tuple[NumericProposal, list[str]]:
+    """``current`` with a repair's fields, keeping each unit the repair dropped unless the units check failed.
+
+    Models rewriting the quantities for another check often return every unit
+    as null; the units were not what failed, so code keeps them.
+    """
+    proposal = proposal_type.model_validate({**current.model_dump(), **patch})
+    if "units" in failing_checks:
+        return proposal, []
+    before = {v.name: v.unit for v in [current.answer, *current.givens, *current.computed]}
+    kept: list[str] = []
+
+    def keep(value):
+        unit = before.get(value.name)
+        if value.unit is not None or unit is None:
+            return value
+        kept.append(f"{value.name} {unit}")
+        return value.model_copy(update={"unit": unit})
+    proposal = proposal.model_copy(update={"answer": keep(proposal.answer), "givens": [keep(g) for g in proposal.givens], "computed": [keep(c) for c in proposal.computed]})
+    return proposal, [f"Code kept the units the repair dropped: {', '.join(kept)}."] if kept else []
 
 
 def _quantities(proposal: NumericProposal) -> list[dict]:
@@ -667,12 +691,14 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
                 if output is None:
                     proposal, family, validation, notes = None, None, failed("schema", _schema_errors(response, output_type)), []
                 else:
+                    merged: list[str] = []
                     if kind == "repair":
                         patch = output.model_dump()
-                        proposal = proposal_type.model_validate({**current.model_dump(), **patch})
+                        proposal, merged = merge_repair(current, patch, proposal_type, [c.name for c in validation.checks if not c.passed])
                     else:
                         proposal = output
                     family, validation, notes = await anyio.to_thread.run_sync(gates, proposal)
+                    notes = [*merged, *notes]
                     current = proposal
                 failing = [c for c in validation.checks if not c.passed]
                 usage = response.usage if response else None

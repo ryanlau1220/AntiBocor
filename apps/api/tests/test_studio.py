@@ -363,7 +363,7 @@ def test_a_failing_target_repairs_only_the_context(clean, monkeypatch):
     assert (repair.kind, repair.fields, repair.patch) == ("repair", ["context"], only(GOOD, "context_ms", "context_en"))
     assert repair.proposal == NumericProposal.model_validate(GOOD).model_dump() and repair.errors == []
     assert [(a.model, a.model_digest, a.temperature, a.prompt_tokens, a.output_tokens) for a in draft.attempts] == [("qwen3:8b", DIGEST, 0.2, 900, 210)] * 2
-    assert [s["max_tokens"] for _, s, _ in sent] == [700, 400] and [s["openai_reasoning_effort"] for _, s, _ in sent] == ["none", "none"]
+    assert [s["max_tokens"] for _, s, _ in sent] == [700, 600] and [s["openai_reasoning_effort"] for _, s, _ in sent] == ["none", "none"]
     request = sent[1][0][-1].parts[0].content
     assert "Both stems ask for the target quantity: An earlier sentence already asks a question" in request and "Return only context_ms, context_en" in request
     assert [e["fields"] for e in validated(events)] == [DRAFT_FIELDS, ["context"]]
@@ -382,6 +382,19 @@ def test_a_language_failure_repairs_the_quantities(clean, monkeypatch):
     assert draft.status == "validated" and [a.kind for a in draft.attempts] == ["draft", "repair"] and draft.attempts[1].fields == ["quantities"]
     assert "not declared" in draft.attempts[0].errors[0] and set(sent[1][2]["properties"]) == set(QUANTITIES)
     assert "Family language rules: " in sent[1][0][-1].parts[0].content
+
+
+def test_a_repair_keeps_the_units_it_dropped_unless_units_failed(clean, monkeypatch):
+    unitless = only({**GOOD, "answer": {**GOOD["answer"], "unit": None}}, *QUANTITIES)
+    _, _, draft = author_run(monkeypatch, [{**GOOD, "relation": "r = k*q"}, unitless])
+    assert draft.status == "validated" and draft.attempts[1].patch == unitless and draft.attempts[1].proposal["answer"]["unit"] == "RM"
+    assert draft.revisions[-1].notes == ["Code kept the units the repair dropped: k RM."]
+    # When the units check failed, the repair's units stand.
+    wrong = {**GOOD, "answer": {**GOOD["answer"], "unit": None}}
+    dimensionless = only({**wrong, "computed": [{**GOOD["computed"][0], "unit": None}]}, *QUANTITIES)
+    _, events, draft = author_run(monkeypatch, [wrong, dimensionless])
+    assert [e["failed_checks"] for e in validated(events)][0] == ["units"]
+    assert draft.attempts[1].proposal["computed"][0]["unit"] is None and draft.revisions[-1].notes == []
 
 
 def test_repairs_stop_after_three_requests_and_keep_the_last_family(clean, monkeypatch):
@@ -418,7 +431,7 @@ def test_an_unparsable_repair_is_a_schema_failure_followed_by_a_full_redraft(cle
     assert repair.proposal is None and repair.patch is None and all(e.startswith("Output did not match the schema") for e in repair.errors)
     assert [e["failed_checks"][:1] for e in validated(events)] == [["target"], ["schema"], []]
     assert set(sent[2][2]["properties"]) == set(NumericProposal.model_fields) and "Output did not match the schema" in sent[2][0][-1].parts[0].content
-    assert [s["max_tokens"] for _, s, _ in sent] == [700, 400, 700]
+    assert [s["max_tokens"] for _, s, _ in sent] == [700, 600, 700]
 
 
 def test_a_multiple_choice_draft_has_one_correct_option_rationales_and_working(clean):
@@ -445,7 +458,7 @@ def test_a_distractor_equal_to_the_answer_is_repaired_alone(clean, monkeypatch):
     assert draft.status == "validated" and draft.format == "multiple_choice" and isinstance(draft.current.family, MultipleChoiceFamily)
     assert set(sent[0][2]["properties"]) == set(ChoiceProposal.model_fields) and set(sent[1][2]["properties"]) == {"distractors"}
     assert [(a.kind, a.fields) for a in draft.attempts] == [("draft", [*DRAFT_FIELDS, "distractors"]), ("repair", ["distractors"])]
-    assert draft.attempts[1].patch == only(CHOICE, "distractors") and [s["max_tokens"] for _, s, _ in sent] == [900, 400]
+    assert draft.attempts[1].patch == only(CHOICE, "distractors") and [s["max_tokens"] for _, s, _ in sent] == [1100, 600]
     assert "distractors" in sent[0][0][-1].parts[0].content and sent.warmed == ["qwen3:8b"]
 
 

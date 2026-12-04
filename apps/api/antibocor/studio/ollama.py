@@ -39,7 +39,7 @@ def _client(timeout: float) -> httpx.Client:
 
 
 def chat_client() -> httpx2.AsyncClient:
-    return httpx2.AsyncClient(timeout=httpx2.Timeout(180.0, connect=3.0), trust_env=False)
+    return httpx2.AsyncClient(timeout=httpx2.Timeout(300.0, connect=3.0), trust_env=False)
 
 
 def chat_model(model: str, client: httpx2.AsyncClient) -> Model:
