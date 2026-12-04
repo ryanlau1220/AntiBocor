@@ -945,6 +945,70 @@
         }
       }
     },
+    "/api/scenarios/{scenario_id}/blueprint/check": {
+      "post": {
+        "summary": "Check Scenario Blueprint",
+        "description": "Whether the scenario's network and approved inventory can fill ``content``; nothing is saved.",
+        "operationId": "check_scenario_blueprint_api_scenarios__scenario_id__blueprint_check_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "isolated",
+                "shared"
+              ],
+              "type": "string",
+              "default": "isolated",
+              "title": "Mode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintContent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compile": {
       "post": {
         "summary": "Compile Forms",
@@ -2201,20 +2265,33 @@
             "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
             "title": "Id"
           },
+          "subject": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Subject",
+            "default": "Mathematics"
+          },
           "title": {
             "$ref": "#/components/schemas/BilingualText"
           },
-          "slots": {
-            "items": {
-              "$ref": "#/components/schemas/BlueprintSlot"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Slots"
-          },
           "sitting": {
             "$ref": "#/components/schemas/Sitting"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintSection"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Sections"
+          },
+          "total_marks": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Total Marks"
           },
           "max_shared_families": {
             "type": "integer",
@@ -2248,9 +2325,11 @@
         "type": "object",
         "required": [
           "id",
+          "subject",
           "title",
-          "slots",
           "sitting",
+          "sections",
+          "total_marks",
           "max_shared_families",
           "max_shared_instances",
           "reserve_count",
@@ -2259,6 +2338,43 @@
         "title": "Blueprint",
         "description": "One stored version of a scenario's blueprint."
       },
+      "BlueprintCheck": {
+        "properties": {
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "total_marks": {
+            "type": "integer",
+            "title": "Total Marks"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "papers": {
+            "type": "integer",
+            "title": "Papers"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "feasible",
+          "total_marks",
+          "question_count",
+          "papers",
+          "issues"
+        ],
+        "title": "BlueprintCheck"
+      },
       "BlueprintContent": {
         "properties": {
           "id": {
@@ -2266,20 +2382,33 @@
             "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
             "title": "Id"
           },
+          "subject": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Subject",
+            "default": "Mathematics"
+          },
           "title": {
             "$ref": "#/components/schemas/BilingualText"
           },
-          "slots": {
-            "items": {
-              "$ref": "#/components/schemas/BlueprintSlot"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Slots"
-          },
           "sitting": {
             "$ref": "#/components/schemas/Sitting"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintSection"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Sections"
+          },
+          "total_marks": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Total Marks"
           },
           "max_shared_families": {
             "type": "integer",
@@ -2308,10 +2437,142 @@
         "required": [
           "id",
           "title",
-          "slots",
-          "sitting"
+          "sitting",
+          "sections",
+          "total_marks"
         ],
         "title": "BlueprintContent"
+      },
+      "BlueprintIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "unknown_objective",
+              "shortage"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "section_id",
+          "objective_id",
+          "marks",
+          "kind",
+          "cognitive_level",
+          "needed",
+          "available"
+        ],
+        "title": "BlueprintIssue"
+      },
+      "BlueprintSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Id"
+          },
+          "title": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintSlot"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Slots"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "slots"
+        ],
+        "title": "BlueprintSection"
       },
       "BlueprintSlot": {
         "properties": {
@@ -2331,6 +2592,37 @@
             "minimum": 1.0,
             "title": "Count",
             "default": 1
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
           }
         },
         "additionalProperties": false,
@@ -2339,7 +2631,8 @@
           "objective_id",
           "marks"
         ],
-        "title": "BlueprintSlot"
+        "title": "BlueprintSlot",
+        "description": "``count`` questions on one objective and mark value; a kind or cognitive level, when set, is required of each."
       },
       "Body_evidence_api_evidence_post": {
         "properties": {
@@ -6953,6 +7246,17 @@
       },
       "Shortage": {
         "properties": {
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
           "objective_id": {
             "type": "string",
             "title": "Objective Id"
@@ -6960,6 +7264,37 @@
           "marks": {
             "type": "integer",
             "title": "Marks"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
           },
           "needed": {
             "type": "integer",
@@ -6973,8 +7308,11 @@
         "additionalProperties": true,
         "type": "object",
         "required": [
+          "section_id",
           "objective_id",
           "marks",
+          "kind",
+          "cognitive_level",
           "needed",
           "available"
         ],
@@ -7006,7 +7344,8 @@
           "starts_at",
           "ends_at"
         ],
-        "title": "Sitting"
+        "title": "Sitting",
+        "description": "A paper's sitting window, held in Malaysia time; times without an offset are rejected."
       },
       "SolverSettings": {
         "properties": {
