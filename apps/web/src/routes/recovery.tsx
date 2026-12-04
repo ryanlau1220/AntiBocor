@@ -41,7 +41,7 @@ function Recovery() {
     <>
       <PageTitle title={t.pages.recovery} />
       {!incident ? (
-        <EmptyState title="No confirmed incident." action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>Go to forensics</Link></Button>} />
+        <EmptyState title={t.recoveryUx.none} action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>{t.recoveryUx.goForensics}</Link></Button>} />
       ) : (
         <>
           {confirmed.length > 1 && (
@@ -55,6 +55,7 @@ function Recovery() {
 }
 
 function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const r = useT().recoveryUx
   const impact = incident.impact!
   const plans = scenario.recovery_plans.filter((p) => p.incident_id === incident.id)
   const applied = plans.find((p) => p.applied)
@@ -62,14 +63,14 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
   return (
     <div className="space-y-6">
       <IncidentTimeline incident={incident} scenario={scenario} />
-      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><Download /> Download incident report</a></Button>
+      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><Download /> {r.download}</a></Button>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="stamp border-compromise text-compromise">{scopeLabel(incident, scenario)}</span>
             {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><Plus className="size-3" />{itemLabel(scenario, item)}</span>)}
             <TimingStamp incident={incident} />
-            <span className="text-sm text-ink-soft">{sat ? 'Paper already sat' : 'Paper not yet sat'} · {incident.timing.first_seen_at ? `evidence first seen ${formatMyt(incident.timing.first_seen_at)}` : 'first seen unknown'}</span>
+            <span className="text-sm text-ink-soft">{sat ? r.sat : r.notSat} · {incident.timing.first_seen_at ? r.firstSeen(formatMyt(incident.timing.first_seen_at)) : r.firstSeenUnknown}</span>
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>
@@ -283,13 +284,14 @@ const resolved: Record<Plan['kind'], string> = {
 }
 
 function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
+  const r = useT().recoveryUx
   return (
     <div className="space-y-5">
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
         <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">The revised assignment is in force below. The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
-        <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">See it on the atlas <ArrowRight /></Link></Button>
+        <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight /></Link></Button>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />
     </div>
@@ -298,6 +300,7 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
 
 /** REC-03: the original paper versus the paper now active, per affected batch, with the change from the deployment history. */
 function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
+  const r = useT().recoveryUx
   return (
     <DocumentSheet title="Revised active assignment" folio={`${plan.assignments.length} affected batch${plan.assignments.length > 1 ? 'es' : ''}`}>
       <ol className="grid gap-5 px-5 py-5 md:grid-cols-2">
@@ -315,7 +318,7 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
                 <ArrowRight className="mx-1 inline size-3" aria-label="superseded by" />
                 <span className="text-verified">{paperName(scenario, next)}</span>
               </p>
-              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">applied {formatMyt(change.at)}</p>}
+              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
               <div className="mt-3 flex gap-2">
                 <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText /> New paper</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>

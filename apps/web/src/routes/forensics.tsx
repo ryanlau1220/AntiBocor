@@ -10,7 +10,7 @@ import { StepTimeline } from '@/components/steps'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
-import { api, nf, paperName, questionLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
+import { api, nf, paperName, questionLabel, scopeLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -20,15 +20,7 @@ export const Route = createFileRoute('/forensics')({
   validateSearch: (search: Record<string, unknown>) => ({ incident: typeof search.incident === 'string' ? search.incident : undefined }),
 })
 
-const samples = [
-  { kind: 'page-photo', label: 'Phone photo of a page' },
-  { kind: 'cropped-question', label: 'Cropped question, code cut off' },
-  { kind: 'occluded-question', label: 'Thumb over the numbers' },
-  { kind: 'whatsapp-forward', label: 'WhatsApp forward' },
-  { kind: 'threads-two-papers', label: 'Threads post, two papers' },
-  { kind: 'retyped-message', label: 'Question retyped in a chat' },
-  { kind: 'unrelated', label: 'Unrelated viral image' },
-] as const
+const samples = ['page-photo', 'cropped-question', 'occluded-question', 'whatsapp-forward', 'threads-two-papers', 'retyped-message', 'unrelated'] as const
 
 function malaysiaNow() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(' ', 'T')
@@ -36,6 +28,7 @@ function malaysiaNow() {
 
 function Forensics() {
   const t = useT()
+  const u = t.forensicsUx
   const { data } = useScenario()
   const { incident: requested } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
@@ -69,7 +62,7 @@ function Forensics() {
   }
   async function useSample(kind: string) {
     const response = await fetch(`/api/demo-evidence/${kind}`)
-    if (!response.ok) return toast.error('Compile papers before generating sample evidence')
+    if (!response.ok) return toast.error(u.compileFirstToast)
     const blob = await response.blob()
     const name = response.headers.get('X-Filename') ?? `${kind}.jpg`
     await analyse(new File([blob], name, { type: blob.type }))
@@ -84,44 +77,44 @@ function Forensics() {
     <>
       <PageTitle title={t.pages.forensics} />
       {!data.compilation ? (
-        <EmptyState title="Compile papers first." action={<Button asChild><Link to="/compile">Go to the compiler</Link></Button>} />
+        <EmptyState title={u.compileFirst} action={<Button asChild><Link to="/compile">{u.goCompiler}</Link></Button>} />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
           <aside className="space-y-4">
             <form onSubmit={submit} className="rounded-lg border bg-card p-5">
-              <p className="eyebrow mb-3">Submit evidence</p>
+              <p className="eyebrow mb-3">{u.submit}</p>
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
                 <Upload className="size-5 text-ink" />
-                <span className="text-sm text-ink">{file ? file.name : 'Photo, screenshot, PDF or text'}</span>
+                <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <div className="mt-3 grid gap-1.5">
-                <Label htmlFor="first-seen" className="text-xs">First seen · Malaysia time</Label>
+                <Label htmlFor="first-seen" className="text-xs">{t.evidenceUx.firstSeen}</Label>
                 <input id="first-seen" type="datetime-local" value={firstSeen} max={malaysiaNow()} onChange={(e) => setFirstSeen(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
               <div className="mt-3 grid gap-1.5">
-                <Label htmlFor="reported-posted" className="text-xs">Reported post time · Malaysia time</Label>
+                <Label htmlFor="reported-posted" className="text-xs">{t.evidenceUx.postedAt}</Label>
                 <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
-              <Button type="submit" className="mt-4 w-full" disabled={!file || busy}><FileSearch /> {busy ? 'Analysing…' : 'Analyse evidence'}</Button>
+              <Button type="submit" className="mt-4 w-full" disabled={!file || busy}><FileSearch /> {busy ? u.analysing : u.analyse}</Button>
               <div className="mt-4 border-t pt-3">
-                <p className="mb-2 text-xs text-muted-foreground">Synthetic evidence</p>
-                <div className="grid gap-1.5">{samples.map((s) => <Button key={s.kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy} onClick={() => void useSample(s.kind)}>{s.label}</Button>)}</div>
+                <p className="mb-2 text-xs text-muted-foreground">{u.synthetic}</p>
+                <div className="grid gap-1.5">{samples.map((kind) => <Button key={kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy} onClick={() => void useSample(kind)}>{u.samples[kind]}</Button>)}</div>
               </div>
             </form>
-            {run.running && <Button type="button" variant="outline" onClick={cancel}>Cancel analysis</Button>}
-            <StepTimeline run={run} title="Forensic run" />
+            {run.running && <Button type="button" variant="outline" onClick={cancel}>{u.cancel}</Button>}
+            <StepTimeline run={run} title={u.run} />
             <div className="rounded-lg border bg-card p-5">
-              <p className="eyebrow mb-2">Reports</p>
+              <p className="eyebrow mb-2">{u.reports}</p>
               <ul className="space-y-1">
                 {[...data.incidents].reverse().map((i) => (
                   <li key={i.id}><button type="button" onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted', incident?.id === i.id && 'bg-muted')}><span className="truncate">{shortId(i.id)} · {i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
                 ))}
-                {!data.incidents.length && <li className="text-sm text-muted-foreground">No evidence yet.</li>}
+                {!data.incidents.length && <li className="text-sm text-muted-foreground">{u.noEvidence}</li>}
               </ul>
             </div>
           </aside>
-          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} busy={busy} onRerun={async () => { await start({ incident_id: incident.id }); await client.invalidateQueries({ queryKey: ['scenario'] }) }} /> : <EmptyState title="Submit evidence to begin." />}
+          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} busy={busy} onRerun={async () => { await start({ incident_id: incident.id }); await client.invalidateQueries({ queryKey: ['scenario'] }) }} /> : <EmptyState title={u.begin} />}
         </div>
       )}
     </>
@@ -129,6 +122,7 @@ function Forensics() {
 }
 
 function IncidentView({ incident, scenario, busy, onRerun }: { incident: Incident; scenario: Scenario; busy: boolean; onRerun: () => Promise<void> }) {
+  const u = useT().forensicsUx
   const current = reportIsCurrent(incident)
   const analysedVersion = typeof incident.analysed_view_version === 'number' ? incident.analysed_view_version : incident.view_version
   const sameCompilation = scenario.state?.compilation_id === incident.compilation_id
@@ -145,12 +139,12 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} highlight={reviewable ? highlight : []} />
         <div className="space-y-4">
-          {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? 'This report describes an earlier assignment.' : sameCompilation ? 'Papers changed. Run the analysis again before confirming a scope.' : 'This report belongs to an earlier compilation. Submit the evidence again for the current papers.'}</div>}
-          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? 'Evidence has changed. Run the analysis again to review the current findings.' : 'Analysis has not completed for this report.'}</div> : null}
+          {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? u.earlier : sameCompilation ? u.papersChanged : u.earlierCompilation}</div>}
+          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? u.changed : 'Analysis has not completed for this report.'}</div> : null}
         </div>
       </div>
       {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
-      {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-4 text-sm"><span>Scope confirmed: <strong>{incident.scope.type.replace('_', ' ')} {shortId(incident.scope.id)}</strong></span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>Plan recovery <ArrowRight /></Link></Button></div>}
+      {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-4 text-sm"><span>{u.scopeConfirmed(scopeLabel(incident, scenario))}</span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>{u.planRecovery} <ArrowRight /></Link></Button></div>}
     </section>
   )
 }
@@ -176,6 +170,7 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
 
 function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident; scenario: Scenario; focusId?: string; onFocus: (instanceId: string) => void }) {
   const u = useT().evidenceUx
+  const f = useT().forensicsUx
   const report = incident.report!
   const fusion = report.fusion
   const decoded = fusion.papers.filter((p) => p.code)
@@ -184,7 +179,7 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
     <>
       <div className="rounded-lg border bg-card p-5">
         <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText className="size-3.5" /> Extraction · {report.extraction.method}{report.extraction.confidence !== null ? ` · recogniser score ${report.extraction.confidence}` : ''}</p>
-        <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || 'No text recognised'}</p>
+        <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
           <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
         )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
@@ -215,16 +210,16 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
               {c.contradictions.map((x) => <p key={x} className="mt-1 text-[11px] text-compromise">{x}</p>)}
             </li>
           ))}
-          {!top.length && <li className="text-sm text-muted-foreground">No printed question matched.</li>}
+          {!top.length && <li className="text-sm text-muted-foreground">{f.noMatch}</li>}
         </ul>
         {fusion.papers.length > 0 && (
           <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
             <div>
-              <p className="eyebrow mb-1">Papers</p>
+              <p className="eyebrow mb-1">{f.papers}</p>
               <ul className="space-y-0.5">{fusion.papers.slice(0, 3).map((p) => <li key={p.form_id} className="flex justify-between gap-2"><span className="text-ink">{paperName(scenario, p.form_id)}</span><span className="font-mono text-muted-foreground">{evidenceText(p.questions.length, p.families.length, p.code)}</span></li>)}</ul>
             </div>
             <div>
-              <p className="eyebrow mb-1">Storage sites</p>
+              <p className="eyebrow mb-1">{f.sites}</p>
               <ul className="space-y-0.5">{fusion.storage_sites.slice(0, 3).map((s) => <li key={s.storage_site_id} className="flex justify-between gap-2"><span className="text-ink">{siteOf(scenario, s.storage_site_id)?.name ?? s.storage_site_id}</span><span className="font-mono text-muted-foreground">{evidenceText(s.questions, s.families, s.code)}</span></li>)}</ul>
             </div>
           </div>
@@ -249,6 +244,7 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
 }
 
 function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const u = useT().forensicsUx
   const navigate = useNavigate()
   const client = useQueryClient()
   const [sat, setSat] = useState(false)
@@ -268,18 +264,18 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
     try {
       await api(`/incidents/${incident.id}/confirm`, { scope, target_id: id, sitting_status: sat ? 'sat' : 'not_yet_sat' })
       await client.invalidateQueries({ queryKey: ['scenario'] })
-      toast.success('Scope confirmed by the examiner')
+      toast.success(u.confirmedToast)
       void navigate({ to: '/recovery', search: { incident: incident.id } })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
     }
   }
-  if (!options.length) return <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">The evidence does not trace to any paper in use. Nothing to confirm.</div>
+  if (!options.length) return <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{u.nothingToConfirm}</div>
   return (
     <div className="rounded-lg border-2 border-ink/80 bg-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><p className="eyebrow">Examiner decision · simulated</p><p className="font-display text-xl text-ink">What exactly was compromised?</p></div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sat} onChange={(e) => setSat(e.target.checked)} className="accent-compromise" /> This paper has already been sat</label>
+        <div><p className="eyebrow">{u.decision}</p><p className="font-display text-xl text-ink">{u.whatCompromised}</p></div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sat} onChange={(e) => setSat(e.target.checked)} className="accent-compromise" /> {u.alreadySat}</label>
       </div>
       <div className="space-y-4">
         {groups.map((group) => (
@@ -292,7 +288,7 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
                   <button key={option.key} type="button" onClick={() => void confirm(option.scope, option.id)} className="group rounded-md border bg-canvas/60 p-3 text-left transition-colors hover:border-compromise hover:bg-compromise-soft/50">
                     <p className="text-sm font-semibold text-ink">{option.title}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">{option.detail}</p>
-                    <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-compromise">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">candidates · {preview.affected_batch_ids.length} batch{preview.affected_batch_ids.length === 1 ? '' : 'es'}</span>{preview.related.length > 0 && <span className="block text-xs text-uncertain">+{preview.related.length} uncertain related</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? 'Tracing…'}</span>}</p>
+                    <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-compromise">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">{u.candidatesBatches(preview.affected_batch_ids.length)}</span>{preview.related.length > 0 && <span className="block text-xs text-uncertain">{u.uncertainRelated(preview.related.length)}</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? u.tracing}</span>}</p>
                   </button>
                 )
               })}
