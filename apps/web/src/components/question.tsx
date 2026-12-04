@@ -1,6 +1,7 @@
 import katex from 'katex'
 import { useMemo } from 'react'
 import type { QuestionInstance } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** KaTeX output for math produced by the server's typed expression renderer. */
@@ -18,6 +19,7 @@ export function answerText(item: Pick<QuestionInstance, 'answer' | 'answer_unit'
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'] as const
 export function Question({ item, number, showAnswer, compact, tone }: { item: QuestionInstance; number?: number; showAnswer?: boolean; compact?: boolean; tone?: 'exposed' }) {
+  const t = useT()
   return (
     <div className={cn('grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1', compact ? 'text-[13px]' : 'text-sm', tone === 'exposed' && 'rounded-md bg-compromise-soft/60 p-2 ring-1 ring-compromise/30')}>
       <span className="font-display text-base font-semibold text-ink-soft">{number !== undefined ? `${number}.` : ''}</span>
@@ -26,7 +28,7 @@ export function Question({ item, number, showAnswer, compact, tone }: { item: Qu
         <p className="leading-snug italic text-ink-soft">{item.prompt.en}</p>
         {item.math && <div className="text-center text-ink [&_.katex-display]:my-1.5"><MathBlock latex={item.math.latex} display /></div>}
         {item.kind === 'multiple_choice' && (
-          <ol aria-label="Options" className="grid grid-cols-2 gap-x-4 pt-1 sm:grid-cols-4">
+          <ol aria-label={t.question.options} className="grid grid-cols-2 gap-x-4 pt-1 sm:grid-cols-4">
             {item.options.map((value, index) => {
               const label = OPTION_LABELS[index]
               const keyed = showAnswer && label === item.key
@@ -39,7 +41,7 @@ export function Question({ item, number, showAnswer, compact, tone }: { item: Qu
             })}
           </ol>
         )}
-        {showAnswer && <p className="font-mono text-xs text-verified">Answer {item.kind === 'multiple_choice' ? `${item.key} · ` : ''}{answerText(item)}</p>}
+        {showAnswer && <p className="font-mono text-xs text-verified">{t.question.answer} {item.kind === 'multiple_choice' ? `${item.key} · ` : ''}{answerText(item)}</p>}
       </div>
       <span className="font-mono text-[10.5px] whitespace-nowrap text-muted-foreground">[{item.marks}]</span>
     </div>

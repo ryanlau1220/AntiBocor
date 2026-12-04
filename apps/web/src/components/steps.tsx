@@ -1,15 +1,17 @@
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
 import { stepLabel, type AgentRun } from '@/lib/agent'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** Real AG-UI step events, with measured durations. */
 export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
+  const t = useT()
   if (!run.steps.length && !run.running && !run.error) return null
   return (
     <div className="rounded-lg border bg-card/80 p-4">
       <div className="mb-3 flex items-center justify-between">
         <p className="eyebrow">{title}</p>
-        <span className="font-mono text-[10px] text-muted-foreground">AG-UI events</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t.steps.events}</span>
       </div>
       <ol className="space-y-2">
         {run.steps.map((step, index) => (
@@ -20,10 +22,10 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-ink">{stepLabel(step.name)}</span>
-                <span className="font-mono text-[10.5px] text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : 'running'}</span>
+                <span className="font-mono text-[10.5px] text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : t.steps.running}</span>
               </div>
               {step.detail?.summary && <p className="text-[11px] text-muted-foreground">{step.detail.summary}</p>}
-              {step.detail?.chunks && <p className="font-mono text-[11px] text-muted-foreground">sources {step.detail.chunks.join(', ')}</p>}
+              {step.detail?.chunks && <p className="font-mono text-[11px] text-muted-foreground">{t.steps.sources(step.detail.chunks.join(', '))}</p>}
               {step.detail?.errors?.map((error) => <p key={error} className="text-xs text-compromise">{error}</p>)}
             </div>
           </li>

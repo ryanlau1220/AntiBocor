@@ -1,16 +1,46 @@
+import { CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
+import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n'
 
 export function PageTitle({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
-      <div className="max-w-3xl">
-        <h1 className="text-4xl leading-[1.05] font-medium text-ink md:text-5xl">{title}</h1>
+    <div className="mb-8">
+      <div className="flex flex-wrap items-end justify-between gap-6 pb-4">
+        <h1 className="max-w-3xl text-title-1 font-medium text-ink">{title}</h1>
+        {actions}
       </div>
-      {actions}
+      <Rule />
     </div>
   )
 }
 
 export function Loading() {
-  return <div className="grid h-64 place-items-center"><p className="eyebrow animate-pulse">Loading scenario</p></div>
+  const t = useT()
+  return <div role="status" aria-live="polite" className="grid h-64 place-items-center"><p className="eyebrow animate-pulse">{t.states.loading}</p></div>
+}
+
+export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <DocumentSheet as="div" className="grid place-items-center gap-3 p-8 text-center">
+      <p className="font-display text-title-2 text-ink-soft">{title}</p>
+      {children && <div className="max-w-prose text-sm text-ink-soft">{children}</div>}
+      {action}
+    </DocumentSheet>
+  )
+}
+
+export function ErrorState({ title, detail, onRetry }: { title: ReactNode; detail?: ReactNode; onRetry?: () => void }) {
+  const t = useT()
+  return (
+    <div role="alert" className="mx-auto max-w-lg">
+      <DocumentSheet as="div" className="grid place-items-center gap-3 p-8 text-center">
+        <StatusStamp tone="compromise" icon={CircleAlert}>{t.states.error}</StatusStamp>
+        <p className="font-display text-title-2 text-ink">{title}</p>
+        {detail && <p className="text-sm text-ink-soft">{detail}</p>}
+        {onRetry && <Button className="mt-1" onClick={onRetry}>{t.states.retry}</Button>}
+      </DocumentSheet>
+    </div>
+  )
 }

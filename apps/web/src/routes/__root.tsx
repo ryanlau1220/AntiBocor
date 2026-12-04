@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { LocaleProvider } from '@/lib/i18n'
 import { latestFamilies, useAction, useScenario, type Scenario } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import '../style.css'
@@ -22,10 +23,12 @@ function Root() {
       <head><HeadContent /></head>
       <body>
         <QueryClientProvider client={client}>
-          <TooltipProvider delayDuration={200}>
-            <Shell><Outlet /></Shell>
-            <Toaster position="bottom-right" richColors />
-          </TooltipProvider>
+          <LocaleProvider>
+            <TooltipProvider delayDuration={200}>
+              <Shell><Outlet /></Shell>
+              <Toaster position="bottom-right" richColors />
+            </TooltipProvider>
+          </LocaleProvider>
         </QueryClientProvider>
         <Scripts />
       </body>
