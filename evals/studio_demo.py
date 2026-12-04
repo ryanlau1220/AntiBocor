@@ -55,7 +55,7 @@ def main() -> None:
     args = parser.parse_args()
     if os.environ.get("POSTGRES_DB", "antibocor") == "antibocor":
         raise SystemExit("Set POSTGRES_DB to a database of its own; this script resets the scenario.")
-    started_at, load_start = datetime.now(timezone.utc), load()
+    started_at, load_start, checkout = datetime.now(timezone.utc), load(), commit()
     model = ollama.authoring_model()
     tries, approved = [], {}
     with TestClient(app) as client:
@@ -89,7 +89,7 @@ def main() -> None:
                                                            "forms_with_ai_family": placed},
         "library_status": statuses,
         "started_at": started_at.isoformat(timespec="seconds"), "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        **commit(), "hardware": machine(), "acceleration": acceleration(), "load_start": load_start, "load_end": load(),
+        **checkout, "hardware": machine(), "acceleration": acceleration(), "load_start": load_start, "load_end": load(),
     }
     args.output.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     if args.save and ok:
