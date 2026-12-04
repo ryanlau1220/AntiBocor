@@ -5,7 +5,9 @@ from pydantic_ai.messages import ModelResponse, TextPart
 from pydantic_ai.models.function import FunctionModel
 
 from antibocor.studio import StudioError, ollama
-from tests.test_api import AGENT, sse
+from antibocor.api import state
+from antibocor.persistence import db
+from tests.test_api import AGENT, analyse, sse
 from tests.test_studio import CHOICE, DIGEST, GOOD, fake_embed, fake_model, standards_pdf
 
 
@@ -268,3 +270,69 @@ def test_drafts_are_listed_read_and_compared(client, monkeypatch):
     assert [d["id"] for d in client.get("/api/drafts", params={"objective_id": "relations.variation", "status": "validated"}).json()] == [second]
     assert client.get("/api/drafts", params={"objective_id": "algebra.linear"}).json() == []
     assert client.get("/api/drafts", params={"status": "pending"}).status_code == 422
+
+
+def families(client, **filters):
+    response = client.get("/api/families", params=filters)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def capacity(client, objective_id="relations.variation"):
+    return next(c for c in families(client)["capacity"] if c["objective_id"] == objective_id)
+
+
+def test_family_inventory_is_searchable(client):
+    everything = families(client)["families"]
+    assert len(everything) == 24 and all(e["status"] == "approved" and e["origin"] == "fixture" and e["versions"] == [1] for e in everything)
+    assert [c["objective_id"] for c in families(client)["capacity"]] == ["algebra.linear", "relations.variation", "consumer.money", "measurement.motion"]
+    assert capacity(client) == {"objective_id": "relations.variation", "approved": 6, "exposed": 0, "on_active_papers": 0, "usable": 6, "needed_per_paper": 1,
+                                "papers_supported": 6}
+    variation = families(client, objective_id="relations.variation")["families"]
+    assert len(variation) == 6 and {e["objective_id"] for e in variation} == {"relations.variation"}
+    assert {e["family_id"] for e in families(client, kind="multiple_choice")["families"]} == {e["family_id"] for e in everything if e["kind"] == "multiple_choice"}
+    assert len(families(client, kind="multiple_choice")["families"]) == 8
+    assert len(families(client, status="approved")["families"]) == 24 and families(client, status="exposed")["families"] == []
+    assert len(families(client, source_id="synthetic-curriculum-v2")["families"]) == 24 and families(client, source_id="elsewhere")["families"] == []
+    assert len(families(client, version=1)["families"]) == 24 and families(client, version=2)["families"] == []
+    target = everything[5]
+    word = target["stem"]["ms"].split()[1]
+    assert target["family_id"] in {e["family_id"] for e in families(client, q=word.upper())["families"]}
+    assert [e["family_id"] for e in families(client, q=target["family_id"])["families"]] == [target["family_id"]]
+    for entry in everything:
+        shared = [e["family_id"] for e in everything if e["family_id"] != entry["family_id"] and e["structure"] == entry["structure"]]
+        assert entry["same_structure_ids"] == shared and entry["sibling_ids"] == []
+    assert any(e["same_structure_ids"] for e in everything)
+    assert client.get("/api/families", params={"status": "draft"}).status_code == 422
+
+
+def test_approval_exposure_and_papers_change_the_inventory_immediately(client, monkeypatch):
+    [draft_id] = drafted(client, monkeypatch)
+    before = capacity(client)
+    family = client.post(f"/api/drafts/{draft_id}/approve", json={"version": 1}).json()
+    after = capacity(client)
+    assert (after["approved"], after["usable"], after["papers_supported"]) == (before["approved"] + 1, before["usable"] + 1, before["papers_supported"] + 1)
+    [entry] = families(client, q=family["family_id"])["families"]
+    assert (entry["origin"], entry["draft_id"], entry["status"], entry["source_ids"]) == ("studio", draft_id, "approved", ["synthetic-curriculum-v2"])
+    assert stored(client, draft_id)["approved_inventory_sha256"] == stored(client, draft_id)["revisions"][-1]["inventory_sha256"]
+    with db.Session() as session:
+        assert family["family_id"] in {f.family_id for f in state.compile_inputs(session).families}
+    client.post("/api/compile", json={}).raise_for_status()
+    on_papers = {i["family_id"] for f in client.get("/api/scenario").json()["active"]["forms"] for i in f["instances"]}
+    in_use = families(client, status="in_use")["families"]
+    assert {e["family_id"] for e in in_use} == on_papers
+    compiled = capacity(client)
+    assert compiled["on_active_papers"] == sum(e["objective_id"] == "relations.variation" for e in in_use)
+    assert compiled["usable"] == compiled["approved"] - compiled["on_active_papers"] == 2
+    sgr = next(f for f in client.get("/api/scenario").json()["active"]["forms"] if f["batch_id"] == "batch-sgr")
+    exposed_id = next(i["family_id"] for i in sgr["instances"] if i["objective_id"] == "relations.variation")
+    incident = analyse(client, "Synthetic excerpt reported by a teacher.")
+    client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": "family", "target_id": exposed_id}).raise_for_status()
+    assert [e["family_id"] for e in families(client, status="exposed")["families"]] == [exposed_id]
+    exposed = capacity(client)
+    assert (exposed["exposed"], exposed["on_active_papers"], exposed["usable"]) == (1, compiled["on_active_papers"] - 1, compiled["usable"])
+    replacement = client.post(f"/api/incidents/{incident['id']}/recompile").json()
+    client.post(f"/api/recovery-plans/{replacement['id']}/apply", json={"printing_feasible": True}).raise_for_status()
+    recovered = capacity(client)
+    assert [e["family_id"] for e in families(client, status="exposed")["families"]] == [exposed_id]
+    assert recovered["usable"] == compiled["usable"] - 1 and recovered["papers_supported"] == recovered["usable"]

@@ -15,12 +15,13 @@ from starlette.concurrency import run_in_threadpool
 from antibocor.agent_ui.studio import stream_review, stream_studio
 from antibocor.api import state
 from antibocor.api.common import lock, now, require
-from antibocor.compiler.fixtures import MARKS
-from antibocor.domain.models import QuestionFamily
+from antibocor.compiler.fixtures import MARKS, demo_blueprint
+from antibocor.domain.models import QuestionFamily, parse_family
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.db import Session
 from antibocor.studio import StudioError, drafts
 from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, Preview, PreviewRequest, RevisionDiff, RevisionRequest
+from antibocor.studio.inventory import FamilyFilters, FamilyInventory, inventory
 from antibocor.studio.service import author
 from antibocor.studio.sources import DEFAULT_SOURCE, SourceSummary, make_source, summarize
 from antibocor.studio.pdf_worker import extract_pdf
@@ -168,6 +169,16 @@ def compare_draft(draft_id: str, base: Annotated[int, Query(ge=1)], head: Annota
         draft = _draft(session, draft_id)
     with _http_errors():
         return drafts.compare(draft, base, head)
+
+
+@router.get("/api/families", response_model=FamilyInventory)
+def family_inventory(filters: Annotated[FamilyFilters, Query()]):
+    """Approved families with their sources, independence and use, and the capacity left per blueprint objective."""
+    with lock, Session() as session:
+        view = state.active_view(session)
+        _, exposed = state.confirmed_exposure(session)
+        return inventory([parse_family(data) for data in repository.family_records(session)], [Draft.model_validate(d) for d in repository.drafts(session)],
+                         view.forms if view else [], exposed, view.blueprint if view else demo_blueprint(), filters)
 
 
 @router.post("/api/drafts/{draft_id}/revisions", response_model=Draft)
