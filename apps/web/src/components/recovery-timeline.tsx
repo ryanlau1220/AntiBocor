@@ -1,7 +1,9 @@
 import { FileUp, Plus, ScanSearch, ShieldCheck, SquarePen, Stamp } from 'lucide-react'
 import { Folio, StatusStamp } from '@/components/paper'
 import { paperName, scopeLabel, type Deployment, type Incident, type Plan, type Scenario } from '@/lib/api'
+import { useLocale } from '@/lib/i18n'
 import { itemLabel } from '@/lib/scope'
+import { formatMyt } from '@/lib/time'
 
 const stampByStatus: Record<Incident['status'], { tone: 'neutral' | 'uncertain' | 'compromise' | 'verified'; text: string }> = {
   uploaded: { tone: 'neutral', text: 'Awaiting analysis' },
@@ -15,6 +17,7 @@ const stampByStatus: Record<Incident['status'], { tone: 'neutral' | 'uncertain' 
  * report (dated when it was analysed), each recorded decision (scope confirmed, scope expanded), the earliest saved plan and each applied
  * plan, dated by the deployment change it caused. No event is fabricated from local time. */
 export function IncidentTimeline({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const { locale } = useLocale()
   const events = timelineEvents(incident, scenario)
   if (events.length < 2) return null
   return (
@@ -29,7 +32,7 @@ export function IncidentTimeline({ incident, scenario }: { incident: Incident; s
           <li key={event.key} className="relative flex flex-col gap-1 border-l border-dashed border-ink-soft/40 pl-4">
             <span aria-hidden="true" className="absolute top-1 -left-[7px] size-3 rounded-full border-[1.5px] border-ink-soft bg-sheet" />
             <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><event.icon aria-hidden="true" className="size-3.5 text-muted-foreground" />{event.title}</p>
-            <Folio>{fmt(event.at)}</Folio>
+            <Folio>{formatMyt(event.at, locale)}</Folio>
             {event.detail && <p className="max-w-48 text-xs leading-snug text-ink-soft">{event.detail}</p>}
           </li>
         ))}
@@ -70,7 +73,4 @@ function deploymentChanges(scenario: Scenario, plan: Plan) {
   return changes.sort((a, b) => a.at.localeCompare(b.at))
 }
 
-function fmt(iso: string) {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })
-}
+

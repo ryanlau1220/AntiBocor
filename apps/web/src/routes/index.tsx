@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { Atlas, type Selection } from '@/components/atlas'
 import { AtlasInspector, HeadlineBand } from '@/components/atlas-inspector'
 import { Loading, PageTitle } from '@/components/page'
-import { nf, scopeLabel, shortId, timeAgo, useAction, useScenario, type Incident } from '@/lib/api'
+import { nf, scopeLabel, timeAgo, useAction, useScenario, type Incident } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { useState } from 'react'
 
@@ -44,8 +44,8 @@ function ControlRoom() {
                   {[...data.incidents].reverse().slice(0, 6).map((incident) => (
                     <li key={incident.id} className="flex items-start justify-between gap-3 text-sm">
                       <div className="min-w-0">
-                        <Link to={incident.scope ? '/recovery' : '/forensics'} search={{ incident: incident.id }} className="font-medium text-ink hover:underline">{shortId(incident.id)} · {incident.evidence[0].filename}</Link>
-                        <p className="text-xs text-muted-foreground">{statusText[incident.status]} · {timeAgo(incident.created_at)}</p>
+                        <Link to={incident.scope ? '/recovery' : '/forensics'} search={{ incident: incident.id }} className="font-medium text-ink hover:underline">{incident.evidence[0].filename}</Link>
+                        <p className="text-xs text-muted-foreground">{statusText[incident.status]}{incident.scope ? ` · ${scopeLabel(incident, data)}` : ''} · {timeAgo(incident.created_at)}</p>
                       </div>
                       {incident.impact && <span className="font-mono text-xs text-compromise">{nf.format(incident.impact.affected_candidate_count)}</span>}
                     </li>

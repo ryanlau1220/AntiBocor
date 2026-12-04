@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { api, nf, type Incident, type RecoveryOption, type RecoveryOptions } from '@/lib/api'
 import { assumptionLabels } from '@/lib/assumptions'
 import { timingSourceLabel } from '@/lib/recovery'
+import { formatMyt } from '@/lib/time'
 
 const titles: Record<RecoveryOption['kind'], string> = { reserve: 'Reserve', replacement: 'Fresh compilation', reschedule: 'Reschedule' }
 
@@ -14,7 +15,7 @@ function hours(value: string) {
 }
 
 function when(timing: RecoveryOption['timings'][number]) {
-  if (timing.at) return new Date(timing.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })
+  if (timing.at) return formatMyt(timing.at)
   if (timing.hours !== null) return `${nf.format(timing.hours)} h`
   return '—'
 }

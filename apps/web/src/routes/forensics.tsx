@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, questionLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
-import { capital, evidenceText, leadText, questionText, scopeOptions } from '@/lib/scope'
+import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -134,13 +134,19 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
   const sameCompilation = scenario.state?.compilation_id === incident.compilation_id
   const papersCurrent = sameCompilation && scenario.state?.version === analysedVersion
   const reviewable = current && (papersCurrent || !!incident.scope)
+  const instances = incident.report?.fusion.instances ?? []
+  const supported = instances.filter((candidate) => candidate.level !== 'none' && candidate.form_ids.length > 0)
+  // One selected finding drives the evidence outlines, the matched original paper and the highlighted row.
+  const [picked, setPicked] = useState<string>()
+  const focus = supported.find((candidate) => candidate.instance_id === picked) ?? supported[0]
+  const highlight = picked && focus ? focus.spans : incident.report ? leadSpans(incident.report.fusion) : []
   return (
     <section className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} />
+        <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} highlight={reviewable ? highlight : []} />
         <div className="space-y-4">
           {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? 'This report describes an earlier assignment.' : sameCompilation ? 'Papers changed. Run the analysis again before confirming a scope.' : 'This report belongs to an earlier compilation. Submit the evidence again for the current papers.'}</div>}
-          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? 'Evidence has changed. Run the analysis again to review the current findings.' : 'Analysis has not completed for this report.'}</div> : null}
+          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? 'Evidence has changed. Run the analysis again to review the current findings.' : 'Analysis has not completed for this report.'}</div> : null}
         </div>
       </div>
       {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
@@ -168,7 +174,8 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
   )
 }
 
-function Findings({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident; scenario: Scenario; focusId?: string; onFocus: (instanceId: string) => void }) {
+  const u = useT().evidenceUx
   const report = incident.report!
   const fusion = report.fusion
   const decoded = fusion.papers.filter((p) => p.code)
@@ -188,12 +195,14 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
           {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
-        <div className="mt-3"><MatchedPaper incident={incident} scenario={scenario} candidates={fusion.instances} /></div>
+        <div className="mt-3"><MatchedPaper incident={incident} scenario={scenario} candidates={fusion.instances} selectedId={focusId} onSelect={onFocus} /></div>
         <ul className="mt-3 space-y-2">
           {top.map((c) => (
-            <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40')}>
+            <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40', c.instance_id === focusId && 'outline-2 outline-offset-1 outline-ink')}>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm text-ink">{capital(questionText(c, scenario))}</span>
+                {c.level !== 'none' && c.form_ids.length > 0
+                  ? <button type="button" aria-pressed={c.instance_id === focusId} title={c.instance_id === focusId ? u.chosenFinding : u.selectFinding} onClick={() => onFocus(c.instance_id)} className="text-left text-sm text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{capital(questionText(c, scenario))}</button>
+                  : <span className="text-sm text-ink">{capital(questionText(c, scenario))}</span>}
                 <span className="font-mono text-[10.5px] text-muted-foreground">{c.family_id}</span>
               </div>
               <Chips candidate={c} />

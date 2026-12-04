@@ -24,8 +24,8 @@ export function Question({ item, number, showAnswer, compact, tone }: { item: Qu
     <div className={cn('grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1', compact ? 'text-[13px]' : 'text-sm', tone === 'exposed' && 'rounded-md bg-compromise-soft/60 p-2 ring-1 ring-compromise/30')}>
       <span className="font-display text-base font-semibold text-ink-soft">{number !== undefined ? `${number}.` : ''}</span>
       <div className="min-w-0 space-y-0.5">
-        <p className="leading-snug text-ink">{item.prompt.ms}</p>
-        <p className="leading-snug italic text-ink-soft">{item.prompt.en}</p>
+        <p lang="ms" className="leading-snug text-ink">{item.prompt.ms}</p>
+        <p lang="en" className="leading-snug italic text-ink-soft">{item.prompt.en}</p>
         {item.math && <div className="text-center text-ink [&_.katex-display]:my-1.5"><MathBlock latex={item.math.latex} display /></div>}
         {item.kind === 'multiple_choice' && (
           <ol aria-label={t.question.options} className="grid grid-cols-2 gap-x-4 pt-1 sm:grid-cols-4">

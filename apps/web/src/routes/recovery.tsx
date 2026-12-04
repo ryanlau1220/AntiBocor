@@ -10,6 +10,7 @@ import { RecoveryComparison } from '@/components/recovery-options'
 import { ShortageCapacity } from '@/components/shortage-capacity'
 import { AssignmentChanges } from '@/components/recovery-preview'
 import { IncidentTimeline } from '@/components/recovery-timeline'
+import { TimingStamp } from '@/components/incident-evidence'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
@@ -17,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { mytSitting } from '@/lib/recovery'
+import { formatMyt } from '@/lib/time'
 import { reservesNeeded, toggleReserve } from '@/lib/reserves'
 import { itemLabel } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
@@ -66,7 +68,8 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
           <div className="flex flex-wrap items-center gap-3">
             <span className="stamp border-compromise text-compromise">{scopeLabel(incident, scenario)}</span>
             {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><Plus className="size-3" />{itemLabel(scenario, item)}</span>)}
-            <span className="text-sm text-ink-soft">{sat ? 'Paper already sat' : 'Paper not yet sat'} · {incident.timing.first_seen_at ? `evidence first seen ${new Date(incident.timing.first_seen_at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}` : 'first seen unknown'}</span>
+            <TimingStamp incident={incident} />
+            <span className="text-sm text-ink-soft">{sat ? 'Paper already sat' : 'Paper not yet sat'} · {incident.timing.first_seen_at ? `evidence first seen ${formatMyt(incident.timing.first_seen_at)}` : 'first seen unknown'}</span>
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>
@@ -286,6 +289,7 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
         <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">The revised assignment is in force below. The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
+        <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">See it on the atlas <ArrowRight /></Link></Button>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />
     </div>
@@ -311,7 +315,7 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
                 <ArrowRight className="mx-1 inline size-3" aria-label="superseded by" />
                 <span className="text-verified">{paperName(scenario, next)}</span>
               </p>
-              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">applied {new Date(change.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">applied {formatMyt(change.at)}</p>}
               <div className="mt-3 flex gap-2">
                 <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText /> New paper</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>

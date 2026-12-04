@@ -7,9 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ValidationReportDialog } from '@/components/validation-report'
 import { batchOf, nf, objectiveTitle, paperName, siteOf, type Compilation, type ExamForm, type Scenario } from '@/lib/api'
 import { useLocale, useT } from '@/lib/i18n'
+import { formatMyt } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
-const mytTime = (iso: string, locale: string) => new Date(iso).toLocaleString(locale === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' })
 
 function sharedFamilies(a: ExamForm, b: ExamForm) {
   const families = new Set(a.instances.map((item) => item.family_id))
@@ -90,7 +90,7 @@ function PaperDetail({ form, scenario, compact = false }: { form: ExamForm; scen
         <div className="min-w-0">
           <p className={cn('stamp', form.is_reserve ? 'border-control text-ink-soft' : 'border-ink text-ink')}>{form.is_reserve ? p.reserve : batch?.name}</p>
           <p className="mt-2 font-mono text-[11px] text-muted-foreground">{paperName(scenario, form.id)} · {siteOf(scenario, form.storage_site_id)?.name}</p>
-          {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {mytTime(sitting.starts_at, locale)} MYT</p>}
+          {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {formatMyt(sitting.starts_at, locale)}</p>}
         </div>
         <div className="text-right"><p className="numeral text-2xl text-ink">{form.total_marks}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.marks}</p></div>
       </div>

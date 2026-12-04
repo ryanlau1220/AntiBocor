@@ -36,7 +36,7 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
 
   await page.goto('/compile')
   await page.getByRole('button', { name: 'Compile papers' }).click()
-  await expect(page.getByRole('link', { name: 'Paper PDF' })).toHaveCount(5, { timeout: 60_000 })
+  await expect(page.getByRole('table', { name: 'Papers in this compilation' }).getByRole('row')).toHaveCount(6, { timeout: 60_000 })
   const question = (await scenario()).compilation.forms.find((form: { batch_id: string }) => form.batch_id === 'batch-sgr').instances[0]
   const family: string = question.family_id
   await page.goto('/forensics')

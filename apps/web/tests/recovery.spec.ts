@@ -10,7 +10,7 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   await expect(page.getByText(/reaches at most 1,640 of 3,560/)).toBeVisible({ timeout: 30000 })
 
   await page.getByRole('link', { name: /Compile/ }).first().click()
-  await expect(page.getByRole('link', { name: 'Paper PDF' })).toHaveCount(5)
+  await expect(page.getByRole('table', { name: 'Papers in this compilation' }).getByRole('row')).toHaveCount(6)
   const paper = await request.get(`${API}/scenario`).then((r) => r.json()).then((s) => s.compilation.forms[0].id)
   const pdf = await request.get(`${API}/forms/${paper}/paper`)
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')

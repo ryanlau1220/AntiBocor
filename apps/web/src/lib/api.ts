@@ -114,7 +114,7 @@ export function timeAgo(iso: string) {
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes} min ago`
   const hours = Math.round(minutes / 60)
-  return hours < 24 ? `${hours} h ago` : new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
+  return hours < 24 ? `${hours} h ago` : new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' })
 }
 
 export function scopeLabel(incident: Pick<Incident, 'scope'>, scenario?: Scenario) {
