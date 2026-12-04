@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileText, Layers3, ScrollText } from 'lucide-react'
 import { useState } from 'react'
-import type { Blueprint, ReplayReport } from '@/client'
+import type { Blueprint, BlueprintIssue, ReplayReport } from '@/client'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
@@ -45,7 +45,9 @@ function CompilePage() {
     compile.mutate({ path: '/compile', body: options })
   }
   const c = data.compilation
-  const shortages = compile.error instanceof ApiError ? ((compile.error.detail as { shortages?: Shortage[] })?.shortages ?? []) : []
+  const detail = compile.error instanceof ApiError ? (compile.error.detail as { shortages?: Shortage[]; issues?: BlueprintIssue[] } | null) : null
+  const shortages = detail?.shortages ?? []
+  const issues = detail?.issues ?? []
   // Recovery replacements belong to their own compilations; list the ones in use with the base papers.
   const replacements = (data.active?.forms ?? []).filter((form) => !c?.forms.some((f) => f.id === form.id))
   return (
@@ -81,8 +83,8 @@ function CompilePage() {
           {compile.isError && (
             <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">
               <p className="font-semibold">Nothing was published.</p>
-              <p className="mt-1">{compile.error.message}</p>
-              {shortages.map((s) => <p key={s.objective_id} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">Author {s.needed - s.available} more {objectiveTitle(data, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></p>)}
+              {issues.length ? issues.map((issue, n) => <p key={n} className="mt-1">{issue.message}</p>) : <p className="mt-1">{compile.error.message}</p>}
+              {shortages.map((s, n) => <p key={n} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">Author {s.needed - s.available} more {objectiveTitle(data, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></p>)}
             </div>
           )}
           {c && <Overlap compilation={c} scenario={data} />}
