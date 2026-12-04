@@ -11,6 +11,7 @@ const en = {
   nav: {
     label: 'Workflow',
     controlRoom: 'Control room',
+    network: 'Network',
     author: 'Author',
     compile: 'Compile',
     detect: 'Detect',
@@ -74,6 +75,7 @@ const en = {
     recovery: 'Recovery',
   },
   atlas: {
+    editNetwork: 'Edit the distribution network',
     eyebrow: 'Distribution atlas',
     isolatedHeadline: (sites: number, candidates: number) => `${sites} vaults each hold a different paper for ${enNumber.format(candidates)} candidates.`,
     isolatedDetail: (worst: number, total: number) => `One leaked paper reaches at most ${enNumber.format(worst)} of ${enNumber.format(total)} candidates.`,
@@ -190,6 +192,7 @@ const ms: Messages = {
   nav: {
     label: 'Aliran kerja',
     controlRoom: 'Bilik kawalan',
+    network: 'Rangkaian',
     author: 'Gubal',
     compile: 'Susun',
     detect: 'Kesan',
@@ -253,6 +256,7 @@ const ms: Messages = {
     recovery: 'Pemulihan',
   },
   atlas: {
+    editNetwork: 'Sunting rangkaian pengedaran',
     eyebrow: 'Atlas pengedaran',
     isolatedHeadline: (sites, candidates) => `${sites} peti besi masing-masing menyimpan kertas berbeza untuk ${msNumber.format(candidates)} calon.`,
     isolatedDetail: (worst, total) => `Satu kertas bocor mencapai paling banyak ${msNumber.format(worst)} daripada ${msNumber.format(total)} calon.`,

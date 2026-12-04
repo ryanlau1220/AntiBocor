@@ -268,4 +268,6 @@ The failures are semantic, not just slow: the relation omitted the answer variab
 
 Honest state: the deterministic gates (all 21 regression cases in `evals/studio_gates.py`) pass, and the fake-Ollama e2e demonstrates the full author → approve → compile loop, but **no real local model has yet produced an approvable family on this machine**. The pre-switch screening rule in `decisions.md` (qwen2.5:7b, gemma3:4b, llama3.1:8b on the 16 dev cases) remains the next measured step; on this evidence, prompt-side normalisation for the relation/steps gates is at least as promising a lever as the model choice. Do not present the Studio as producing validated families from live inference until a run passes.
 
+## Not yet measured
+
 Real photographs and real social-media captures, stacked fractions and handwriting in evidence, other OCR engines, BGE-M3 retrieval quality beyond these 39 cases and the four DSKP queries above, timings on an unshared CPU, larger vision models or a vision model with a working thinking switch, clean-machine setup, Studio authoring on an imported DSKP source, local models larger than 8B, the Ollama server's own network connections (the local-first benchmark sees only its own process), and examiner review of the seed families.

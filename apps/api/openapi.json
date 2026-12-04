@@ -1761,6 +1761,44 @@
         }
       }
     },
+    "/api/compilations/{compilation_id}/package": {
+      "get": {
+        "summary": "Compilation Package",
+        "description": "A zip for print distribution: every paper, the marking schemes in their own folder, validation reports and the batch manifest.",
+        "operationId": "compilation_package_api_compilations__compilation_id__package_get",
+        "parameters": [
+          {
+            "name": "compilation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Compilation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/forms/{form_id}/paper": {
       "get": {
         "summary": "Paper",
@@ -3152,6 +3190,13 @@
             },
             "type": "array",
             "title": "Issues"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/SlotRequirement"
+            },
+            "type": "array",
+            "title": "Requirements"
           }
         },
         "additionalProperties": false,
@@ -3161,7 +3206,8 @@
           "total_marks",
           "question_count",
           "papers",
-          "issues"
+          "issues",
+          "requirements"
         ],
         "title": "BlueprintCheck"
       },
@@ -9634,6 +9680,79 @@
         ],
         "title": "Sitting",
         "description": "A paper's sitting window, held in Malaysia time; times without an offset are rejected."
+      },
+      "SlotRequirement": {
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section_id",
+          "objective_id",
+          "marks",
+          "count",
+          "kind",
+          "cognitive_level",
+          "needed",
+          "available"
+        ],
+        "title": "SlotRequirement",
+        "description": "The independent families one slot needs across the papers, and how many usable families match it."
       },
       "SolverSettings": {
         "properties": {

@@ -16,7 +16,7 @@ from ortools.sat.python import cp_model
 from rapidfuzz import fuzz
 import sympy as sp
 
-from antibocor.compiler.blueprints import BlueprintCheck, BlueprintIssue, arrange, describe, groups, matches, shortages, slot_specs
+from antibocor.compiler.blueprints import BlueprintCheck, BlueprintIssue, arrange, describe, groups, matches, requirements, shortages, slot_specs
 from antibocor.compiler.fairness import fairness_report
 from antibocor.domain.expressions import PLACEHOLDER, Relation, canonical, evaluate, fill, operations, parse_expression, parse_relation, render, to_sympy
 from antibocor.domain.models import (
@@ -244,7 +244,8 @@ def check_blueprint(content: BlueprintContent, families: Sequence[QuestionFamily
     items = candidate_pool(usable_families(families, excluded_family_ids), seed, excluded_instance_ids)
     issues += [BlueprintIssue(code="shortage", message=describe(s), **s) for s in shortages(specs, items, papers, content.max_shared_families)
                if s["objective_id"] in known]
-    return BlueprintCheck(feasible=not issues, total_marks=content.total_marks, question_count=sum(spec.count for spec in specs), papers=papers, issues=issues)
+    return BlueprintCheck(feasible=not issues, total_marks=content.total_marks, question_count=sum(spec.count for spec in specs), papers=papers, issues=issues,
+                          requirements=requirements(specs, items, papers, content.max_shared_families))
 
 
 def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] = ()) -> Compilation:

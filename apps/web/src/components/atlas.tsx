@@ -18,6 +18,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
   const { network } = scenario
   const active = new Map((scenario.active?.forms ?? []).filter((f) => f.batch_id).map((f) => [f.batch_id as string, f]))
   const deployments = new Map(scenario.deployments.map((d) => [d.batch_id, d]))
+  const sources = new Map((scenario.active_deployments?.batches ?? []).map((b) => [b.batch_id, b.active_form_source]))
   const affected = new Set(impact?.affected_batch_ids ?? [])
   const breached = new Set(impact?.scope_type === 'storage_site' ? [impact.scope_id] : [])
   const reserveSite = network.storage_sites.find((s) => s.id === network.reserve_storage_site_id)
@@ -67,7 +68,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                   <span className="eyebrow block">{t.network.batch}</span>
                   <span className="font-display text-xl font-medium text-ink">{batch.name}</span>
                 </span>
-                {exposed ? <StatusStamp tone="compromise">{t.network.exposed}</StatusStamp> : doubtful ? <StatusStamp tone="uncertain">{t.network.uncertain}</StatusStamp> : switched ? <StatusStamp tone="verified">{form?.id.includes('reserve') ? t.network.reserveActive : t.network.replaced}</StatusStamp> : form ? <StatusStamp tone="neutral">{t.network.sealed}</StatusStamp> : null}
+                {exposed ? <StatusStamp tone="compromise">{t.network.exposed}</StatusStamp> : doubtful ? <StatusStamp tone="uncertain">{t.network.uncertain}</StatusStamp> : switched ? <StatusStamp tone="verified">{sources.get(batch.id) === 'reserve' ? t.network.reserveActive : t.network.replaced}</StatusStamp> : form ? <StatusStamp tone="neutral">{t.network.sealed}</StatusStamp> : null}
               </span>
               <ul className="mt-3 space-y-1.5">
                 {batch.centres.map((centre) => {

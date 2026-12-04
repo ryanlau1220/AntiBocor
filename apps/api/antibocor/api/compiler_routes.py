@@ -1,4 +1,4 @@
-"""Compiler routes: blueprint versions, compile, manifest, replay, the issued PDFs and per-paper validation reports."""
+"""Compiler routes: blueprint versions, compile, manifest, replay, the issued PDFs, per-paper validation reports and the print package."""
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -8,6 +8,7 @@ from pydantic import Field
 from antibocor.api import state
 from antibocor.api.common import active_scenario, lock, persist_artifacts, require
 from antibocor.compiler.blueprints import BlueprintCheck
+from antibocor.compiler.package import distribution_package
 from antibocor.compiler.reports import ArtifactCheck, ReplayReport, ValidationReport, replay_report, validation_report
 from antibocor.compiler.service import CompilationError, check_blueprint, compile_exam
 from antibocor.domain.models import Blueprint, BlueprintContent, Compilation, CompileRequest, PaperMode, StrictModel
@@ -112,6 +113,25 @@ def replay_compilation(compilation_id: str):
     except CompilationError as exc:
         return replay_report(original, None, exc.detail)
     return replay_report(original, replayed)
+
+
+@router.get("/api/compilations/{compilation_id}/package")
+def compilation_package(compilation_id: str):
+    """A zip for print distribution: every paper, the marking schemes in their own folder, validation reports and the batch manifest."""
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        compilation = require(repository.compilation(session, scenario_id, compilation_id), 404, "Compilation not found")
+        stored = {(form.id, kind): require(repository.artifact(session, scenario_id, form.id, kind), 404, "Form artifact not found")["sha256"]
+                  for form in compilation.forms for kind in ("paper", "marking-scheme")}
+    try:
+        files = {key: (digest, artifacts.read(digest)) for key, digest in stored.items()}
+    except ArtifactError as exc:
+        raise HTTPException(500, "Stored artifact failed its integrity check") from exc
+    reports = {form.id: validation_report(compilation, form.id, compilation.forms,
+                                          [ArtifactCheck(kind=kind, sha256=files[(form.id, kind)][0], intact=True) for kind in ("paper", "marking-scheme")])
+               for form in compilation.forms}
+    return Response(distribution_package(compilation, files, reports), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{compilation_id}-print-package.zip"'})
 
 
 def form_pdf(form_id: str, kind: str):

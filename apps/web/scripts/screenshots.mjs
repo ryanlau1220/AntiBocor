@@ -15,6 +15,7 @@ const out = resolve(values.out)
 
 const routes = [
   { name: 'control-room', path: '/' },
+  { name: 'network', path: '/network' },
   { name: 'studio', path: '/studio' },
   { name: 'compile', path: '/compile' },
   { name: 'forensics', path: '/forensics' },

@@ -75,12 +75,17 @@ def test_blueprint_totals_and_sitting_times_are_validated(client):
 
 
 def test_check_reports_unknown_objectives_and_kind_shortages_without_saving(client):
-    assert check(client, content(client)).json() == {"feasible": True, "total_marks": 11, "question_count": 4, "papers": 5, "issues": []}
+    slots = content(client)["sections"][0]["slots"]
+    assert len(slots) == 4
+    requirements = [{"section_id": "A", "objective_id": s["objective_id"], "marks": s["marks"], "count": 1, "kind": None, "cognitive_level": None,
+                     "needed": 5, "available": 6} for s in slots]
+    assert check(client, content(client)).json() == {"feasible": True, "total_marks": 11, "question_count": 4, "papers": 5, "issues": [],
+                                                     "requirements": requirements}
     assert check(client, content(client), mode="shared").json()["papers"] == 3
     unknown = check(client, {**content(client), "sections": sections([{"objective_id": "geometry.area", "marks": 3}]), "total_marks": 3}).json()
     assert not unknown["feasible"] and [(i["code"], i["objective_id"]) for i in unknown["issues"]] == [("unknown_objective", "geometry.area")]
     short = check(client, choice_heavy(client)).json()
-    assert not short["feasible"]
+    assert not short["feasible"] and (short["requirements"][0]["needed"], short["requirements"][0]["available"]) == (15, 2)
     assert [(i["code"], i["section_id"], i["kind"], i["needed"], i["available"]) for i in short["issues"]] == [("shortage", "A", "multiple_choice", 15, 2)]
     assert [b["version"] for b in client.get("/api/scenarios/quick/blueprint/versions").json()] == [1]
     assert client.post("/api/scenarios/unknown/blueprint/check", json=content(client)).status_code == 404
