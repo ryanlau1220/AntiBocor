@@ -14,7 +14,6 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
 
   await page.goto('/studio')
   await page.getByRole('button', { name: /Variation/ }).click()
-  await page.locator('summary', { hasText: 'Curriculum sources' }).click()
   await page.getByLabel('Source file').setInputFiles({ name: 'variation-notes.txt', mimeType: 'text/plain', buffer: Buffer.from(NOTES) })
   await page.getByLabel('Attribution').fill('Synthetic notes for the full-loop test')
   await page.getByRole('button', { name: 'Import text or PDF' }).click()
@@ -29,7 +28,8 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
   await expect(surface.getByText('Synthetic notes for the full-loop test')).toBeVisible()
   await editor.getByLabel('p max').fill('11')
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
-  await expect(page.getByText('Version 2 passes every check')).toBeVisible()
+  const decision = page.getByRole('region', { name: 'Decision' })
+  await expect(decision.getByText('Version 2 passes every check')).toBeVisible({ timeout: 15000 })
   await editor.getByRole('button', { name: 'Approve family' }).click()
   await expect(page.getByText(/approved for compilation/)).toBeVisible()
   await expect(page.getByText(/^ai\.variation\.\d{3} v1$/)).toBeVisible()

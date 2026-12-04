@@ -76,9 +76,9 @@ test('every route fits a 390 px viewport and Studio collapses to tabs', async ({
   }
   await open(page, '/studio')
   const tabs = page.getByRole('tablist', { name: 'Studio' })
-  await expect(tabs.getByRole('tab', { name: 'Draft' })).toHaveAttribute('aria-selected', 'true')
-  await tabs.getByRole('tab', { name: 'Inventory' }).click()
-  await expect(page.getByText('Approved inventory')).toBeVisible()
+  await expect(tabs.getByRole('tab', { name: 'Curriculum' })).toHaveAttribute('aria-selected', 'true')
+  await tabs.getByRole('tab', { name: 'Authoring desk' }).click()
+  await expect(page.getByRole('region', { name: 'Authoring desk' })).toBeVisible()
 })
 test('reduced motion removes the entrance animation', async ({ page, request }) => {
   await compiled(request)

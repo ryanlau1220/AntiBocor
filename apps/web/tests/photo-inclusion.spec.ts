@@ -7,7 +7,7 @@ test('trace a phone photo, include the uncertain twin on another paper in use an
   await page.goto('/forensics')
   await page.getByRole('button', { name: 'Phone photo of a page' }).click()
   await expect(page.getByText('Save forensic report')).toBeVisible({ timeout: 150_000 })
-  await expect(page.getByRole('img', { name: 'Derived copy used for OCR' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('img', { name: /corrected copy/ })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(/Perspective corrected/).first()).toBeVisible()
   await expect(page.getByText(/Rotated/).first()).toBeVisible()
   await expect(page.getByText(/Lead: the whole Sabah paper/)).toBeVisible({ timeout: 20_000 })

@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, PenLine, Plus, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, PenLine, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
 import { DependencyGraph } from '@/components/dependency-graph'
+import { IncidentTimeline } from '@/components/recovery-timeline'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
+import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
 import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
@@ -53,6 +55,7 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
   const sat = incident.sitting_status === 'sat'
   return (
     <div className="space-y-6">
+      <IncidentTimeline incident={incident} scenario={scenario} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -62,19 +65,20 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>
-        <div className="paper-sheet p-5">
-          <p className="eyebrow mb-3">Who depends on the exposed content</p>
-          <Containment impact={impact} />
-          <table className="mt-4 w-full text-sm">
-            <caption className="sr-only">Affected centres</caption>
-            <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Centre</th><th className="pb-1 font-normal">Batch</th><th className="pb-1 text-right font-normal">Candidates</th></tr></thead>
-            <tbody>
-              {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-1.5">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
-              {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">No centre sits a paper with this content.</td></tr>}
-            </tbody>
-          </table>
-          {impact.compromised_reserve_ids.length > 0 && <p className="mt-3 text-xs text-compromise">{impact.compromised_reserve_ids.length} reserve paper(s) also carry exposed content and are no longer eligible.</p>}
-        </div>
+        <DocumentSheet title="Who depends on the exposed content" folio={`${nf.format(impact.affected_candidate_count)} of ${nf.format(impact.total_candidate_count)}`} className="p-0">
+          <div className="px-5 pb-5 pt-1">
+            <Containment impact={impact} />
+            <table className="mt-4 w-full text-sm">
+              <caption className="sr-only">Affected centres</caption>
+              <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Centre</th><th className="pb-1 font-normal">Batch</th><th className="pb-1 text-right font-normal">Candidates</th></tr></thead>
+              <tbody>
+                {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-1.5">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
+                {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">No centre sits a paper with this content.</td></tr>}
+              </tbody>
+            </table>
+            {impact.compromised_reserve_ids.length > 0 && <p className="mt-3 text-xs text-compromise">{impact.compromised_reserve_ids.length} reserve paper(s) also carry exposed content and are no longer eligible.</p>}
+          </div>
+        </DocumentSheet>
       </div>
       {impact.related.length > 0 && <RelatedExposure incident={incident} scenario={scenario} editable={!applied} />}
       <details className="rounded-lg border bg-card p-4">
@@ -249,16 +253,37 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
 
 function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   return (
-    <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
-      <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
-      <p className="font-display text-2xl text-ink">{plan.kind === 'reserve' ? 'Sealed reserve activated.' : plan.kind === 'resit' ? 'Resit paper assigned.' : 'Replacement paper assigned.'}</p>
-      <ul className="mt-4 grid gap-3 md:grid-cols-2">
+    <div className="space-y-5">
+      <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
+        <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
+        <p className="font-display text-2xl text-ink">{plan.kind === 'reserve' ? 'Sealed reserve activated.' : plan.kind === 'resit' ? 'Resit paper assigned.' : 'Replacement paper assigned.'}</p>
+        <p className="mt-2 text-sm text-ink-soft">The revised assignment is in force below. The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
+      </div>
+      <ActiveAssignment plan={plan} scenario={scenario} />
+    </div>
+  )
+}
+
+/** REC-03: the original paper versus the paper now active, per affected batch, with the change from the deployment history. */
+function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
+  return (
+    <DocumentSheet title="Revised active assignment" folio={`${plan.assignments.length} affected batch${plan.assignments.length > 1 ? 'es' : ''}`}>
+      <ol className="grid gap-5 px-5 py-5 md:grid-cols-2">
         {plan.assignments.map((a) => {
           const next = a.reserve_form_id ?? a.replacement_form_id!
+          const change = scenario.deployments.find((d) => d.batch_id === a.batch_id)?.history.find((h) => h.plan_id === plan.id && h.to === next)
           return (
             <li key={a.batch_id} className="paper-sheet p-4 text-sm">
-              <p className="font-semibold">{batchOf(scenario, a.batch_id)?.name}</p>
-              <p className="mt-1 font-mono text-xs"><span className="text-compromise line-through">{paperName(scenario, a.superseded_form_id)}</span> <ArrowRight className="inline size-3" /> <span className="text-verified">{paperName(scenario, next)}</span></p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-display text-lg font-medium text-ink">{batchOf(scenario, a.batch_id)?.name}</p>
+                <StatusStamp tone="verified" icon={ShieldAlert}>Active</StatusStamp>
+              </div>
+              <p className="mt-2 font-mono text-xs">
+                <span className="text-compromise line-through">{paperName(scenario, a.superseded_form_id)}</span>
+                <ArrowRight className="mx-1 inline size-3" aria-label="superseded by" />
+                <span className="text-verified">{paperName(scenario, next)}</span>
+              </p>
+              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">applied {new Date(change.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
               <div className="mt-3 flex gap-2">
                 <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText /> New paper</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>
@@ -266,8 +291,11 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
             </li>
           )
         })}
-      </ul>
-      <p className="mt-4 text-xs text-muted-foreground">The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
-    </div>
+      </ol>
+      <div className="px-5 pb-5">
+        <Rule />
+        <p className="mt-3 text-xs text-muted-foreground">Original papers are kept with their history for the record. Every future compilation excludes the confirmed exposure.</p>
+      </div>
+    </DocumentSheet>
   )
 }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CompileRouteImport } from './routes/compile'
 import { Route as ForensicsRouteImport } from './routes/forensics'
+import { Route as NetworkRouteImport } from './routes/network'
 import { Route as RecoveryRouteImport } from './routes/recovery'
 import { Route as StudioRouteImport } from './routes/studio'
 
@@ -30,6 +31,11 @@ const ForensicsRoute = ForensicsRouteImport.update({
   path: '/forensics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NetworkRoute = NetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecoveryRoute = RecoveryRouteImport.update({
   id: '/recovery',
   path: '/recovery',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/compile': typeof CompileRoute
   '/forensics': typeof ForensicsRoute
+  '/network': typeof NetworkRoute
   '/recovery': typeof RecoveryRoute
   '/studio': typeof StudioRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/compile': typeof CompileRoute
   '/forensics': typeof ForensicsRoute
+  '/network': typeof NetworkRoute
   '/recovery': typeof RecoveryRoute
   '/studio': typeof StudioRoute
 }
@@ -60,21 +68,31 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/compile': typeof CompileRoute
   '/forensics': typeof ForensicsRoute
+  '/network': typeof NetworkRoute
   '/recovery': typeof RecoveryRoute
   '/studio': typeof StudioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/compile' | '/forensics' | '/recovery' | '/studio'
+  fullPaths:
+    '/' | '/compile' | '/forensics' | '/network' | '/recovery' | '/studio'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/compile' | '/forensics' | '/recovery' | '/studio'
-  id: '__root__' | '/' | '/compile' | '/forensics' | '/recovery' | '/studio'
+  to: '/' | '/compile' | '/forensics' | '/network' | '/recovery' | '/studio'
+  id:
+    | '__root__'
+    | '/'
+    | '/compile'
+    | '/forensics'
+    | '/network'
+    | '/recovery'
+    | '/studio'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompileRoute: typeof CompileRoute
   ForensicsRoute: typeof ForensicsRoute
+  NetworkRoute: typeof NetworkRoute
   RecoveryRoute: typeof RecoveryRoute
   StudioRoute: typeof StudioRoute
 }
@@ -102,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForensicsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/network': {
+      id: '/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof NetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recovery': {
       id: '/recovery'
       path: '/recovery'
@@ -123,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompileRoute: CompileRoute,
   ForensicsRoute: ForensicsRoute,
+  NetworkRoute: NetworkRoute,
   RecoveryRoute: RecoveryRoute,
   StudioRoute: StudioRoute,
 }

@@ -4,13 +4,14 @@ import { API } from './env'
 test('a shared paper reaches every candidate; independent variants contain a leak, replay exactly and validate per paper', async ({ page, request }) => {
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   await page.goto('/')
-  await page.getByRole('button', { name: 'Show shared-paper baseline' }).click()
-  await expect(page.getByText('Shared-paper baseline', { exact: true })).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText(/reaches all 3,560/)).toBeVisible()
+  await page.getByRole('button', { name: 'Compile isolated variants' }).click()
+  await expect(page.getByText(/reaches at most 1,640 of 3,560/)).toBeVisible({ timeout: 30000 })
 
-  await page.getByRole('button', { name: 'Compile independent variants' }).click()
-  await expect(page.getByText('shared families')).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText(/reaches at most 1,640 of 3,560/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show shared-paper baseline' }).click()
+  await expect(page.getByText(/reaches all 3,560/)).toBeVisible({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Compile isolated variants' }).click()
+  await expect(page.getByText(/reaches at most 1,640 of 3,560/)).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('One leak reaches · Compile papers')).toBeVisible()
 
   await page.getByRole('link', { name: /Compile/ }).first().click()
   await expect(page.getByText('Replay matches')).toBeVisible({ timeout: 30000 })

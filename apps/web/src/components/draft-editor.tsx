@@ -100,7 +100,11 @@ function FamilyForm({ draft, revision, family }: { draft: Draft; revision: Revis
   }
   function approveRevision() {
     // A failed re-check is recorded on the draft, so refresh on failure too.
-    approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, { onError: () => void client.invalidateQueries({ queryKey: ['scenario'] }) })
+    // Approval also changes the family library and inventory capacity, so those caches refresh with the scenario.
+    approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, {
+      onSettled: () => void client.invalidateQueries({ queryKey: ['scenario'] }),
+      onSuccess: () => void client.invalidateQueries({ queryKey: ['families'] }),
+    })
   }
 
   return (

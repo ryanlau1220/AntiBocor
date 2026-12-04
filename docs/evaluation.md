@@ -246,6 +246,26 @@ Measured at commit 80cbc1b on an AMD Ryzen AI 7 350 (16 logical CPUs, 27 GiB, WS
 
 With no family shared between papers, the demonstration inventory supports at most six papers, four batches plus the two reserves; larger networks are refused by the feasibility check with one shortage per objective. Allowing one shared family per pair of papers reaches FEASIBLE, never proven optimal, up to 24 batches, and the solver time grows with the model even though the deterministic limit stays at 10 units. At 48 batches CP-SAT found no solution within its limits, so nothing is published. These limits are for this inventory and blueprint; more approved families per objective raise the zero-overlap limit. The figures are single runs on synthetic data and a shared CPU.
 
-## Not yet measured
+## Sprint 2, wave 2 regression (4 December 2026, at `main` + this sprint's working tree)
+
+- Backend: `uv run pytest -q` — **260 passed** in 267 s against a session database. Includes the Studio merge `636e8f9` (its post-merge suite had never been run; the two failures were test-side drift: `compile_inputs` missing `scenario_id`, and the old `printing_feasible` apply payload that REC-01 replaced with `assumptions`).
+- Web unit: `pnpm test` — **393 passed** (335 after the Control Room i18n, growing to 393 as the Studio/Recovery/Network panes landed).
+- Browser: `./manage.sh e2e` — **14 of 14 passed** in 1.0 m on the production build with the fake Ollama, including the full loop (source import → draft → approve → compile → text evidence → confirm idempotence → replacement apply idempotence), the phone-photo → whole-Sabah-paper → twin-inclusion → shortage journey, the resit flow, and the 390 px viewport sweep with the Studio three-pane tab collapse.
+- `./manage.sh check` — API imports, typecheck and the production build all pass.
+
+## Studio real-inference acceptance (`evals/studio_demo.py`), 4 December 2026 evening
+
+Two runs on the quick scenario's own database (`antibocor_ai_studio`), real Ollama on the same CPU, load average 6–10 during both. Reports: `artifacts/evals/studio-demo-results.json` (qwen3:8b) and `artifacts/evals/studio-demo-qwen3-4b.json` (qwen3:4b). **Both failed: 0 of 2 formats produced an approvable draft, so `--save` wrote nothing and `studio/pregenerated/` remains empty.**
+
+| | qwen3:8b | qwen3:4b |
+|---|---|---|
+| Format tries | numeric ×3, multiple_choice ×3 | numeric ×3, multiple_choice ×3 |
+| Outcome | 0 validated; every draft failed its gates after up to 3 attempts (draft + 2 repairs) | 0 validated; same pattern |
+| Latency per try | 203–365 s | 117–150 s |
+| Throughput (600-token probe, warm, no competing runner) | 600 tokens in 58.0 s ≈ 10 tok/s | 600 tokens in 32.0 s ≈ 19 tok/s |
+
+The failures are semantic, not just slow: the relation omitted the answer variable; marking steps did not sum from shown values to the answer; sampled parameter combinations gave zero valid instances ("compute the shown values from the answer"); distractors collided in value; and the stems asked the question too early or leaked the target. The repairs repeated the same errors. Raw generation throughput halves the time on 4B but did not change the pass outcome on these six tries.
+
+Honest state: the deterministic gates (all 21 regression cases in `evals/studio_gates.py`) pass, and the fake-Ollama e2e demonstrates the full author → approve → compile loop, but **no real local model has yet produced an approvable family on this machine**. The pre-switch screening rule in `decisions.md` (qwen2.5:7b, gemma3:4b, llama3.1:8b on the 16 dev cases) remains the next measured step; on this evidence, prompt-side normalisation for the relation/steps gates is at least as promising a lever as the model choice. Do not present the Studio as producing validated families from live inference until a run passes.
 
 Real photographs and real social-media captures, stacked fractions and handwriting in evidence, other OCR engines, BGE-M3 retrieval quality beyond these 39 cases and the four DSKP queries above, timings on an unshared CPU, larger vision models or a vision model with a working thinking switch, clean-machine setup, Studio authoring on an imported DSKP source, local models larger than 8B, the Ollama server's own network connections (the local-first benchmark sees only its own process), and examiner review of the seed families.

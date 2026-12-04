@@ -319,7 +319,7 @@ def test_approval_exposure_and_papers_change_the_inventory_immediately(client, m
     assert (entry["origin"], entry["draft_id"], entry["status"], entry["source_ids"]) == ("studio", draft_id, "approved", ["synthetic-curriculum-v2"])
     assert stored(client, draft_id)["approved_inventory_sha256"] == stored(client, draft_id)["revisions"][-1]["inventory_sha256"]
     with db.Session() as session:
-        assert family["family_id"] in {f.family_id for f in state.compile_inputs(session).families}
+        assert family["family_id"] in {f.family_id for f in state.compile_inputs(session, "quick").families}
     client.post("/api/compile", json={}).raise_for_status()
     on_papers = {i["family_id"] for f in client.get("/api/scenario").json()["active"]["forms"] for i in f["instances"]}
     in_use = families(client, status="in_use")["families"]
@@ -335,7 +335,7 @@ def test_approval_exposure_and_papers_change_the_inventory_immediately(client, m
     exposed = capacity(client)
     assert (exposed["exposed"], exposed["on_active_papers"], exposed["usable"]) == (1, compiled["on_active_papers"] - 1, compiled["usable"])
     replacement = client.post(f"/api/incidents/{incident['id']}/recompile").json()
-    client.post(f"/api/recovery-plans/{replacement['id']}/apply", json={"printing_feasible": True}).raise_for_status()
+    client.post(f"/api/recovery-plans/{replacement['id']}/apply", json={"assumptions": {"printing_feasible": True, "delivery_feasible": True}}).raise_for_status()
     recovered = capacity(client)
     assert [e["family_id"] for e in families(client, status="exposed")["families"]] == [exposed_id]
     assert recovered["usable"] == compiled["usable"] - 1 and recovered["papers_supported"] == recovered["usable"]

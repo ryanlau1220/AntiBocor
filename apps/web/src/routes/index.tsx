@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, FileSearch, Layers3 } from 'lucide-react'
-import { Containment, NetworkMap } from '@/components/network'
+import { Atlas, type Selection } from '@/components/atlas'
+import { AtlasInspector, HeadlineBand } from '@/components/atlas-inspector'
 import { Loading, PageTitle } from '@/components/page'
-import { Button } from '@/components/ui/button'
 import { nf, scopeLabel, shortId, timeAgo, useAction, useScenario, type Incident } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { useState } from 'react'
 
 export const Route = createFileRoute('/')({ component: ControlRoom })
 
@@ -12,88 +12,50 @@ const statusText: Record<Incident['status'], string> = { uploaded: 'Evidence rec
 
 function ControlRoom() {
   const t = useT()
+  const [selection, setSelection] = useState<Selection>(null)
   const { data } = useScenario()
   const compileIsolated = useAction('Isolated papers compiled')
   const compileShared = useAction('Shared-paper baseline compiled')
   if (!data) return <Loading />
   const busy = compileIsolated.isPending || compileShared.isPending
-  const showBaseline = <Button variant="outline" size="sm" disabled={busy} onClick={() => compileShared.mutate({ path: '/compile', body: { mode: 'shared' } })}>{compileShared.isPending ? 'Compiling…' : 'Show shared-paper baseline'}</Button>
   const latest = [...data.incidents].reverse().find((i) => i.impact && i.compilation_id === data.compilation?.id)
-  const deployed = data.active_deployments
-  const total = deployed?.total_candidate_count ?? 0
+  const latestConfirmed = [...data.incidents].reverse().find((i) => i.scope)
   return (
     <>
       <PageTitle title={t.pages.controlRoom} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section aria-label="Distribution network">
-          <NetworkMap scenario={data} impact={latest?.impact} />
-        </section>
-        <aside className="space-y-4">
-          {latest?.impact ? (
-            <div className="paper-sheet p-5">
-              <p className="eyebrow mb-1">Latest confirmed incident</p>
-              <p className="mb-4 font-display text-lg text-ink">{scopeLabel(latest, data)} · {statusText[latest.status]}</p>
-              <Containment impact={latest.impact} />
-              <Button asChild variant="outline" size="sm" className="mt-4"><Link to="/recovery" search={{ incident: latest.id }}>Open recovery <ArrowRight /></Link></Button>
+      <div className="space-y-6">
+        <HeadlineBand
+          scenario={data}
+          latest={latest ? { id: latest.id, impact: latest.impact! } : undefined}
+          busy={busy}
+          onCompileIsolated={() => compileIsolated.mutate({ path: '/compile', body: { mode: 'isolated' } })}
+          onCompileShared={() => compileShared.mutate({ path: '/compile', body: { mode: 'shared' } })}
+        />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <section aria-label="Distribution network">
+            <Atlas scenario={data} impact={latest?.impact} selection={selection} onSelect={setSelection} />
+          </section>
+          <div className="space-y-4">
+            <AtlasInspector scenario={data} selection={selection} impact={latest?.impact} latestIncidentId={latestConfirmed?.id} />
+            <div className="rounded-lg border bg-card p-5">
+              <p className="eyebrow mb-3">{t.atlas.caseLog}</p>
+              {data.incidents.length ? (
+                <ol className="space-y-3">
+                  {[...data.incidents].reverse().slice(0, 6).map((incident) => (
+                    <li key={incident.id} className="flex items-start justify-between gap-3 text-sm">
+                      <div className="min-w-0">
+                        <Link to={incident.scope ? '/recovery' : '/forensics'} search={{ incident: incident.id }} className="font-medium text-ink hover:underline">{shortId(incident.id)} · {incident.evidence.filename}</Link>
+                        <p className="text-xs text-muted-foreground">{statusText[incident.status]} · {timeAgo(incident.created_at)}</p>
+                      </div>
+                      {incident.impact && <span className="font-mono text-xs text-compromise">{nf.format(incident.impact.affected_candidate_count)}</span>}
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="text-sm text-muted-foreground">{t.atlas.noEvidence}</p>}
             </div>
-          ) : data.compilation?.mode === 'shared' ? (
-            <div className="paper-sheet p-5">
-              <p className="eyebrow mb-3">Shared-paper baseline</p>
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <Metric value={1} label={`paper for ${data.network.batches.length} batches`} />
-                <Metric value={nf.format(total)} label="candidates" />
-              </div>
-              <p className="mt-4 text-sm text-ink-soft">One leak of this paper reaches all {nf.format(total)} candidates.</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button size="sm" disabled={busy} onClick={() => compileIsolated.mutate({ path: '/compile', body: { mode: 'isolated' } })}><Layers3 /> {compileIsolated.isPending ? 'Compiling…' : 'Compile independent variants'}</Button>
-                <Button asChild variant="outline" size="sm"><Link to="/forensics" search={{ incident: undefined }}><FileSearch /> Investigate evidence</Link></Button>
-              </div>
-            </div>
-          ) : data.compilation ? (
-            <div className="paper-sheet p-5">
-              <p className="eyebrow mb-3">Isolation</p>
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <Metric value={data.active?.forms.length ?? 0} label="papers" />
-                <Metric value={deployed?.shared_families_between_papers ?? 0} label="shared families" />
-                <Metric value={nf.format(total)} label="candidates" />
-              </div>
-              <p className="mt-4 text-sm text-ink-soft">A leaked paper reaches at most {nf.format(deployed?.worst_reach_candidate_count ?? 0)} of {nf.format(total)} candidates.</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button asChild size="sm"><Link to="/forensics" search={{ incident: undefined }}><FileSearch /> Investigate evidence</Link></Button>
-                {showBaseline}
-              </div>
-            </div>
-          ) : (
-            <div className="paper-sheet p-5">
-              <p className="font-display text-xl text-ink">Compile one isolated paper per vault, plus two sealed reserves.</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button disabled={busy} onClick={() => compileIsolated.mutate({ path: '/compile', body: {} })}><Layers3 /> {compileIsolated.isPending ? 'Compiling…' : 'Compile papers'}</Button>
-                {showBaseline}
-              </div>
-            </div>
-          )}
-          <div className="rounded-lg border bg-card p-5">
-            <p className="eyebrow mb-3">Case log</p>
-            {data.incidents.length ? (
-              <ol className="space-y-3">
-                {[...data.incidents].reverse().slice(0, 6).map((incident) => (
-                  <li key={incident.id} className="flex items-start justify-between gap-3 text-sm">
-                    <div className="min-w-0">
-                      <Link to={incident.scope ? '/recovery' : '/forensics'} search={{ incident: incident.id }} className="font-medium text-ink hover:underline">{shortId(incident.id)} · {incident.evidence.filename}</Link>
-                      <p className="text-xs text-muted-foreground">{statusText[incident.status]} · {timeAgo(incident.created_at)}</p>
-                    </div>
-                    {incident.impact && <span className="font-mono text-xs text-compromise">{nf.format(incident.impact.affected_candidate_count)}</span>}
-                  </li>
-                ))}
-              </ol>
-            ) : <p className="text-sm text-muted-foreground">No evidence reported.</p>}
           </div>
-        </aside>
+        </div>
       </div>
     </>
   )
-}
-
-function Metric({ value, label }: { value: number | string; label: string }) {
-  return <div><p className="numeral text-3xl text-ink">{value}</p><p className="text-[11px] text-muted-foreground">{label}</p></div>
 }

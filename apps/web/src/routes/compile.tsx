@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileText, Layers3, ScrollText } from 'lucide-react'
 import { useState } from 'react'
-import type { Blueprint, BlueprintIssue, ReplayReport } from '@/client'
+import type { Blueprint, BlueprintCheck, BlueprintIssue, ReplayReport } from '@/client'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
@@ -33,16 +33,26 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42 })
   // Edits to the blueprint policy; unedited fields show the latest blueprint version.
   const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})
+  const [compare, setCompare] = useState<[string, string] | null>(null)
   const savePolicy = useAction<Blueprint>()
   const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
   const { version: _, ...blueprint } = data.blueprint
   const policyValue = (key: PolicyKey) => policy[key] ?? blueprint[key]
+  const edited = policyFields.some(([key]) => policyValue(key) !== blueprint[key])
+  const checkedBlueprint = { ...blueprint, ...Object.fromEntries(policyFields.map(([key]) => [key, policyValue(key)])) }
+  // Live feasibility of the edited policy, exactly what compile would send; nothing is saved.
+  const feasibility = useQuery({
+    queryKey: ['blueprint-check', data.scenario.id, checkedBlueprint.max_shared_families, checkedBlueprint.max_shared_instances, checkedBlueprint.reserve_count, options.mode],
+    queryFn: () => api<BlueprintCheck>(`/scenarios/${data.scenario.id}/blueprint/check`, { ...checkedBlueprint, mode: options.mode }),
+    enabled: edited,
+    retry: false,
+    staleTime: 30_000,
+  })
   const run = async () => {
     // A changed policy is saved as a new blueprint version before compiling with it.
-    if (policyFields.some(([key]) => policyValue(key) !== blueprint[key])) {
-      const content = { ...blueprint, ...Object.fromEntries(policyFields.map(([key]) => [key, policyValue(key)])) }
+    if (edited) {
       try {
-        await savePolicy.mutateAsync({ path: `/scenarios/${data.scenario.id}/blueprint`, body: content })
+        await savePolicy.mutateAsync({ path: `/scenarios/${data.scenario.id}/blueprint`, body: checkedBlueprint })
       } catch {
         return
       }
@@ -55,13 +65,19 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   const issues = detail?.issues ?? []
   // Recovery replacements belong to their own compilations; list the ones in use with the base papers.
   const replacements = (data.active?.forms ?? []).filter((form) => !c?.forms.some((f) => f.id === form.id))
+  const allForms = c ? [...c.forms, ...replacements] : []
   return (
     <>
       <PageTitle title={t.pages.compile} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">
-            <p className="eyebrow mb-4">Constraints</p>
+            <p className="eyebrow mb-4">{t.printRoom.blueprint}</p>
+            <div className="mb-4 grid grid-cols-3 gap-2 border-b pb-3 text-center">
+              <div><p className="numeral text-2xl text-ink">{blueprint.total_marks}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.marks}</p></div>
+              <div><p className="numeral text-2xl text-ink">{blueprint.sections.reduce((s, section) => s + section.slots.reduce((n, slot) => n + (slot.count ?? 0), 0), 0)}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.questions}</p></div>
+              <div><p className="numeral text-2xl text-ink">{blueprint.sections.length}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.sections(blueprint.sections.length)}</p></div>
+            </div>
             <div className="mb-4 grid grid-cols-2 gap-1.5">
               {modes.map(([mode, label]) => (
                 <Button key={mode} size="sm" variant={options.mode === mode ? 'default' : 'outline'} aria-pressed={options.mode === mode} className="h-auto py-1.5 leading-tight whitespace-normal" onClick={() => setOptions({ ...options, mode })}>{label}</Button>
@@ -77,7 +93,18 @@ function CompileWorkspace({ data }: { data: Scenario }) {
               <Label htmlFor="seed" className="text-xs">Seed</Label>
               <Input id="seed" type="number" min={0} value={options.seed} onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })} />
             </div>
-            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? 'Solving…' : c ? 'Compile again' : 'Compile papers'}</Button>
+            {edited && (
+              <div className="mb-3 rounded border px-3 py-2" role="status">
+                <p className="eyebrow">{t.printRoom.feasibility}</p>
+                {feasibility.isPending ? <p className="text-xs text-muted-foreground">{t.printRoom.checking}</p>
+                  : feasibility.isError ? <p className="text-xs text-compromise">{feasibility.error.message}</p>
+                  : feasibility.data ? (feasibility.data.feasible
+                    ? <p className="text-xs text-verified">{t.printRoom.feasible}</p>
+                    : <div className="text-xs text-compromise"><p className="font-semibold">{t.printRoom.infeasible}</p>{feasibility.data.issues.map((issue, n) => <p key={n} className="mt-1">{issue.message}</p>)}</div>)
+                  : null}
+              </div>
+            )}
+            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>
             {c && (
               <div className="mt-3 space-y-2">
                 <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{c.solver_status} in {c.solver_seconds.toFixed(2)} s · objective {nf.format(c.solver_objective)} · {c.solver_settings.workers} worker · OR-Tools {c.solver_version} · seed {c.seed}</p>
@@ -87,11 +114,12 @@ function CompileWorkspace({ data }: { data: Scenario }) {
           </div>
           {compile.isError && (
             <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">
-              <p className="font-semibold">Nothing was published.</p>
+              <p className="font-semibold">{t.printRoom.nothingPublished}</p>
               {issues.length ? issues.map((issue, n) => <p key={n} className="mt-1">{issue.message}</p>) : <p className="mt-1">{compile.error.message}</p>}
               {shortages.map((s, n) => <p key={n} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">Author {s.needed - s.available} more {objectiveTitle(data, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></p>)}
             </div>
           )}
+          {c && allForms.length >= 2 && !compare && <FormCompare scenario={data} forms={allForms} onCompare={setCompare} />}
           {c && <Overlap compilation={c} scenario={data} />}
         </aside>
         <section>
@@ -101,14 +129,16 @@ function CompileWorkspace({ data }: { data: Scenario }) {
               <p className="text-sm text-ink-soft">Every batch sits the same paper, so one leak reaches every centre.</p>
             </div>
           )}
-          {c ? (
+          {compare ? (
+            <CompareView scenario={data} forms={compare} onClose={() => setCompare(null)} />
+          ) : c ? (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {c.forms.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
             </div>
           ) : (
             <EmptyState title="No papers compiled yet." />
           )}
-          {replacements.length > 0 && (
+          {!compare && replacements.length > 0 && (
             <section className="mt-6">
               <p className="eyebrow mb-3">Replacements in use</p>
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
@@ -121,6 +151,74 @@ function CompileWorkspace({ data }: { data: Scenario }) {
         </section>
       </div>
     </>
+  )
+}
+
+function FormCompare({ scenario, forms, onCompare }: { scenario: Scenario; forms: ExamForm[]; onCompare: (pair: [string, string] | null) => void }) {
+  const t = useT()
+  const [left, setLeft] = useState(forms[0].id)
+  const [right, setRight] = useState(forms[1].id)
+  return (
+    <div className="rounded-lg border bg-card p-5">
+      <p className="eyebrow mb-3">{t.printRoom.compareForms}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Label className="text-xs">A</Label><Label className="text-xs">B</Label>
+        <select aria-label="Form A" className="h-9 rounded-md border border-input bg-background px-3 text-xs" value={left} onChange={(e) => { setLeft(e.target.value); onCompare([e.target.value, right]) }}>
+          {forms.map((f) => <option key={f.id} value={f.id}>{paperName(scenario, f.id)}</option>)}
+        </select>
+        <select aria-label="Form B" className="h-9 rounded-md border border-input bg-background px-3 text-xs" value={right} onChange={(e) => { setRight(e.target.value); onCompare([left, e.target.value]) }}>
+          {forms.map((f) => <option key={f.id} value={f.id}>{paperName(scenario, f.id)}</option>)}
+        </select>
+      </div>
+    </div>
+  )
+}
+
+function CompareView({ scenario, forms, onClose }: { scenario: Scenario; forms: [string, string]; onClose: () => void }) {
+  const t = useT()
+  const [a, b] = forms.map((id) => scenario.compilation?.forms.find((f) => f.id === id) ?? (scenario.active?.forms ?? []).find((f) => f.id === id))
+  if (!a || !b) return null
+  const marksBy = (form: ExamForm) => {
+    const map = new Map<string, number>()
+    for (const item of form.instances) map.set(item.objective_id, (map.get(item.objective_id) ?? 0) + item.marks)
+    return map
+  }
+  const [marksA, marksB] = [marksBy(a), marksBy(b)]
+  const objectives = [...new Set([...marksA.keys(), ...marksB.keys()])]
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <p className="eyebrow">{t.printRoom.comparisonOf(paperName(scenario, a.id), paperName(scenario, b.id))}</p>
+        <Button variant="outline" size="sm" onClick={onClose}>✕ Close comparison</Button>
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Paper form={a} scenario={scenario} index={0} />
+        <Paper form={b} scenario={scenario} index={1} />
+      </div>
+      <div className="rounded-lg border bg-card p-5">
+        <p className="eyebrow mb-3">{t.printRoom.marksPerObjective}</p>
+        <Table className="font-mono text-[11px]">
+          <TableHeader><TableRow><TableHead className="font-sans" /><TableHead>{paperName(scenario, a.id)}</TableHead><TableHead>{paperName(scenario, b.id)}</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {objectives.map((objective) => {
+              const [ma, mb] = [marksA.get(objective) ?? 0, marksB.get(objective) ?? 0]
+              return (
+                <TableRow key={objective}>
+                  <TableCell className="font-sans whitespace-normal">{objectiveTitle(scenario, objective)}</TableCell>
+                  <TableCell className={ma !== mb ? 'text-compromise' : ''}>{ma}</TableCell>
+                  <TableCell className={ma !== mb ? 'text-compromise' : ''}>{mb}</TableCell>
+                </TableRow>
+              )
+            })}
+            <TableRow>
+              <TableCell className="font-sans">Total</TableCell>
+              <TableCell>{a.total_marks}</TableCell>
+              <TableCell>{b.total_marks}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    </div>
   )
 }
 

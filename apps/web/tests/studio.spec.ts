@@ -23,7 +23,8 @@ test('draft a family, edit and re-check it, then approve it with exactly one mod
   await expect(editor.getByText('80 of 80 valid · 8 answers')).toBeVisible()
   await expect(editor.getByText(/^Answer RM \d+$/)).toHaveCount(3)
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
-  await expect(page.getByText('Version 2 passes every check')).toBeVisible()
+  const decision = page.getByRole('region', { name: 'Decision' })
+  await expect(decision.getByText('Version 2 passes every check')).toBeVisible({ timeout: 15000 })
   // Only the review run can deliver version 2's surface; the authoring run composed version 1.
   await expect(surface.getByText('Version 2 · passes every check')).toBeVisible()
   await expect(surface.getByText('p from 2 to 11')).toBeVisible()

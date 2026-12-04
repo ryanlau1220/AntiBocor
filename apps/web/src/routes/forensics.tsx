@@ -3,12 +3,14 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Check, Clock3, FileSearch, QrCode, ScanText, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { EvidenceViewer } from '@/components/evidence-viewer'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
+import { Question } from '@/components/question'
 import { StepTimeline } from '@/components/steps'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
-import { api, nf, paperName, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
+import { api, nf, paperName, questionLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -122,6 +124,7 @@ function Forensics() {
 const position = { before_sitting: ['Seen before the sitting', 'bg-compromise-soft text-compromise'], during_sitting: ['Seen during the sitting', 'bg-uncertain-soft text-uncertain'], after_sitting: ['Seen after the sitting ended', 'bg-verified-soft text-verified'], undetermined: ['Multiple sitting windows · verify timing', 'bg-uncertain-soft text-uncertain'] } as const
 
 function IncidentView({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const t = useT()
   const report = incident.report
   const [timingText, timingTone] = position[incident.timing.position]
   const isImage = incident.evidence.mime_type.startsWith('image/')
@@ -132,21 +135,21 @@ function IncidentView({ incident, scenario }: { incident: Incident; scenario: Sc
   const derived = isImage && chosen && !showOriginal
   // Supporting lines are boxes on the pass used for matching, so they overlay only that image.
   const lines = report && used && isImage && (derived || !chosen) ? leadSpans(report.fusion).map((i) => report.extraction.lines[i]).filter((line) => line?.box && line.page === used.page) : []
+  const src = derived ? `/api/incidents/${incident.id}/derived/${chosen.name}?page=${chosen.page}` : `/api/incidents/${incident.id}/evidence`
   return (
     <section className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="paper-sheet overflow-hidden">
           {isImage ? (
-            <div className="grid place-items-center bg-muted">
-              <div className="relative max-w-full">
-                {derived ? <img src={`/api/incidents/${incident.id}/derived/${chosen.name}?page=${chosen.page}`} alt="Derived copy used for OCR" className="block max-h-[420px] max-w-full" />
-                  : <img src={`/api/incidents/${incident.id}/evidence`} alt={`Evidence ${incident.evidence.filename}`} className="block max-h-[420px] max-w-full" />}
-                {used && lines.map((line, i) => {
-                  const [x0, y0, x1, y1] = line.box!
-                  return <span key={i} aria-hidden className="pointer-events-none absolute rounded-sm border-2 border-uncertain bg-uncertain/15" style={{ left: `${(x0 / used.width) * 100}%`, top: `${(y0 / used.height) * 100}%`, width: `${((x1 - x0) / used.width) * 100}%`, height: `${((y1 - y0) / used.height) * 100}%` }} />
-                })}
-              </div>
-            </div>
+            <EvidenceViewer
+              src={src}
+              alt={`Evidence ${incident.evidence.filename}${derived ? ' · corrected copy' : ''}`}
+              badge={derived ? t.evidence.corrected : t.evidence.original}
+              overlays={used && lines.map((line, i) => {
+                const [x0, y0, x1, y1] = line.box!
+                return <span key={i} aria-hidden className="absolute rounded-sm border-2 border-uncertain bg-uncertain/15" style={{ left: `${(x0 / used.width) * 100}%`, top: `${(y0 / used.height) * 100}%`, width: `${((x1 - x0) / used.width) * 100}%`, height: `${((y1 - y0) / used.height) * 100}%` }} />
+              })}
+            />
           ) : <pre className="max-h-[420px] overflow-auto p-4 font-mono text-xs whitespace-pre-wrap text-ink">{report?.extraction.text ?? 'Analysis pending'}</pre>}
           {passes.length > 0 && (
             <ul className="divide-y border-t text-xs">
@@ -198,10 +201,13 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
 }
 
 function Findings({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const t = useT()
   const report = incident.report!
   const fusion = report.fusion
   const decoded = fusion.papers.filter((p) => p.code)
   const top = fusion.instances.slice(0, 3)
+  const lead = fusion.lead ?? fusion.instances[0] ?? null
+  const matchedInstance = lead && (scenario.active?.forms ?? []).flatMap((f) => f.instances).find((item) => item.id === lead.instance_id)
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
@@ -217,6 +223,12 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
           {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
+        {matchedInstance && (
+          <div className="mt-3 rounded-md border border-ink/30 bg-canvas/60 p-3">
+            <p className="eyebrow mb-2">{t.evidence.matchesOriginal} · {questionLabel(scenario, matchedInstance.id)}</p>
+            <Question item={matchedInstance} showAnswer compact />
+          </div>
+        )}
         <ul className="mt-3 space-y-2">
           {top.map((c) => (
             <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40')}>
