@@ -5,11 +5,11 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
 import { DependencyGraph } from '@/components/dependency-graph'
+import { AssignmentChanges } from '@/components/recovery-preview'
 import { IncidentTimeline } from '@/components/recovery-timeline'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
-import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
@@ -182,6 +182,7 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
             )
           })}
           {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert className="mr-1 inline size-4" />{chosen.reason}</p>}
+          {chosen?.status === 'reserve_available' && <AssignmentChanges plan={chosen} scenario={scenario} />}
           {chosen?.status === 'reserve_available' && <AssumptionChecklist required={chosen.required_assumptions} value={assumptions} onChange={setAssumptions} />}
           <Button disabled={chosen?.status !== 'reserve_available' || missing(chosen.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => {
             await api(`/recovery-plans/${chosen!.id}/apply`, { assumptions })
@@ -235,7 +236,7 @@ function ReplacementOption({ incident, scenario, sat }: { incident: Incident; sc
       </>}
       {plan?.status === 'recompilation_available' && replacement && (
         <div className="mt-4 space-y-3">
-          <div className="paper-sheet space-y-2 p-4">{replacement.instances.map((item, n) => <Question key={item.id} item={item} number={n + 1} compact />)}</div>
+          <AssignmentChanges plan={plan} scenario={scenario} />
           <AssumptionChecklist required={plan.required_assumptions} value={assumptions} onChange={setAssumptions} />
           <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success('Replacement paper assigned'); await refresh() })}><CircleCheck /> Apply {sat ? 'resit paper' : 'replacement'}</Button>
         </div>

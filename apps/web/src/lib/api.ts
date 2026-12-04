@@ -5,10 +5,12 @@ import {
   type QuestionFamily, type QuestionInstance, type RetrievedChunk, type Revision, type RevisionRequest, type ScenarioResponse, type SourceSummary, type StorageSite, type Validation,
   type ConfirmedScope, type ScopeItemOutput, type Channels, type InstanceCandidate, type PaperCandidate, type Fusion, type OcrLine, type OcrPass, type Report,
   type IncludableItem, type Related, type Impact, type Decision, type Included, type Incident, type Shortage, type Plan, type Deployment,
+  type AssignmentPreview, type QuestionChange, type RecoveryOptions, type RecoveryOption, type CumulativeExposure,
 } from '@/client'
 
 export type { Approval, Attempt, Batch, Check, Compilation, Draft, ExamForm, Objective, Preview, PreviewRequest, QuestionFamily, QuestionInstance, RetrievedChunk, Revision, RevisionRequest, SourceSummary, StorageSite, Validation,
-  Channels, InstanceCandidate, PaperCandidate, Fusion, OcrLine, OcrPass, Report, IncludableItem, Related, Impact, Decision, Included, Incident, Shortage, Plan, Deployment }
+  Channels, InstanceCandidate, PaperCandidate, Fusion, OcrLine, OcrPass, Report, IncludableItem, Related, Impact, Decision, Included, Incident, Shortage, Plan, Deployment,
+  AssignmentPreview, QuestionChange, RecoveryOptions, RecoveryOption, CumulativeExposure }
 /** The editable part of a family; OpenAPI inlines it into RevisionRequest and PreviewRequest. */
 export type FamilyEdit = Omit<RevisionRequest, 'version'>
 
