@@ -1,0 +1,24 @@
+#import "common.typ": *
+
+#let data = json(bytes(sys.inputs.data))
+#show: exam.with(data)
+
+#title-block(data)
+
+#for q in data.questions {
+  v(4mm)
+  if q.kind == "multiple_choice" {
+    question(q, {
+      options(q, key: q.key)
+      pad(left: 10mm)[
+        #text(weight: "bold")[Jawapan / Answer: #q.key · #q.answer] \
+        #text(size: 8.5pt)[Beri #q.marks markah untuk pilihan yang betul. / Award #q.marks marks for the correct option.]
+      ]
+    })
+  } else {
+    question(q, pad(left: 10mm)[
+      #text(weight: "bold")[Jawapan / Answer: #q.answer] \
+      #text(size: 8.5pt)[Beri #q.marks markah untuk jawapan betul dengan langkah kerja yang munasabah. / Award #q.marks marks for a correct answer with reasonable working.]
+    ])
+  }
+}

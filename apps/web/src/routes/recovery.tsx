@@ -1,0 +1,249 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, PenLine, Plus, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { DependencyGraph } from '@/components/dependency-graph'
+import { Containment, NetworkMap } from '@/components/network'
+import { Loading, PageTitle } from '@/components/page'
+import { Question } from '@/components/question'
+import { Button } from '@/components/ui/button'
+import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
+import { itemLabel } from '@/lib/scope'
+import { cn } from '@/lib/utils'
+
+export const Route = createFileRoute('/recovery')({
+  component: Recovery,
+  validateSearch: (search: Record<string, unknown>) => ({ incident: typeof search.incident === 'string' ? search.incident : undefined }),
+})
+
+function Recovery() {
+  const { data } = useScenario()
+  const { incident: requested } = Route.useSearch()
+  const [selected, setSelected] = useState<string | undefined>(requested)
+  if (!data) return <Loading />
+  const confirmed = data.incidents.filter((i) => i.scope)
+  const incident = confirmed.find((i) => i.id === (selected ?? requested)) ?? [...confirmed].reverse()[0]
+  return (
+    <>
+      <PageTitle eyebrow="4 · Exam recovery engine" title="Recover only the centres that depend on the exposure.">
+        Confirmed exposure is excluded from every future paper. A sealed reserve or a freshly compiled replacement is offered only when it shares nothing with the exposure; otherwise the engine stops and asks for authority intervention.
+      </PageTitle>
+      {!incident ? (
+        <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">No confirmed incident.</p><p className="mt-1 text-sm text-muted-foreground">Investigate evidence and confirm its scope first.</p><Button asChild className="mt-4"><Link to="/forensics" search={{ incident: undefined }}>Go to forensics</Link></Button></div>
+      ) : (
+        <>
+          {confirmed.length > 1 && (
+            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}>{shortId(i.id)} · {i.status}</Button>)}</div>
+          )}
+          <IncidentRecovery key={`${incident.id}-${incident.status}-${incident.included?.length ?? 0}`} incident={incident} scenario={data} />
+        </>
+      )}
+    </>
+  )
+}
+
+function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const impact = incident.impact!
+  const plans = scenario.recovery_plans.filter((p) => p.incident_id === incident.id)
+  const applied = plans.find((p) => p.applied)
+  const sat = incident.sitting_status === 'sat'
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="stamp border-oxblood text-oxblood">{scopeLabel(incident, scenario)}</span>
+            {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-oxblood/60 text-oxblood"><Plus className="size-3" />{itemLabel(scenario, item)}</span>)}
+            <span className="text-sm text-ink-soft">{sat ? 'Paper already sat' : 'Paper not yet sat'} · evidence first seen {new Date(incident.timing.first_seen_at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+          </div>
+          <NetworkMap scenario={scenario} impact={applied ? null : impact} />
+        </div>
+        <div className="paper-sheet p-5">
+          <p className="eyebrow mb-3">Who depends on the exposed content</p>
+          <Containment impact={impact} />
+          <table className="mt-4 w-full text-sm">
+            <caption className="sr-only">Affected centres</caption>
+            <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Centre</th><th className="pb-1 font-normal">Batch</th><th className="pb-1 text-right font-normal">Candidates</th></tr></thead>
+            <tbody>
+              {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-1.5">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
+              {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">No centre sits a paper with this content.</td></tr>}
+            </tbody>
+          </table>
+          {impact.compromised_reserve_ids.length > 0 && <p className="mt-3 text-xs text-oxblood">{impact.compromised_reserve_ids.length} reserve paper(s) also carry exposed content and are no longer eligible.</p>}
+        </div>
+      </div>
+      {impact.related.length > 0 && <RelatedExposure incident={incident} scenario={scenario} editable={!applied} />}
+      <details className="rounded-lg border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">Dependency graph from the manifest</summary>
+        <div className="mt-3"><DependencyGraph scenario={scenario} impact={impact} /></div>
+      </details>
+      {applied ? <Resolution plan={applied} scenario={scenario} /> : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {sat ? <ResitScope incident={incident} /> : <ReserveOption incident={incident} scenario={scenario} />}
+          <ReplacementOption incident={incident} scenario={scenario} sat={sat} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RelatedExposure({ incident, scenario, editable }: { incident: Incident; scenario: Scenario; editable: boolean }) {
+  const refresh = useRefresh()
+  const [busy, setBusy] = useState(false)
+  async function include(item: Related) {
+    setBusy(true)
+    try {
+      await api(`/incidents/${incident.id}/include`, { items: [{ type: item.type, id: item.id }] })
+      toast.success(`${itemLabel(scenario, item)} included in the confirmed scope`)
+      await refresh()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="rounded-lg border border-dashed border-ochre bg-ochre-soft/40 p-5">
+      <p className="eyebrow mb-2 flex items-center gap-1.5 text-ochre"><CircleHelp className="size-3.5" /> Uncertain related exposure</p>
+      <table className="w-full text-sm">
+        <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Reason</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">Papers</th><th className="pb-1 text-right font-normal">Candidates</th>{editable && <th className="pb-1"><span className="sr-only">Decision</span></th>}</tr></thead>
+        <tbody>
+          {incident.impact!.related.map((item) => (
+            <tr key={`${item.type}:${item.id}`} className="border-t border-ochre/30">
+              <td className="py-2 pr-3 text-ink">{reasonText[item.reason]}</td>
+              <td className="py-2 pr-3 text-ink-soft">{itemLabel(scenario, item)}</td>
+              <td className="py-2 pr-3 text-ink-soft">{item.form_ids.map((id) => paperName(scenario, id)).join(', ')}</td>
+              <td className="py-2 pr-3 text-right font-mono text-xs text-ochre">+{nf.format(item.candidate_count)} candidates, not counted</td>
+              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><Plus /> Include in confirmed scope</Button></td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+const sharedText: Record<Related['reason'], string> = {
+  same_evidence: 'content shown in the evidence', same_family: 'a question family (other numbers)', same_structure: 'an arithmetic structure', same_storage_site: 'a storage site',
+}
+
+function useRefresh() {
+  const client = useQueryClient()
+  return () => client.invalidateQueries({ queryKey: ['scenario'] })
+}
+
+function ReserveOption({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const refresh = useRefresh()
+  const [check, setCheck] = useState<Plan | null>(null)
+  const [affirmed, setAffirmed] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function run<T>(fn: () => Promise<T>) {
+    setBusy(true)
+    try { return await fn() } catch (error) { toast.error(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }
+  }
+  const eligible = check?.eligible_reserve_ids ?? []
+  return (
+    <div className="rounded-lg border bg-card p-5">
+      <p className="eyebrow mb-1 flex items-center gap-1.5"><LockKeyhole className="size-3.5" /> Option A · fastest</p>
+      <p className="font-display text-xl text-ink">Activate a sealed reserve</p>
+      <p className="mt-1 text-sm text-ink-soft">The preprinted reserve is sent to the affected centres. Everyone else sits their own paper on schedule.</p>
+      {!check ? (
+        <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setCheck(await api<Plan>(`/incidents/${incident.id}/plan`, {})))}>Check eligible reserves</Button>
+      ) : eligible.length ? (
+        <div className="mt-4 space-y-2">
+          {eligible.map((id) => {
+            const form = scenario.active?.forms.find((f) => f.id === id)
+            const shared = check?.related.find((r) => r.reserve_ids.includes(id))
+            return (
+              <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', affirmed === id && 'border-ochre bg-ochre-soft/50')}>
+                <input type="radio" name="reserve" checked={affirmed === id} onChange={() => setAffirmed(id)} className="mt-1 accent-ochre" />
+                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure. I confirm it was protected separately.</span>
+                  {shared && <><br /><span className="flex items-center gap-1 text-xs text-ochre"><CircleHelp className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
+              </label>
+            )
+          })}
+          <Button disabled={!affirmed || busy} onClick={() => void run(async () => {
+            const plan = await api<Plan>(`/incidents/${incident.id}/plan`, { independently_protected_reserve_ids: [affirmed] })
+            if (plan.status !== 'reserve_available') return toast.error(plan.reason)
+            await api(`/recovery-plans/${plan.id}/apply`, {})
+            toast.success('Reserve activated for the affected centres')
+            await refresh()
+          })}><CircleCheck /> Activate reserve</Button>
+        </div>
+      ) : (
+        <p className="mt-4 rounded-md bg-oxblood-soft p-3 text-sm text-oxblood"><TriangleAlert className="mr-1 inline size-4" />{check.reason}</p>
+      )}
+    </div>
+  )
+}
+
+function ResitScope({ incident }: { incident: Incident }) {
+  const impact = incident.impact!
+  return (
+    <div className="rounded-lg border bg-card p-5">
+      <p className="eyebrow mb-1">Already sat</p>
+      <p className="font-display text-xl text-ink">Recommended resit scope</p>
+      <p className="mt-1 text-sm text-ink-soft">A reserve cannot undo exposure for a sitting that has happened. The authority decides on a resit for the {impact.affected_centres.length} centre(s) and {nf.format(impact.affected_candidate_count)} candidates that depend on the exposed content; {nf.format(impact.total_candidate_count - impact.affected_candidate_count)} candidates sat unexposed papers.</p>
+    </div>
+  )
+}
+
+function ReplacementOption({ incident, scenario, sat }: { incident: Incident; scenario: Scenario; sat: boolean }) {
+  const refresh = useRefresh()
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [feasible, setFeasible] = useState(false)
+  const [busy, setBusy] = useState(false)
+  async function run(fn: () => Promise<void>) {
+    setBusy(true)
+    try { await fn() } catch (error) { toast.error(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }
+  }
+  const replacement = plan?.replacement_compilation?.forms[0]
+  return (
+    <div className="rounded-lg border bg-card p-5">
+      <p className="eyebrow mb-1 flex items-center gap-1.5"><Layers3 className="size-3.5" /> Option {sat ? 'A' : 'B'} · shared compiler</p>
+      <p className="font-display text-xl text-ink">{sat ? 'Compile a resit paper' : 'Compile a replacement paper'}</p>
+      <p className="mt-1 text-sm text-ink-soft">The same compiler excludes every confirmed exposure and every family still in use or sealed in reserve.</p>
+      {!plan && <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, {})))}>Compile preview</Button>}
+      {plan?.status === 'recompilation_available' && replacement && (
+        <div className="mt-4 space-y-3">
+          <div className="paper-sheet space-y-2 p-4">{replacement.instances.map((item, n) => <Question key={item.id} item={item} number={n + 1} compact />)}</div>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={feasible} onChange={(e) => setFeasible(e.target.checked)} className="mt-1 accent-intaglio" /> I have verified that printing and delivery to {plan.assignments.map((a) => batchOf(scenario, a.batch_id)?.name).join(', ')} are feasible in time.</label>
+          <Button disabled={!feasible || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { printing_feasible: true }); toast.success('Replacement paper assigned'); await refresh() })}><CircleCheck /> Apply {sat ? 'resit paper' : 'replacement'}</Button>
+        </div>
+      )}
+      {plan && plan.status !== 'recompilation_available' && (
+        <div className="mt-4 space-y-2 rounded-md bg-oxblood-soft p-3 text-sm text-oxblood">
+          <p><TriangleAlert className="mr-1 inline size-4" />{plan.shortages?.length ? 'Not enough independent families remain. Authority intervention is required until more are approved.' : plan.reason}</p>
+          {plan.shortages?.map((s) => <Button key={s.objective_id} asChild size="sm" variant="outline" className="bg-card"><Link to="/studio" search={{ objective: s.objective_id }}><PenLine /> Author {s.needed - s.available} {objectiveTitle(scenario, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></Button>)}
+          {plan.shortages?.length ? <Button size="sm" variant="ghost" className="text-oxblood" onClick={() => setPlan(null)}>Try again after approval</Button> : null}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
+  return (
+    <div className="rounded-lg border-2 border-verdigris/50 bg-verdigris-soft/40 p-5">
+      <p className="eyebrow mb-1 text-verdigris">Resolved · {plan.kind}</p>
+      <p className="font-display text-2xl text-ink">{plan.kind === 'reserve' ? 'Sealed reserve activated.' : plan.kind === 'resit' ? 'Resit paper assigned.' : 'Replacement paper assigned.'}</p>
+      <ul className="mt-4 grid gap-3 md:grid-cols-2">
+        {plan.assignments.map((a) => {
+          const next = a.reserve_form_id ?? a.replacement_form_id!
+          return (
+            <li key={a.batch_id} className="paper-sheet p-4 text-sm">
+              <p className="font-semibold">{batchOf(scenario, a.batch_id)?.name}</p>
+              <p className="mt-1 font-mono text-xs"><span className="text-oxblood line-through">{paperName(scenario, a.superseded_form_id)}</span> <ArrowRight className="inline size-3" /> <span className="text-verdigris">{paperName(scenario, next)}</span></p>
+              <div className="mt-3 flex gap-2">
+                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText /> New paper</a></Button>
+                <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-4 text-xs text-muted-foreground">The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
+    </div>
+  )
+}

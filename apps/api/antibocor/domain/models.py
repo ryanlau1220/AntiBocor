@@ -1,0 +1,362 @@
+"""Typed contracts shared by the deterministic exam pipeline."""
+from datetime import datetime
+from math import prod
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
+from typing_extensions import TypeAliasType
+
+from antibocor.domain.expressions import PLACEHOLDER, names, parse_expression, parse_relation
+
+IDENTIFIER = r"^[a-zA-Z0-9_.-]{1,80}$"
+NAME = r"^[a-z][a-z0-9_]{0,15}$"
+MAX_COMBINATIONS = 20_000
+OPTION_LABELS = ("A", "B", "C", "D")
+
+PaperMode = Literal["isolated", "shared"]
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class BilingualText(StrictModel):
+    ms: str = Field(min_length=1, max_length=600)
+    en: str = Field(min_length=1, max_length=600)
+
+
+class Parameter(StrictModel):
+    name: str = Field(pattern=NAME)
+    min: int = Field(ge=0, le=100_000)
+    max: int = Field(ge=0, le=100_000)
+    step: int = Field(default=1, ge=1, le=10_000)
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if self.min > self.max:
+            raise ValueError(f"{self.name}: min must not exceed max")
+        if len(self.values()) > 200:
+            raise ValueError(f"{self.name}: at most 200 values are allowed")
+        return self
+
+    def values(self) -> range:
+        return range(self.min, self.max + 1, self.step)
+
+
+class Derived(StrictModel):
+    name: str = Field(pattern=NAME)
+    expression: str
+
+    @field_validator("expression")
+    @classmethod
+    def parses(cls, value: str) -> str:
+        parse_expression(value)
+        return value
+
+
+class SourceRef(StrictModel):
+    document_version_id: str
+    page: int | None = Field(default=None, ge=1)
+    chunk_id: str
+
+
+class FamilyBase(StrictModel):
+    """A reusable question structure written in the typed expression language.
+
+    Values are chosen answer-first: parameters are sampled, derived values are
+    computed exactly, and the unknown is hidden from the candidate.
+    """
+    schema_version: Literal["3.0"] = "3.0"
+    family_id: str = Field(pattern=IDENTIFIER)
+    version: int = Field(default=1, ge=1)
+    subject: str = "Mathematics"
+    objective_id: str = Field(min_length=1, max_length=100)
+    cognitive_level: Literal["knowledge", "application", "reasoning"] = "application"
+    marks: int = Field(ge=1, le=20)
+    stem: BilingualText
+    parameters: list[Parameter] = Field(min_length=1, max_length=5)
+    derived: list[Derived] = Field(default_factory=list, max_length=4)
+    unknown: str = Field(pattern=r"^[a-z]$")
+    relation: str
+    show_relation: bool = False
+    answer_unit: str | None = Field(default=None, max_length=12)
+    source_refs: list[SourceRef] = Field(min_length=1)
+    calibration_status: Literal["uncalibrated"] = "uncalibrated"
+    approval_status: Literal["draft", "validated", "approved", "rejected"] = "draft"
+
+    def declared(self) -> list[str]:
+        """Parameter names, then derived names, in declaration order."""
+        return [p.name for p in self.parameters] + [d.name for d in self.derived]
+
+    def shown_names(self) -> set[str]:
+        """Names whose values the candidate sees: stem placeholders, plus the displayed relation's."""
+        shown = set(PLACEHOLDER.findall(self.stem.en))
+        if self.show_relation:
+            shown |= names(parse_relation(self.relation)) - {self.unknown}
+        return shown
+
+    @model_validator(mode="after")
+    def coherent(self):
+        declared = self.declared()
+        for index, item in enumerate(self.derived):
+            # A derived value may use parameters and the derived values before it.
+            missing = names(parse_expression(item.expression)) - set(declared[:len(self.parameters) + index])
+            if missing:
+                raise ValueError(f"{item.name} uses undefined values: {', '.join(sorted(missing))}")
+        if len(set(declared)) != len(declared):
+            raise ValueError("Parameter and derived names must be unique")
+        if self.unknown not in declared:
+            raise ValueError(f"The unknown {self.unknown} must be listed in parameters (sampled answer) or derived (computed answer)")
+        used = names(parse_relation(self.relation))
+        if used - set(declared):
+            raise ValueError(f"The relation uses undefined values: {', '.join(sorted(used - set(declared)))}")
+        if self.unknown not in used:
+            raise ValueError(f"The relation must contain the unknown {self.unknown}")
+        shown = {lang: set(PLACEHOLDER.findall(getattr(self.stem, lang))) for lang in ("ms", "en")}
+        if shown["ms"] != shown["en"]:
+            raise ValueError("Malay and English stems must show the same values")
+        if self.unknown in shown["en"]:
+            raise ValueError(f"The stem must not reveal the unknown {self.unknown}")
+        if shown["en"] - set(declared):
+            raise ValueError(f"The stem shows undefined values: {', '.join(sorted(shown['en'] - set(declared)))}")
+        hidden = used - {self.unknown} - self.shown_names()
+        if hidden:
+            raise ValueError(f"The candidate cannot see {', '.join(sorted(hidden))}; show it in the stem or display the relation")
+        if prod(len(p.values()) for p in self.parameters) > MAX_COMBINATIONS:
+            raise ValueError(f"Parameter domains exceed {MAX_COMBINATIONS} combinations")
+        return self
+
+
+class NumericFamily(FamilyBase):
+    """The candidate writes the answer, with working."""
+    kind: Literal["numeric"] = "numeric"
+
+
+class MultipleChoiceFamily(FamilyBase):
+    """Four options: the answer and three distractors computed from common-error expressions."""
+    kind: Literal["multiple_choice"] = "multiple_choice"
+    distractors: list[str] = Field(min_length=3, max_length=3)
+
+    @field_validator("distractors")
+    @classmethod
+    def distinct_expressions(cls, value: list[str]) -> list[str]:
+        trees = [parse_expression(text) for text in value]
+        if len(set(trees)) != len(trees):
+            raise ValueError("Distractors must be distinct expressions")
+        return value
+
+    @model_validator(mode="after")
+    def distractors_declared(self):
+        declared = set(self.declared())
+        for text in self.distractors:
+            missing = names(parse_expression(text)) - declared
+            if missing:
+                raise ValueError(f"The distractor {text} uses undefined values: {', '.join(sorted(missing))}")
+        return self
+
+
+QuestionFamily = TypeAliasType("QuestionFamily", Annotated[NumericFamily | MultipleChoiceFamily, Field(discriminator="kind")])
+parse_family = TypeAdapter(QuestionFamily).validate_python
+
+
+class BlueprintSlot(StrictModel):
+    objective_id: str
+    marks: int = Field(ge=1, le=20)
+    count: int = Field(default=1, ge=1, le=20)
+
+
+class Sitting(StrictModel):
+    paper_code: str = Field(min_length=1, max_length=40)
+    starts_at: datetime
+    ends_at: datetime
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.ends_at <= self.starts_at:
+            raise ValueError("A sitting must end after it starts")
+        return self
+
+
+class Blueprint(StrictModel):
+    id: str = "demo-mathematics-v2"
+    title: BilingualText
+    slots: list[BlueprintSlot] = Field(min_length=1, max_length=20)
+    sitting: Sitting
+    max_shared_families: int = Field(default=0, ge=0)
+    max_shared_instances: int = Field(default=0, ge=0)
+
+
+class Objective(StrictModel):
+    id: str = Field(min_length=1, max_length=100)
+    title: BilingualText
+    curriculum_ref: str = Field(min_length=1, max_length=120)
+
+
+class StorageSite(StrictModel):
+    id: str = Field(pattern=IDENTIFIER)
+    name: str = Field(min_length=1, max_length=120)
+    kind: Literal["vault", "reserve_store"]
+    region: str = Field(min_length=1, max_length=80)
+
+
+class Centre(StrictModel):
+    id: str = Field(pattern=IDENTIFIER)
+    name: str = Field(min_length=1, max_length=120)
+    candidate_count: int = Field(ge=0, le=100_000)
+
+
+class Batch(StrictModel):
+    """Examination centres that receive the same paper variant."""
+    id: str = Field(pattern=IDENTIFIER)
+    name: str = Field(min_length=1, max_length=120)
+    storage_site_id: str = Field(pattern=IDENTIFIER)
+    centres: list[Centre] = Field(min_length=1, max_length=50)
+
+    @property
+    def candidate_count(self) -> int:
+        return sum(centre.candidate_count for centre in self.centres)
+
+
+class InstanceBase(StrictModel):
+    id: str
+    family_id: str
+    family_version: int
+    objective_id: str
+    structure: str
+    relation: str
+    unknown: str
+    values: dict[str, int]
+    prompt: BilingualText
+    stem: BilingualText
+    math: dict[str, str] | None
+    answer: str
+    answer_unit: str | None
+    marks: int
+    cognitive_level: Literal["knowledge", "application", "reasoning"]
+    operations: int  # operators and negations in the relation
+    shown_values: int  # values the candidate is given
+    fingerprint: str
+    validation_passed: bool
+
+
+class NumericInstance(InstanceBase):
+    kind: Literal["numeric"] = "numeric"
+
+
+class MultipleChoiceInstance(InstanceBase):
+    kind: Literal["multiple_choice"] = "multiple_choice"
+    options: list[str] = Field(min_length=4, max_length=4)  # values in printed order, A first
+    key: Literal["A", "B", "C", "D"]
+
+
+QuestionInstance = TypeAliasType("QuestionInstance", Annotated[NumericInstance | MultipleChoiceInstance, Field(discriminator="kind")])
+
+
+class ExamForm(StrictModel):
+    """One compiled paper variant and where its printed copies are held."""
+    id: str
+    batch_id: str | None
+    is_reserve: bool
+    storage_site_id: str
+    instances: list[QuestionInstance]
+    total_marks: int
+    calibration_status: Literal["uncalibrated"] = "uncalibrated"
+
+
+class CompileRequest(StrictModel):
+    blueprint: Blueprint
+    families: list[QuestionFamily] = Field(min_length=1, max_length=200)
+    batches: list[Batch] = Field(min_length=1, max_length=20)
+    storage_sites: list[StorageSite] = Field(min_length=1, max_length=40)
+    reserve_storage_site_id: str
+    reserve_count: int = Field(default=2, ge=0, le=10)
+    mode: PaperMode = "isolated"
+    seed: int = Field(default=42, ge=0, le=2147483647)
+    excluded_family_ids: list[str] = Field(default_factory=list)
+    excluded_instance_ids: list[str] = Field(default_factory=list)
+    # CP-SAT deterministic time: a search stopped by this work limit gives the same papers on every run.
+    deterministic_time_limit: float = Field(default=10, gt=0, le=60)
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if len({b.id for b in self.batches}) != len(self.batches):
+            raise ValueError("Batch IDs must be unique")
+        if len({(f.family_id, f.version) for f in self.families}) != len(self.families):
+            raise ValueError("Family versions must be unique")
+        sites = {site.id: site for site in self.storage_sites}
+        if any(batch.storage_site_id not in sites for batch in self.batches):
+            raise ValueError("Every batch must be stored at a known storage site")
+        if self.reserve_storage_site_id not in sites:
+            raise ValueError("Reserves must be stored at a known storage site")
+        if any(batch.storage_site_id == self.reserve_storage_site_id for batch in self.batches):
+            raise ValueError("Reserves must be stored separately from every primary paper")
+        return self
+
+
+class SolverSettings(StrictModel):
+    """The CP-SAT settings used, and the exposure weight the objective gave each form ID."""
+    deterministic_time_limit: float
+    time_limit_seconds: float  # wall-clock safety net; the deterministic limit stops the search first
+    workers: int
+    random_seed: int
+    family_share_weight: int
+    instance_share_weight: int
+    kind_balance_weight: int  # per question between the most and the fewest multiple-choice questions on a paper
+    paper_weights: dict[str, int]
+
+
+class QuestionProfile(StrictModel):
+    instance_id: str
+    objective_id: str
+    kind: Literal["numeric", "multiple_choice"]
+    marks: int
+    cognitive_level: Literal["knowledge", "application", "reasoning"]
+    operations: int
+    shown_values: int
+    answer_digits: int
+
+
+class PaperProfile(StrictModel):
+    form_id: str
+    total_marks: int
+    marks_by_objective: dict[str, int]
+    questions: list[QuestionProfile]
+
+
+class FairnessFlag(StrictModel):
+    check: Literal["marks", "kind", "cognitive_level", "operations", "shown_values", "answer_magnitude"]
+    objective_id: str
+    form_ids: list[str]
+    detail: str
+
+
+class FairnessTolerances(StrictModel):
+    operations: int = 1
+    shown_values: int = 1
+    answer_digits: int = 1
+
+
+class FairnessReport(StrictModel):
+    """Structural comparison of papers per objective. Advisory: nothing here is calibrated or equated."""
+    calibration_status: Literal["uncalibrated"] = "uncalibrated"
+    tolerances: FairnessTolerances
+    papers: list[PaperProfile]
+    flags: list[FairnessFlag]
+
+
+class Compilation(StrictModel):
+    id: str
+    mode: PaperMode
+    blueprint: Blueprint
+    batches: list[Batch]
+    storage_sites: list[StorageSite]
+    forms: list[ExamForm]
+    seed: int
+    solver_status: Literal["OPTIMAL", "FEASIBLE"]
+    solver_seconds: float
+    solver_deterministic_time: float
+    solver_objective: int
+    solver_settings: SolverSettings
+    fairness: FairnessReport
+    generator_version: str = "3.0"
+    solver_version: str

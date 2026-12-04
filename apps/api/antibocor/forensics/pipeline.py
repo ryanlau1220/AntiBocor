@@ -1,0 +1,43 @@
+"""The forensic analysis as a sequence of steps that actually run.
+
+Extraction passes, channel matching, semantic retrieval and fusion each yield
+started and finished step events with a summary, then the full report.
+"""
+from collections.abc import Callable, Iterator
+
+from antibocor.domain.models import Compilation
+from antibocor.forensics.extract import extract_steps, step
+from antibocor.forensics.fusion import fuse, match, summary
+from antibocor.forensics.semantic import MAX_QUERY_CHARS, semantic_match
+
+
+def _semantic_summary(result: dict) -> str:
+    if result["status"] == "completed":
+        return f"{len(result['candidates'])} printed questions ranked with {result['model']}"
+    return result.get("reason") or result["status"]
+
+
+def analyse(data: bytes, mime_type: str, compilation: Compilation, *, semantic: Callable[[str, Compilation], dict] = semantic_match) -> Iterator[dict]:
+    """Yield step events, then ``{"type": "result", "report": {"extraction", "semantic", "fusion"}}``."""
+    extraction = None
+    for event in extract_steps(data, mime_type):
+        if event["type"] == "result":
+            extraction = event["extraction"]
+        else:
+            yield event
+    if extraction is None:
+        raise RuntimeError("Extraction produced no result")
+    yield step("match_channels", "started")
+    matched = match(extraction, compilation)
+    yield step("match_channels", "finished", f"{len(matched['candidates'])} printed questions compared")
+    yield step("semantic_retrieval", "started")
+    # A long multi-page OCR document cannot be represented faithfully by truncation.
+    if len(extraction["text"]) > MAX_QUERY_CHARS:
+        retrieved = {"status": "skipped", "reason": "Evidence text exceeds the semantic query limit.", "candidates": []}
+    else:
+        retrieved = semantic(extraction["text"], compilation)
+    yield step("semantic_retrieval", "finished", _semantic_summary(retrieved))
+    yield step("fuse_evidence", "started")
+    fusion = fuse(extraction, compilation, retrieved, matched=matched)
+    yield step("fuse_evidence", "finished", summary(fusion, compilation))
+    yield {"type": "result", "report": {"extraction": extraction, "semantic": retrieved, "fusion": fusion}}

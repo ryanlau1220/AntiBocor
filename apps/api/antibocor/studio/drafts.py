@@ -1,0 +1,222 @@
+"""Typed Studio drafts: an immutable authoring record plus a list of revisions.
+
+Every saved examiner edit becomes a new revision whose gates run again, so
+evidence always belongs to the version it describes. Approval names the
+reviewed version and repeats the gates against the current inventory.
+Approved and rejected drafts are terminal. Nothing here calls the model.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Literal
+
+from pydantic import Field, ValidationError
+
+from antibocor.compiler.service import family_report
+from antibocor.domain.expressions import ExpressionError
+from antibocor.domain.models import NumericFamily, Parameter, QuestionFamily, QuestionInstance
+from antibocor.studio.gates import Validation, samples, validate
+from antibocor.studio.retrieval import RetrievedChunk
+from antibocor.studio.sources import SourceSummary, StrictModel
+
+
+class Attempt(StrictModel):
+    attempt: int = Field(ge=1)
+    model: str
+    model_digest: str
+    temperature: float
+    seed: int
+    latency_ms: int
+    prompt_tokens: int | None
+    output_tokens: int | None
+    proposal: dict | None
+    errors: list[str]
+
+
+class Revision(StrictModel):
+    version: int = Field(ge=1)
+    author: Literal["model", "examiner"]
+    at: datetime
+    notes: list[str]
+    family: QuestionFamily | None
+    validation: Validation
+
+
+class Draft(StrictModel):
+    id: str
+    objective_id: str
+    family_id: str
+    status: Literal["failed", "validated", "approved", "rejected"]
+    source: SourceSummary
+    retrieved: list[RetrievedChunk]
+    embedding_model: str
+    attempts: list[Attempt]
+    revisions: list[Revision] = Field(min_length=1)  # the last is current
+    created_at: datetime
+    decided_at: datetime | None
+    approved_version: int | None
+    family_record_id: str | None
+
+    @property
+    def current(self) -> Revision:
+        return self.revisions[-1]
+
+
+class ParameterEdit(StrictModel):
+    name: str
+    min: int
+    max: int
+    step: int
+
+
+class DerivedEdit(StrictModel):
+    name: str
+    expression: str
+
+
+class FamilyEdit(StrictModel):
+    """What an examiner may change. Plain field types: the family language, not the request schema, phrases errors."""
+    stem_ms: str = Field(max_length=600)
+    stem_en: str = Field(max_length=600)
+    relation: str = Field(max_length=120)
+    parameters: list[ParameterEdit] = Field(min_length=1, max_length=5)
+    derived: list[DerivedEdit] = Field(max_length=4)
+
+
+class RevisionRequest(FamilyEdit):
+    version: int
+
+
+class PreviewRequest(FamilyEdit):
+    seed: int = Field(ge=0, le=2**31 - 1)
+
+
+class Preview(StrictModel):
+    samples: list[QuestionInstance]
+    combinations: int
+    checked: int
+    valid: int
+    distinct_answers: int
+
+
+class Approval(StrictModel):
+    version: int
+
+
+class DraftError(Exception):
+    """A request the draft's state forbids (409) or an edit the family language rejects (422).
+
+    ``draft`` is state to persist even though the request fails: a failed
+    approval re-check records its validation.
+    """
+
+    def __init__(self, status: int, message: str, draft: Draft | None = None):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+        self.draft = draft
+
+
+def _open(draft: Draft) -> None:
+    if draft.status in {"approved", "rejected"}:
+        raise DraftError(409, f"This draft is {draft.status}; approved and rejected drafts cannot change.")
+
+
+def _where(loc: tuple, edit: FamilyEdit) -> str:
+    if len(loc) == 3 and loc[0] in {"parameters", "derived"} and isinstance(loc[1], int):
+        name = getattr(edit, loc[0])[loc[1]].name
+        return f"{name} {loc[2]}" if loc[0] == "parameters" else name
+    return {("stem", "ms"): "Malay stem", ("stem", "en"): "English stem"}.get(tuple(loc), "")
+
+
+def _messages(exc: ValidationError, edit: FamilyEdit) -> str:
+    messages = []
+    for error in exc.errors()[:4]:
+        message, where = str(error["msg"]).removeprefix("Value error, "), _where(error["loc"], edit)
+        messages.append(f"{where}: {message}" if where else message)
+    return "; ".join(messages)
+
+
+def candidate(draft: Draft, edit: FamilyEdit) -> QuestionFamily:
+    """The current family with the edited wording, ranges, derived expressions and relation."""
+    family = draft.current.family
+    if family is None:
+        raise DraftError(409, "This draft has no family to edit; draft a new family instead.")
+    if [p.name for p in edit.parameters] != [p.name for p in family.parameters] or [d.name for d in edit.derived] != [d.name for d in family.derived]:
+        raise DraftError(422, "Parameter and derived names cannot change.")
+    data = {**family.model_dump(), "stem": {"ms": edit.stem_ms, "en": edit.stem_en}, "relation": edit.relation,
+            "parameters": [p.model_dump() for p in edit.parameters], "derived": [d.model_dump() for d in edit.derived], "approval_status": "draft"}
+    try:
+        return NumericFamily.model_validate(data)  # Studio drafts are numeric
+    except ValidationError as exc:
+        raise DraftError(422, _messages(exc, edit)) from exc
+    except ExpressionError as exc:
+        raise DraftError(422, str(exc)) from exc
+
+
+def _range(p: Parameter) -> str:
+    return f"{p.min}–{p.max}" + (f" step {p.step}" if p.step != 1 else "")
+
+
+def _changes(old: QuestionFamily, new: QuestionFamily) -> list[str]:
+    notes = [label for label, a, b in (("Malay stem", old.stem.ms, new.stem.ms), ("English stem", old.stem.en, new.stem.en)) if a != b]
+    notes += [f"{a.name} {_range(a)} → {_range(b)}" for a, b in zip(old.parameters, new.parameters) if a != b]
+    notes += [f"{a.name} = {a.expression} → {b.expression}" for a, b in zip(old.derived, new.derived) if a != b]
+    if old.relation != new.relation:
+        notes.append(f"relation {old.relation} → {new.relation}")
+    return notes
+
+
+def _retrieved_ids(draft: Draft) -> list[str]:
+    return [c.chunk_id for c in draft.retrieved]
+
+
+def revise(draft: Draft, request: RevisionRequest, existing: Sequence[QuestionFamily], now: datetime) -> Draft:
+    """Append an examiner revision and re-run every gate; an identical edit changes nothing."""
+    _open(draft)
+    current = draft.current
+    if request.version != current.version:
+        raise DraftError(409, f"Version {request.version} is no longer current; the draft is at version {current.version}.")
+    family = candidate(draft, request)
+    if family == current.family:
+        return draft
+    validation = validate(family, retrieved_ids=_retrieved_ids(draft), existing=existing)
+    revision = Revision(version=current.version + 1, author="examiner", at=now, notes=_changes(current.family, family), family=family, validation=validation)
+    return draft.model_copy(update={"revisions": [*draft.revisions, revision], "status": "validated" if validation.passed else "failed"})
+
+
+def preview(draft: Draft, request: PreviewRequest) -> Preview:
+    """Seeded sample instances and counts for unsaved edits."""
+    family = candidate(draft, request)
+    report = family_report(family)
+    return Preview(samples=samples(family, request.seed, report), combinations=report["combinations"], checked=report["checked"], valid=report["valid"],
+                   distinct_answers=report["distinct_answers"])
+
+
+def approve(draft: Draft, version: int, existing: Sequence[QuestionFamily], now: datetime) -> tuple[Draft, QuestionFamily]:
+    """Approve the named current version after its gates pass again against ``existing``."""
+    current = draft.current
+    if draft.status == "approved" and draft.approved_version == version:
+        return draft, current.family.model_copy(update={"approval_status": "approved"})
+    _open(draft)
+    if draft.status != "validated":
+        raise DraftError(409, "The current version fails a check; save a version that passes before approving.")
+    if version != current.version:
+        raise DraftError(409, f"Version {version} is not the current version {current.version}; review the current version before approving.")
+    validation = validate(current.family, retrieved_ids=_retrieved_ids(draft), existing=existing)
+    if not validation.passed:
+        rechecked = current.model_copy(update={"validation": validation})
+        raise DraftError(422, "; ".join(c.detail for c in validation.checks if not c.passed),
+                         draft=draft.model_copy(update={"status": "failed", "revisions": [*draft.revisions[:-1], rechecked]}))
+    family = current.family.model_copy(update={"approval_status": "approved"})
+    return draft.model_copy(update={"status": "approved", "approved_version": version, "decided_at": now,
+                                    "family_record_id": f"family:{family.family_id}:v{family.version}"}), family
+
+
+def reject(draft: Draft, now: datetime) -> Draft:
+    if draft.status == "approved":
+        raise DraftError(409, "Approved families cannot be rejected here.")
+    if draft.status == "rejected":
+        return draft
+    return draft.model_copy(update={"status": "rejected", "decided_at": now})

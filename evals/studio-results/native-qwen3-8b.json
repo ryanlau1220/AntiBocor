@@ -1,0 +1,1736 @@
+{
+ "engine": "native",
+ "model": "qwen3:8b",
+ "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+ "details": {
+  "parameter_size": "8.2B",
+  "quantization_level": "Q4_K_M"
+ },
+ "resident_bytes": 5928255488,
+ "ollama_version": "0.17.7",
+ "max_attempts": 3,
+ "temperatures": [
+  0.2,
+  0.5,
+  0.8
+ ],
+ "passed": 4,
+ "total": 8,
+ "errors": 0,
+ "median_seconds": 259.6,
+ "max_seconds": 405.5,
+ "passes_by_attempt": {
+  "1": 0,
+  "2": 2,
+  "3": 2
+ },
+ "failures_by_check": {
+  "language": 18
+ },
+ "load_average_start": [
+  3.11,
+  9.63,
+  12.9
+ ],
+ "load_average_end": [
+  21.68,
+  19.29,
+  16.97
+ ],
+ "started_at": "2026-12-03T23:35:54+00:00",
+ "finished_at": "2026-12-04T00:08:06+00:00",
+ "commit": "1d474cbad414e7c756c5ebfaab4e08bdb8585352",
+ "notes": "Passing means every deterministic gate passed; relevance and wording still need examiner review.",
+ "rows": [
+  {
+   "run": 0,
+   "objective": "algebra.linear",
+   "status": "validated",
+   "seconds": 405.5,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 1.0,
+     "semantic": 0.728,
+     "score": 0.864
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 132327,
+     "prompt_tokens": 1005,
+     "output_tokens": 332,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 20,
+        "max": 60,
+        "step": 1
+       },
+       {
+        "name": "d",
+        "min": 5,
+        "max": 20,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "t - 3*m"
+       },
+       {
+        "name": "a",
+        "expression": "d + m"
+       }
+      ],
+      "relation": "t - 3*m = s",
+      "show_relation": false,
+      "stem_ms": "Adik membeli {d} biji buah mangga dan {m} biji buah aprikot. Jumlah wang yang dibelanjakan ialah {s} sen. Jika harga satu biji buah mangga ialah {d} sen, hitung harga satu biji buah aprikot, dalam sen.",
+      "stem_en": "A sibling buys {d} mangoes and {m} apricots. The total amount spent is {s} sen. If the price of one mango is {d} sen, calculate the price of one apricot, in sen.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 115187,
+     "prompt_tokens": 1383,
+     "output_tokens": 332,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 20,
+        "max": 60,
+        "step": 1
+       },
+       {
+        "name": "d",
+        "min": 5,
+        "max": 20,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "t - 3*m"
+       },
+       {
+        "name": "a",
+        "expression": "d + m"
+       }
+      ],
+      "relation": "t - 3*m = s",
+      "show_relation": false,
+      "stem_ms": "Adik membeli {d} biji buah mangga dan {m} biji buah aprikot. Jumlah wang yang dibelanjakan ialah {s} sen. Jika harga satu biji buah mangga ialah {d} sen, hitung harga satu biji buah aprikot, dalam sen.",
+      "stem_en": "A sibling buys {d} mangoes and {m} apricots. The total amount spent is {s} sen. If the price of one mango is {d} sen, calculate the price of one apricot, in sen.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.8,
+     "latency_ms": 152898,
+     "prompt_tokens": 1761,
+     "output_tokens": 359,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 20,
+        "max": 60,
+        "step": 1
+       },
+       {
+        "name": "d",
+        "min": 5,
+        "max": 20,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "t - 3*m"
+       },
+       {
+        "name": "a",
+        "expression": "d + m"
+       }
+      ],
+      "relation": "t - 3*m = s",
+      "show_relation": false,
+      "stem_ms": "Adik membeli {d} biji buah mangga dan {m} biji buah aprikot. Jumlah wang yang dibelanjakan ialah {s} sen. Jika harga satu biji buah mangga ialah {d} sen, dan jumlah wang yang dibelanjakan ialah {t} sen, hitung harga satu biji buah aprikot, dalam sen.",
+      "stem_en": "A sibling buys {d} mangoes and {m} apricots. The total amount spent is {s} sen. If the price of one mango is {d} sen, and the total amount spent is {t} sen, calculate the price of one apricot, in sen.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "320 of 400 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "13 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 3 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    }
+   ],
+   "family": {
+    "schema_version": "2.0",
+    "family_id": "eval.0",
+    "version": 1,
+    "kind": "numeric",
+    "subject": "Mathematics",
+    "objective_id": "algebra.linear",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Adik membeli {d} biji buah mangga dan m biji buah aprikot. Jumlah wang yang dibelanjakan ialah {s} sen. Jika harga satu biji buah mangga ialah {d} sen, dan jumlah wang yang dibelanjakan ialah {t} sen, hitung harga satu biji buah aprikot, dalam sen.",
+     "en": "A sibling buys {d} mangoes and m apricots. The total amount spent is {s} sen. If the price of one mango is {d} sen, and the total amount spent is {t} sen, calculate the price of one apricot, in sen."
+    },
+    "parameters": [
+     {
+      "name": "m",
+      "min": 3,
+      "max": 15,
+      "step": 1
+     },
+     {
+      "name": "t",
+      "min": 20,
+      "max": 60,
+      "step": 1
+     },
+     {
+      "name": "d",
+      "min": 5,
+      "max": 20,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "s",
+      "expression": "t - 3*m"
+     },
+     {
+      "name": "a",
+      "expression": "d + m"
+     }
+    ],
+    "unknown": "m",
+    "relation": "t - 3*m = s",
+    "show_relation": false,
+    "answer_unit": null,
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-1-linear"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft"
+   }
+  },
+  {
+   "run": 0,
+   "objective": "relations.variation",
+   "status": "validated",
+   "seconds": 251.2,
+   "retrieved": [
+    {
+     "chunk_id": "sec-2-variation",
+     "lexical": 1.0,
+     "semantic": 0.578,
+     "score": 0.789
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 125795,
+     "prompt_tokens": 1109,
+     "output_tokens": 329,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 12,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "m",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "n",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "m * n / t"
+       }
+      ],
+      "relation": "m * n / t = s",
+      "show_relation": false,
+      "stem_ms": "Dalam satu eksperimen, masa yang diambil untuk menyelesaikan satu tugas berubah secara songsang dengan bilangan murid yang terlibat. {m} murid mengambil masa {n} minit untuk menyelesaikan tugas itu. Hitung masa, dalam minit, yang diambil oleh {t} murid untuk menyelesaikan tugas yang sama.",
+      "stem_en": "In an experiment, the time taken to complete a task varies inversely with the number of students involved. {m} students take {n} minutes to complete the task. Calculate the time, in minutes, taken by {t} students to complete the same task.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state s. Add {s} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 115912,
+     "prompt_tokens": 1484,
+     "output_tokens": 363,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 12,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "m",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "n",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "m * n / t"
+       }
+      ],
+      "relation": "m * n / t = s",
+      "show_relation": false,
+      "stem_ms": "Dalam satu eksperimen, masa yang diambil untuk menyelesaikan satu tugas berubah secara songsang dengan bilangan murid yang terlibat. {m} murid mengambil masa {n} minit untuk menyelesaikan tugas itu. Hitung masa, dalam minit, yang diambil oleh {t} murid untuk menyelesaikan tugas yang sama. Masa yang diambil oleh {m} murid ialah {s} minit.",
+      "stem_en": "In an experiment, the time taken to complete a task varies inversely with the number of students involved. {m} students take {n} minutes to complete the task. Calculate the time, in minutes, taken by {t} students to complete the same task. The time taken by {m} students is {s} minutes.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-2-variation"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "125 of 400 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "10 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 1 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    }
+   ],
+   "family": {
+    "schema_version": "2.0",
+    "family_id": "eval.0",
+    "version": 1,
+    "kind": "numeric",
+    "subject": "Mathematics",
+    "objective_id": "relations.variation",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Dalam satu eksperimen, masa yang diambil untuk menyelesaikan satu tugas berubah secara songsang dengan bilangan murid yang terlibat. {m} murid mengambil masa {n} minit untuk menyelesaikan tugas itu. Hitung masa, dalam minit, yang diambil oleh t murid untuk menyelesaikan tugas yang sama. Masa yang diambil oleh {m} murid ialah {s} minit.",
+     "en": "In an experiment, the time taken to complete a task varies inversely with the number of students involved. {m} students take {n} minutes to complete the task. Calculate the time, in minutes, taken by t students to complete the same task. The time taken by {m} students is {s} minutes."
+    },
+    "parameters": [
+     {
+      "name": "t",
+      "min": 3,
+      "max": 12,
+      "step": 1
+     },
+     {
+      "name": "m",
+      "min": 10,
+      "max": 30,
+      "step": 1
+     },
+     {
+      "name": "n",
+      "min": 5,
+      "max": 15,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "s",
+      "expression": "m * n / t"
+     }
+    ],
+    "unknown": "t",
+    "relation": "m * n / t = s",
+    "show_relation": false,
+    "answer_unit": null,
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-2-variation"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft"
+   }
+  },
+  {
+   "run": 0,
+   "objective": "consumer.money",
+   "status": "failed",
+   "seconds": 268.0,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 1.0,
+     "semantic": 0.639,
+     "score": 0.82
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 100089,
+     "prompt_tokens": 1017,
+     "output_tokens": 302,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 5,
+        "max": 20,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 5,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "(d + k) * t"
+       }
+      ],
+      "relation": "(d + k) * t = s",
+      "show_relation": false,
+      "stem_ms": "Seorang pelajar membeli sebuah buku dan membayar RM{d} sebagai deduktibel. Harga buku tersebut ialah RM{k}. Beliau membayar jumlah bayaran dalam {t} bulan. Hitung jumlah bayaran yang dibuat, dalam RM, oleh pelajar tersebut.",
+      "stem_en": "A student buys a book and pays RM{d} as a deductible. The price of the book is RM{k}. He pays the total amount in {t} months. Calculate the total payment made, in RM, by the student.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state s. Add {s} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 97919,
+     "prompt_tokens": 1365,
+     "output_tokens": 360,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 5,
+        "max": 20,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 5,
+        "step": 1
+       },
+       {
+        "name": "s",
+        "min": 10,
+        "max": 50,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "p",
+        "expression": "(d + k) * t"
+       }
+      ],
+      "relation": "(d + k) * t = p",
+      "show_relation": false,
+      "stem_ms": "Seorang pelajar membeli sebuah buku dan membayar RM{d} sebagai deduktibel. Harga buku tersebut ialah RM{k}. Jumlah bayaran keseluruhan ialah RM{s}. Beliau membayar jumlah bayaran dalam {t} bulan. Hitung jumlah bulan yang dibayar, dalam bulan, oleh pelajar tersebut.",
+      "stem_en": "A student buys a book and pays RM{d} as a deductible. The price of the book is RM{k}. The total payment amount is RM{s}. He pays the total amount in {t} months. Calculate the number of months paid, in months, by the student.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state p. Add {p} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.8,
+     "latency_ms": 65802,
+     "prompt_tokens": 1771,
+     "output_tokens": 360,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 5,
+        "max": 20,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 5,
+        "step": 1
+       },
+       {
+        "name": "p",
+        "min": 10,
+        "max": 50,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "(d + k) * t"
+       }
+      ],
+      "relation": "(d + k) * t = s",
+      "show_relation": false,
+      "stem_ms": "Seorang pelajar membeli sebuah buku dan membayar RM{d} sebagai deduktibel. Harga buku tersebut ialah RM{k}. Jumlah bayaran keseluruhan ialah RM{p}. Beliau membayar jumlah bayaran dalam {t} bulan. Hitung jumlah bayaran yang dibuat, dalam RM, oleh pelajar tersebut.",
+      "stem_en": "A student buys a book and pays RM{d} as a deductible. The price of the book is RM{k}. The total payment amount is RM{p}. He pays the total amount in {t} months. Calculate the total payment made, in RM, by the student.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state s. Add {s} to both stems where the question gives that value."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The stems never state s. Add {s} to both stems where the question gives that value."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 0,
+   "objective": "measurement.motion",
+   "status": "failed",
+   "seconds": 202.6,
+   "retrieved": [
+    {
+     "chunk_id": "sec-4-motion",
+     "lexical": 1.0,
+     "semantic": 0.669,
+     "score": 0.835
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 53607,
+     "prompt_tokens": 1047,
+     "output_tokens": 267,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 10,
+        "max": 50,
+        "step": 5
+       },
+       {
+        "name": "v",
+        "min": 5,
+        "max": 20,
+        "step": 5
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "d * 60 / v"
+       }
+      ],
+      "relation": "d * 60 / v = m",
+      "show_relation": false,
+      "stem_ms": "Seorang pelari berjalan {d} km dengan laju purata {v} km/j. Hitung masa yang diambil, dalam minit, untuk menyelesaikan perjalanan itu.",
+      "stem_en": "A runner walks {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes, to complete the journey.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 97844,
+     "prompt_tokens": 1367,
+     "output_tokens": 267,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 10,
+        "max": 50,
+        "step": 5
+       },
+       {
+        "name": "v",
+        "min": 5,
+        "max": 20,
+        "step": 5
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "d * 60 / v"
+       }
+      ],
+      "relation": "d * 60 / v = m",
+      "show_relation": false,
+      "stem_ms": "Seorang pelari berjalan {d} km dengan laju purata {v} km/j. Hitung masa yang diambil, dalam minit, untuk menyelesaikan perjalanan itu.",
+      "stem_en": "A runner walks {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes, to complete the journey.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.8,
+     "latency_ms": 50362,
+     "prompt_tokens": 1687,
+     "output_tokens": 267,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 10,
+        "max": 50,
+        "step": 5
+       },
+       {
+        "name": "v",
+        "min": 5,
+        "max": 20,
+        "step": 5
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "d * 60 / v"
+       }
+      ],
+      "relation": "m = d * 60 / v",
+      "show_relation": false,
+      "stem_ms": "Seorang pelari berjalan {d} km dengan laju purata {v} km/j. Hitung masa yang diambil, dalam minit, untuk menyelesaikan perjalanan itu.",
+      "stem_en": "A runner walks {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes, to complete the journey.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-4-motion"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 1,
+   "objective": "algebra.linear",
+   "status": "validated",
+   "seconds": 173.6,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 1.0,
+     "semantic": 0.728,
+     "score": 0.864
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 64233,
+     "prompt_tokens": 1005,
+     "output_tokens": 277,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 20,
+        "max": 50,
+        "step": 1
+       },
+       {
+        "name": "d",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "t - m*d"
+       }
+      ],
+      "relation": "t - m*d = s",
+      "show_relation": false,
+      "stem_ms": "Adik membeli {d} biji buah mangga dengan harga {m} sen sebiji. Dia mempunyai {t} sen dalam poketnya. Hitung baki, dalam sen, yang masih ada dalam poketnya.",
+      "stem_en": "Adik buys {d} mangoes at {m} cents each. She has {t} cents in her pocket. Calculate the remaining amount, in cents, in her pocket.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state s. Add {s} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 53813,
+     "prompt_tokens": 1328,
+     "output_tokens": 325,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 20,
+        "max": 50,
+        "step": 1
+       },
+       {
+        "name": "d",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       },
+       {
+        "name": "s",
+        "min": 5,
+        "max": 30,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "t - m*d"
+       }
+      ],
+      "relation": "t - m*d = s",
+      "show_relation": false,
+      "stem_ms": "Adik membeli {d} biji buah mangga dengan harga {m} sen sebiji. Dia mempunyai {t} sen dalam poketnya. Hitung baki, dalam sen, yang masih ada dalam poketnya, iaitu {s} sen.",
+      "stem_en": "Adik buys {d} mangoes at {m} cents each. She has {t} cents in her pocket. Calculate the remaining amount, in cents, in her pocket, which is {s} cents.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "Each name must be used once across answer, givens and computed"
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.8,
+     "latency_ms": 55018,
+     "prompt_tokens": 1694,
+     "output_tokens": 292,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 20,
+        "max": 50,
+        "step": 1
+       },
+       {
+        "name": "d",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "t - m*d"
+       }
+      ],
+      "relation": "t - m*d = s",
+      "show_relation": false,
+      "stem_ms": "Adik membeli {d} biji buah mangga dengan harga {m} sen sebiji. Dia mempunyai {t} sen dalam poketnya. Hitung baki, dalam sen, yang masih ada dalam poketnya, iaitu {s} sen.",
+      "stem_en": "Adik buys {d} mangoes at {m} cents each. She has {t} cents in her pocket. Calculate the remaining amount, in cents, in her pocket, which is {s} cents.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "49 of 400 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "7 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 3 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    }
+   ],
+   "family": {
+    "schema_version": "2.0",
+    "family_id": "eval.1",
+    "version": 1,
+    "kind": "numeric",
+    "subject": "Mathematics",
+    "objective_id": "algebra.linear",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Adik membeli {d} biji buah mangga dengan harga m sen sebiji. Dia mempunyai {t} sen dalam poketnya. Hitung baki, dalam sen, yang masih ada dalam poketnya, iaitu {s} sen.",
+     "en": "Adik buys {d} mangoes at m cents each. She has {t} cents in her pocket. Calculate the remaining amount, in cents, in her pocket, which is {s} cents."
+    },
+    "parameters": [
+     {
+      "name": "m",
+      "min": 3,
+      "max": 15,
+      "step": 1
+     },
+     {
+      "name": "t",
+      "min": 20,
+      "max": 50,
+      "step": 1
+     },
+     {
+      "name": "d",
+      "min": 5,
+      "max": 15,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "s",
+      "expression": "t - m*d"
+     }
+    ],
+    "unknown": "m",
+    "relation": "t - m*d = s",
+    "show_relation": false,
+    "answer_unit": null,
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-1-linear"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft"
+   }
+  },
+  {
+   "run": 1,
+   "objective": "relations.variation",
+   "status": "validated",
+   "seconds": 125.9,
+   "retrieved": [
+    {
+     "chunk_id": "sec-2-variation",
+     "lexical": 1.0,
+     "semantic": 0.578,
+     "score": 0.789
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 61057,
+     "prompt_tokens": 1109,
+     "output_tokens": 329,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 12,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "m",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "n",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "m * n / t"
+       }
+      ],
+      "relation": "m * n / t = s",
+      "show_relation": false,
+      "stem_ms": "Dalam satu eksperimen, masa yang diambil untuk menyelesaikan satu tugas berubah secara songsang dengan bilangan murid yang terlibat. {m} murid mengambil masa {n} minit untuk menyelesaikan tugas itu. Hitung masa, dalam minit, yang diambil oleh {t} murid untuk menyelesaikan tugas yang sama.",
+      "stem_en": "In an experiment, the time taken to complete a task varies inversely with the number of students involved. {m} students take {n} minutes to complete the task. Calculate the time, in minutes, taken by {t} students to complete the same task.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state s. Add {s} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 64216,
+     "prompt_tokens": 1484,
+     "output_tokens": 363,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 12,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "m",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "n",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "m * n / t"
+       }
+      ],
+      "relation": "m * n / t = s",
+      "show_relation": false,
+      "stem_ms": "Dalam satu eksperimen, masa yang diambil untuk menyelesaikan satu tugas berubah secara songsang dengan bilangan murid yang terlibat. {m} murid mengambil masa {n} minit untuk menyelesaikan tugas itu. Hitung masa, dalam minit, yang diambil oleh {t} murid untuk menyelesaikan tugas yang sama. Masa yang diambil oleh {m} murid ialah {s} minit.",
+      "stem_en": "In an experiment, the time taken to complete a task varies inversely with the number of students involved. {m} students take {n} minutes to complete the task. Calculate the time, in minutes, taken by {t} students to complete the same task. The time taken by {m} students is {s} minutes.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-2-variation"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "125 of 400 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "10 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 2 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    }
+   ],
+   "family": {
+    "schema_version": "2.0",
+    "family_id": "eval.1",
+    "version": 1,
+    "kind": "numeric",
+    "subject": "Mathematics",
+    "objective_id": "relations.variation",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Dalam satu eksperimen, masa yang diambil untuk menyelesaikan satu tugas berubah secara songsang dengan bilangan murid yang terlibat. {m} murid mengambil masa {n} minit untuk menyelesaikan tugas itu. Hitung masa, dalam minit, yang diambil oleh t murid untuk menyelesaikan tugas yang sama. Masa yang diambil oleh {m} murid ialah {s} minit.",
+     "en": "In an experiment, the time taken to complete a task varies inversely with the number of students involved. {m} students take {n} minutes to complete the task. Calculate the time, in minutes, taken by t students to complete the same task. The time taken by {m} students is {s} minutes."
+    },
+    "parameters": [
+     {
+      "name": "t",
+      "min": 3,
+      "max": 12,
+      "step": 1
+     },
+     {
+      "name": "m",
+      "min": 10,
+      "max": 30,
+      "step": 1
+     },
+     {
+      "name": "n",
+      "min": 5,
+      "max": 15,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "s",
+      "expression": "m * n / t"
+     }
+    ],
+    "unknown": "t",
+    "relation": "m * n / t = s",
+    "show_relation": false,
+    "answer_unit": null,
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-2-variation"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft"
+   }
+  },
+  {
+   "run": 1,
+   "objective": "consumer.money",
+   "status": "failed",
+   "seconds": 308.2,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 1.0,
+     "semantic": 0.639,
+     "score": 0.82
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 109305,
+     "prompt_tokens": 1017,
+     "output_tokens": 304,
+     "proposal": {
+      "answer": {
+       "name": "b",
+       "min": 5,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 20,
+        "max": 60,
+        "step": 1
+       },
+       {
+        "name": "c",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "(a - b) * c"
+       }
+      ],
+      "relation": "(a - b) * c = t",
+      "show_relation": false,
+      "stem_ms": "Seorang pelajar membeli sebuah buku dengan harga asal RM{a} dan mendapat diskaun sebanyak RM{b}. Dengan kadar cukai jualan {c}%, hitung jumlah yang perlu dibayar, dalam RM, untuk membeli buku tersebut.",
+      "stem_en": "A student buys a book with an original price of RM{a} and gets a discount of RM{b}. With a sales tax rate of {c}%, calculate the total amount to be paid, in RM, for buying the book.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 78858,
+     "prompt_tokens": 1367,
+     "output_tokens": 381,
+     "proposal": {
+      "answer": {
+       "name": "b",
+       "min": 5,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 20,
+        "max": 60,
+        "step": 1
+       },
+       {
+        "name": "c",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 100,
+        "max": 300,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "d",
+        "expression": "a - b"
+       },
+       {
+        "name": "s",
+        "expression": "d * c"
+       }
+      ],
+      "relation": "d * c = s",
+      "show_relation": false,
+      "stem_ms": "Seorang pelajar membeli sebuah buku dengan harga asal RM{a} dan mendapat diskaun sebanyak RM{b}. Dengan kadar cukai jualan {c}%, hitung jumlah yang perlu dibayar, dalam RM, untuk membeli buku tersebut. Jumlah yang perlu dibayar ialah RM{t}.",
+      "stem_en": "A student buys a book with an original price of RM{a} and gets a discount of RM{b}. With a sales tax rate of {c}%, calculate the total amount to be paid, in RM, for buying the book. The total amount to be paid is RM{t}.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "t: at most 200 values are allowed"
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.8,
+     "latency_ms": 119809,
+     "prompt_tokens": 1786,
+     "output_tokens": 343,
+     "proposal": {
+      "answer": {
+       "name": "b",
+       "min": 5,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 20,
+        "max": 60,
+        "step": 1
+       },
+       {
+        "name": "c",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "d",
+        "expression": "a - b"
+       },
+       {
+        "name": "s",
+        "expression": "d * c"
+       }
+      ],
+      "relation": "d * c = s",
+      "show_relation": false,
+      "stem_ms": "Seorang pelajar membeli sebuah buku dengan harga asal RM{a} dan mendapat diskaun sebanyak RM{b}. Dengan kadar cukai jualan {c}%, hitung jumlah yang perlu dibayar, dalam RM, untuk membeli buku tersebut. Jumlah yang perlu dibayar ialah RM{s}.",
+      "stem_en": "A student buys a book with an original price of RM{a} and gets a discount of RM{b}. With a sales tax rate of {c}%, calculate the total amount to be paid, in RM, for buying the book. The total amount to be paid is RM{s}.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer b. Copy the computed value whose expression uses b, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer b. Copy the computed value whose expression uses b, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 1,
+   "objective": "measurement.motion",
+   "status": "failed",
+   "seconds": 277.9,
+   "retrieved": [
+    {
+     "chunk_id": "sec-4-motion",
+     "lexical": 1.0,
+     "semantic": 0.669,
+     "score": 0.835
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.2,
+     "latency_ms": 97764,
+     "prompt_tokens": 1047,
+     "output_tokens": 261,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 10,
+        "max": 50,
+        "step": 5
+       },
+       {
+        "name": "v",
+        "min": 2,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "d * 60 / v"
+       }
+      ],
+      "relation": "d * 60 / v = m",
+      "show_relation": false,
+      "stem_ms": "Seorang pelari berjalan {d} km dengan laju purata {v} km/j. Hitung masa yang diambil, dalam minit, untuk perjalanan tersebut.",
+      "stem_en": "A runner walks {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes, for the journey.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.5,
+     "latency_ms": 94108,
+     "prompt_tokens": 1361,
+     "output_tokens": 261,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 10,
+        "max": 50,
+        "step": 5
+       },
+       {
+        "name": "v",
+        "min": 2,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "d * 60 / v"
+       }
+      ],
+      "relation": "d * 60 / v = m",
+      "show_relation": false,
+      "stem_ms": "Seorang pelari berjalan {d} km dengan laju purata {v} km/j. Hitung masa yang diambil, dalam minit, untuk perjalanan tersebut.",
+      "stem_en": "A runner walks {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes, for the journey.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:8b",
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "temperature": 0.8,
+     "latency_ms": 82926,
+     "prompt_tokens": 1675,
+     "output_tokens": 261,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 3,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 10,
+        "max": 50,
+        "step": 5
+       },
+       {
+        "name": "v",
+        "min": 2,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "d * 60 / v"
+       }
+      ],
+      "relation": "m = d * 60 / v",
+      "show_relation": false,
+      "stem_ms": "Seorang pelari berjalan {d} km dengan laju purata {v} km/j. Hitung masa yang diambil, dalam minit, untuk perjalanan tersebut.",
+      "stem_en": "A runner walks {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes, for the journey.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-4-motion"
+    }
+   ],
+   "family": null
+  }
+ ]
+}

@@ -1,0 +1,1852 @@
+{
+ "name": "check",
+ "cases": [
+  {
+   "name": "printing cost varies directly",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-good"
+   },
+   "expected_output": {
+    "passed": true,
+    "failed": []
+   },
+   "output": {
+    "passed": true,
+    "failed": [],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "accepted",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.1150067249982385,
+   "total_duration": 0.1159660816192627,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "answer placeholder written as its symbol",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai. {k}",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet. {k}",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-good"
+   },
+   "expected_output": {
+    "passed": true,
+    "failed": []
+   },
+   "output": {
+    "passed": true,
+    "failed": [],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": [
+     "Code wrote the answer as the symbol k instead of a value placeholder."
+    ]
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "accepted",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.11316865599656012,
+   "total_duration": 0.11346912384033203,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "sampled value computed by code",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      },
+      {
+       "name": "r",
+       "min": 4,
+       "max": 180,
+       "step": 2
+      }
+     ],
+     "computed": [
+      {
+       "name": "z",
+       "expression": "p + 1"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-good"
+   },
+   "expected_output": {
+    "passed": true,
+    "failed": []
+   },
+   "output": {
+    "passed": true,
+    "failed": [],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": [
+     "Code computes r = k*p from the relation instead of sampling it."
+    ]
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "accepted",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.8694403979970957,
+   "total_duration": 0.8697590827941895,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "extra field",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ],
+     "family_id": "injected"
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ],
+    "details": {
+     "schema": "Output did not match the schema: Extra inputs are not permitted"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.00032441800431115553,
+   "total_duration": 0.0004901885986328125,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "code in the relation",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "__import__('os')",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ],
+    "details": {
+     "schema": "Output did not match the schema: String should match pattern '^[a-z0-9_ ()+*/^=-]{3,80}$'"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.0005280049954308197,
+   "total_duration": 0.0007212162017822266,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "missing fields",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     }
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ],
+    "details": {
+     "schema": "Output did not match the schema: Field required"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.00022030000400263816,
+   "total_duration": 0.0003535747528076172,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "no citation",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": []
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "schema"
+    ],
+    "details": {
+     "schema": "Output did not match the schema: List should have at least 1 item after validation, not 0"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.00018930099759018049,
+   "total_duration": 0.00031828880310058594,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "source not retrieved",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-3-consumer"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "citations"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "citations"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cite only retrieved sources: sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.11978983400331344,
+   "total_duration": 0.12009143829345703,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "undeclared name",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*q",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ],
+    "details": {
+     "language": "The relation uses names that are not declared in answer, givens or computed: q",
+     "citations": "Cites sec-2-variation"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.000717830000212416,
+   "total_duration": 0.0009028911590576172,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "function call",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "sqrt(k*p)"
+      }
+     ],
+     "relation": "r = sqrt(k*p)",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ],
+    "details": {
+     "language": "Use only whole numbers, lowercase names, + - * / ^ and brackets; write multiplication explicitly, e.g. 3*x",
+     "citations": "Cites sec-2-variation"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.0003523380000842735,
+   "total_duration": 0.0005636215209960938,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "answer missing from the relation",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = 2*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ],
+    "details": {
+     "language": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'.",
+     "citations": "Cites sec-2-variation"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.001372370999888517,
+   "total_duration": 0.0015261173248291016,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "stem hides a shown value",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga sejumlah wang. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost some money. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "language"
+    ],
+    "details": {
+     "language": "The stems never state r. Add {r} to both stems where the question gives that value.",
+     "citations": "Cites sec-2-variation"
+    },
+    "family_built": false,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.00043028800428146496,
+   "total_duration": 0.0007917881011962891,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "shown values sampled, not computed",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      },
+      {
+       "name": "r",
+       "min": 1,
+       "max": 60,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "z",
+       "expression": "p + 1"
+      }
+     ],
+     "relation": "r = k/p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "instances",
+     "answers"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "instances",
+     "answers"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "Only 1 of 400 sampled combinations give one positive whole-number answer; compute the shown values from the answer instead of sampling them.",
+     "answers": "Fewer than 5 different answers occur; widen the parameter ranges.",
+     "concealment": "The answer differs from every shown number in 1 of 3 samples",
+     "siblings": "No family in the inventory has the same structure and wording",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 2.0874215360017843,
+   "total_duration": 2.087833881378174,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "too few combinations",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 2,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "instances",
+     "answers"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "instances",
+     "answers"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "Only 19 parameter combinations exist; at least 20 are needed. Widen the parameter ranges.",
+     "answers": "Fewer than 5 different answers occur; widen the parameter ranges.",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.030845058005070314,
+   "total_duration": 0.03125476837158203,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "answer shown as a value",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      },
+      {
+       "name": "s",
+       "expression": "k"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai. ({s})",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet. ({s})",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "concealment"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "concealment"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer appears among the shown numbers; the question would give itself away.",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.18888308299938217,
+   "total_duration": 0.1891791820526123,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "copy of an approved family",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p"
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
+     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
+     "answer_unit": "RM",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "with_copy"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "siblings",
+     "novelty"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "siblings",
+     "novelty"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Same structure and wording as ai.variation.009; write a different question.",
+     "novelty": "Too close to ai.variation.009: same structure and similar wording. Change the situation, the quantities and the wording."
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.1219239300044137,
+   "total_duration": 0.12224578857421875,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "the prompt's format example",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "w",
+      "min": 2,
+      "max": 15,
+      "step": 1
+     },
+     "givens": [
+      {
+       "name": "l",
+       "min": 16,
+       "max": 40,
+       "step": 1
+      }
+     ],
+     "computed": [
+      {
+       "name": "p",
+       "expression": "2*(l + w)"
+      }
+     ],
+     "relation": "2*(l + w) = p",
+     "show_relation": false,
+     "stem_ms": "Sebuah segi empat tepat mempunyai panjang {l} cm dan perimeter {p} cm. Hitung lebar, dalam cm, segi empat tepat itu.",
+     "stem_en": "A rectangle has a length of {l} cm and a perimeter of {p} cm. Calculate its width, in cm.",
+     "answer_unit": "cm",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "novelty"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "novelty"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "350 of 350 sampled combinations give one positive whole-number answer",
+     "answers": "14 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "No family in the inventory has the same structure and wording",
+     "novelty": "Too close to example: same structure and similar wording. Change the situation, the quantities and the wording."
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.396561579000263,
+   "total_duration": 0.3968682289123535,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  }
+ ],
+ "failures": [],
+ "analyses": [
+  {
+   "type": "table",
+   "title": "Verdicts",
+   "description": null,
+   "columns": [
+    "measure",
+    "cases",
+    "of"
+   ],
+   "rows": [
+    [
+     "known-good accepted",
+     3,
+     3
+    ],
+    [
+     "known-bad rejected",
+     14,
+     14
+    ],
+    [
+     "failing checks exactly as expected",
+     17,
+     17
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Rejections by check",
+   "description": null,
+   "columns": [
+    "check",
+    "expected to fail",
+    "observed failing",
+    "observed where expected"
+   ],
+   "rows": [
+    [
+     "schema",
+     4,
+     4,
+     4
+    ],
+    [
+     "language",
+     4,
+     4,
+     4
+    ],
+    [
+     "citations",
+     1,
+     1,
+     1
+    ],
+    [
+     "instances",
+     2,
+     2,
+     2
+    ],
+    [
+     "answers",
+     2,
+     2,
+     2
+    ],
+    [
+     "concealment",
+     1,
+     1,
+     1
+    ],
+    [
+     "siblings",
+     1,
+     1,
+     1
+    ],
+    [
+     "novelty",
+     2,
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Mismatches",
+   "description": null,
+   "columns": [
+    "case",
+    "expected failing",
+    "observed failing",
+    "observed details"
+   ],
+   "rows": []
+  }
+ ],
+ "report_evaluator_failures": [],
+ "experiment_metadata": {
+  "objective": "relations.variation",
+  "retrieved": [
+   "sec-2-variation"
+  ],
+  "inventory": "24 approved demo families",
+  "notes": "Known-truth gate cases; no model is called."
+ },
+ "trace_id": null,
+ "span_id": null,
+ "dataset_name": "studio-gates"
+}

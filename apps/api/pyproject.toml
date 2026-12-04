@@ -1,0 +1,45 @@
+[project]
+name = "antibocor-api"
+version = "0.1.0"
+description = "Local-first assessment compilation and recovery prototype"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.34,<1",
+  "pydantic>=2.10,<3",
+  "sqlalchemy>=2.1,<3",
+  "httpx>=0.28,<1",
+  "python-multipart>=0.0.20,<1",
+  "ortools>=9.11,<10",
+  "sympy>=1.13,<2",
+  "typst>=0.13,<1",
+  "qrcode[pil]>=8,<9",
+  "rapidfuzz>=3,<4",
+  "pillow>=11,<13",
+  "zxing-cpp>=2.3,<4",
+  "ag-ui-protocol>=0.1,<1",
+  "jsonschema>=4.23,<5",
+  "pdfplumber>=0.11,<1",
+  "rapidocr>=3,<4",
+  "onnxruntime>=1.20,<2",
+  "opencv-python-headless>=5.1,<6",
+  "numpy>=2,<3",
+  "pydantic-ai-slim[openai]==2.78.0",
+  "httpx2>=2.17,<3",
+  "alembic>=1.20,<2",
+  "psycopg[binary]>=3.3,<4",
+  "pgvector>=0.5,<0.6",
+  "python-dotenv>=1.2,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "hypothesis>=6,<7",
+    "pydantic-evals==2.78.0",
+    "psutil>=7,<8",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

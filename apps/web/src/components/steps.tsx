@@ -1,0 +1,35 @@
+import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
+import { stepLabel, type AgentRun } from '@/lib/agent'
+import { cn } from '@/lib/utils'
+
+/** Real AG-UI step events, with measured durations. */
+export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
+  if (!run.steps.length && !run.running && !run.error) return null
+  return (
+    <div className="rounded-lg border bg-card/80 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="eyebrow">{title}</p>
+        <span className="font-mono text-[10px] text-muted-foreground">AG-UI events</span>
+      </div>
+      <ol className="space-y-2">
+        {run.steps.map((step, index) => (
+          <li key={`${step.name}-${index}`} className="rise flex gap-3" style={{ animationDelay: `${index * 40}ms` }}>
+            <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', step.status === 'done' && 'border-verdigris bg-verdigris text-white', step.status === 'failed' && 'border-oxblood bg-oxblood text-white', step.status === 'running' && 'border-intaglio text-intaglio')}>
+              {step.status === 'running' ? <LoaderCircle className="size-3 animate-spin" /> : step.status === 'failed' ? <CircleAlert className="size-3" /> : <Check className="size-3" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm text-ink">{stepLabel(step.name)}</span>
+                <span className="font-mono text-[10.5px] text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : 'running'}</span>
+              </div>
+              {step.detail?.summary && <p className="text-[11px] text-muted-foreground">{step.detail.summary}</p>}
+              {step.detail?.chunks && <p className="font-mono text-[11px] text-muted-foreground">sources {step.detail.chunks.join(', ')}</p>}
+              {step.detail?.errors?.map((error) => <p key={error} className="text-xs text-oxblood">{error}</p>)}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {run.error && <p role="alert" className="mt-3 rounded-md bg-oxblood-soft px-3 py-2 text-sm text-oxblood">{run.error}</p>}
+    </div>
+  )
+}

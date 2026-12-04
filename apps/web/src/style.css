@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/newsreader/wght-italic.css";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Security-print palette: paper, intaglio ink, oxblood for exposure,
+   verdigris for contained, ochre for sealed reserves. */
+:root {
+  --radius: 0.5rem;
+  --paper: #f3efe4;
+  --paper-deep: #e8e1cf;
+  --ink: #18202e;
+  --ink-soft: #4a5468;
+  --intaglio: #1f3b66;
+  --oxblood: #9a2b2b;
+  --oxblood-soft: #f3dcd6;
+  --verdigris: #2b7466;
+  --verdigris-soft: #d9ece5;
+  --ochre: #a86f12;
+  --ochre-soft: #f4e5c4;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #fbf9f3;
+  --card-foreground: var(--ink);
+  --popover: #fffdf8;
+  --popover-foreground: var(--ink);
+  --primary: var(--intaglio);
+  --primary-foreground: #f7f4ec;
+  --secondary: var(--paper-deep);
+  --secondary-foreground: var(--ink);
+  --muted: #ebe5d6;
+  --muted-foreground: #6b6a63;
+  --accent: #e4ddca;
+  --accent-foreground: var(--ink);
+  --destructive: var(--oxblood);
+  --border: #d9d0bb;
+  --input: #cfc5ad;
+  --ring: #6c86b3;
+}
+
+@theme inline {
+  --font-display: "Newsreader Variable", "Georgia", serif;
+  --font-sans: "Instrument Sans Variable", "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-intaglio: var(--intaglio);
+  --color-oxblood: var(--oxblood);
+  --color-oxblood-soft: var(--oxblood-soft);
+  --color-verdigris: var(--verdigris);
+  --color-verdigris-soft: var(--verdigris-soft);
+  --color-ochre: var(--ochre);
+  --color-ochre-soft: var(--ochre-soft);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { color-scheme: light; }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 12% -10%, rgb(31 59 102 / 0.07), transparent 42%),
+      radial-gradient(circle at 110% 30%, rgb(168 111 18 / 0.06), transparent 38%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-attachment: fixed;
+  }
+  h1, h2, h3 { @apply font-display; letter-spacing: -0.015em; }
+  ::selection { background: rgb(31 59 102 / 0.18); }
+}
+
+@layer components {
+  /* Fine engraved lines, as on banknotes and certificates. */
+  .guilloche {
+    background-image:
+      repeating-radial-gradient(circle at 0% 100%, transparent 0 9px, rgb(31 59 102 / 0.07) 9px 10px),
+      repeating-radial-gradient(circle at 100% 0%, transparent 0 13px, rgb(31 59 102 / 0.05) 13px 14px);
+  }
+  .rule-double { border-top: 3px double var(--border); }
+  .eyebrow { @apply font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground; }
+  .numeral { @apply font-display tabular-nums; font-variation-settings: "opsz" 72; }
+  .stamp {
+    @apply inline-flex items-center gap-1 rounded-sm border-2 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em];
+    transform: rotate(-2deg);
+  }
+  .paper-sheet {
+    @apply relative rounded-sm border bg-[#fffdf7] shadow-[0_1px_0_rgb(0_0_0/0.04),0_12px_30px_-18px_rgb(24_32_46/0.45)];
+  }
+  .rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .pulse-ring { animation: pulse-ring 2.2s ease-out infinite; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(154 43 43 / 0.45); } 70% { box-shadow: 0 0 0 14px rgb(154 43 43 / 0); } 100% { box-shadow: 0 0 0 0 rgb(154 43 43 / 0); } }
+
+.katex { font-size: 1.08em; }
+@media (prefers-reduced-motion: reduce) { .rise, .pulse-ring { animation: none; } }

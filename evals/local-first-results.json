@@ -1,0 +1,214 @@
+{
+ "started_at": "2026-12-04T05:27:19+00:00",
+ "finished_at": "2026-12-04T05:30:47+00:00",
+ "commit": "d18efb8228551b306f76c729791a37f8fad6e3a6",
+ "sampling_interval_s": 0.25,
+ "machine": {
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "release": "6.6.87.2-microsoft-standard-WSL2",
+  "wsl": true,
+  "machine": "x86_64",
+  "cpu": "AMD Ryzen AI 7 350 w/ Radeon 860M",
+  "logical_cpus": 16,
+  "physical_cpus": 8,
+  "memory_bytes": 29427417088,
+  "python": "3.12.3",
+  "ollama": "0.17.7",
+  "load_average_start": [
+   15.36,
+   7.24,
+   3.76
+  ],
+  "load_average_end": [
+   8.59,
+   8.28,
+   4.96
+  ]
+ },
+ "models": {
+  "qwen3:8b": {
+   "role": "authoring",
+   "parameter_size": "8.2B",
+   "quantization_level": "Q4_K_M",
+   "family": "qwen3",
+   "format": "gguf",
+   "trained_context_length": 40960,
+   "weights_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+   "disk_bytes": 5225388164,
+   "loaded_after_runs": {
+    "name": "qwen3:8b",
+    "size": 5928255488,
+    "size_vram": 0,
+    "context_length": 4096
+   }
+  },
+  "bge-m3": {
+   "role": "embedding",
+   "parameter_size": "566.70M",
+   "quantization_level": "F16",
+   "family": "bert",
+   "format": "gguf",
+   "trained_context_length": 8192,
+   "weights_digest": "sha256:daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+   "disk_bytes": 1157672605,
+   "loaded_after_runs": {
+    "name": "bge-m3:latest",
+    "size": 1142427648,
+    "size_vram": 0,
+    "context_length": 4096
+   }
+  }
+ },
+ "phases": {
+  "studio_draft": {
+   "objective": "relations.variation",
+   "status": "validated",
+   "attempts": [
+    {
+     "attempt": 1,
+     "latency_ms": 135976,
+     "prompt_tokens": 1109,
+     "output_tokens": 317
+    },
+    {
+     "attempt": 2,
+     "latency_ms": 66811,
+     "prompt_tokens": 1507,
+     "output_tokens": 353
+    }
+   ],
+   "failing_checks": [],
+   "seconds": 204.6,
+   "steps": {
+    "embed_sources": 0.74,
+    "retrieve_sources": 0.01,
+    "draft_attempt_1": 135.98,
+    "validate_attempt_1": 0.1,
+    "draft_attempt_2": 66.81,
+    "validate_attempt_2": 0.77
+   },
+   "memory": {
+    "runner_peak_rss_bytes": {
+     "bge-m3": 1362313216,
+     "qwen3:8b": 6161244160
+    },
+    "runners_sum_peak_rss_bytes": 7523557376,
+    "process_peak_rss_bytes": 283594752,
+    "samples": 732
+   },
+   "loaded_before": [
+    {
+     "name": "bge-m3:latest",
+     "size": 1142427648,
+     "size_vram": 0,
+     "context_length": 4096
+    }
+   ]
+  },
+  "forensic_run_1": {
+   "seconds": 6.42,
+   "steps": {
+    "decode_codes": 0.03,
+    "ocr_original": 2.37,
+    "derive_copy": 0.1,
+    "ocr_corrected": 1.45,
+    "match_channels": 0.01,
+    "semantic_retrieval": 2.43,
+    "fuse_evidence": 0.0
+   },
+   "summary": "The whole Sabah paper",
+   "semantic_status": "completed",
+   "memory": {
+    "runner_peak_rss_bytes": {
+     "bge-m3": 1362313216,
+     "qwen3:8b": 6158192640
+    },
+    "runners_sum_peak_rss_bytes": 7520505856,
+    "process_peak_rss_bytes": 638959616,
+    "samples": 23
+   },
+   "loaded_before": [
+    {
+     "name": "qwen3:8b",
+     "size": 5928255488,
+     "size_vram": 0,
+     "context_length": 4096
+    },
+    {
+     "name": "bge-m3:latest",
+     "size": 1142427648,
+     "size_vram": 0,
+     "context_length": 4096
+    }
+   ]
+  },
+  "forensic_run_2": {
+   "seconds": 5.37,
+   "steps": {
+    "decode_codes": 0.02,
+    "ocr_original": 1.44,
+    "derive_copy": 0.14,
+    "ocr_corrected": 1.78,
+    "match_channels": 0.01,
+    "semantic_retrieval": 1.95,
+    "fuse_evidence": 0.0
+   },
+   "summary": "The whole Sabah paper",
+   "semantic_status": "completed",
+   "memory": {
+    "runner_peak_rss_bytes": {
+     "bge-m3": 1360949248,
+     "qwen3:8b": 6158192640
+    },
+    "runners_sum_peak_rss_bytes": 7519141888,
+    "process_peak_rss_bytes": 766910464,
+    "samples": 20
+   },
+   "loaded_before": [
+    {
+     "name": "bge-m3:latest",
+     "size": 1142427648,
+     "size_vram": 0,
+     "context_length": 4096
+    },
+    {
+     "name": "qwen3:8b",
+     "size": 5928255488,
+     "size_vram": 0,
+     "context_length": 4096
+    }
+   ]
+  }
+ },
+ "network": {
+  "connections": [
+   {
+    "host": "127.0.0.1",
+    "port": 11434,
+    "count": 15
+   }
+  ],
+  "lookups": [
+   {
+    "host": "127.0.0.1",
+    "count": 14
+   }
+  ],
+  "database": {
+   "host": "127.0.0.1",
+   "port": 5433
+  },
+  "non_local": [],
+  "all_local": true
+ },
+ "credentials": {
+  "removed": [
+   "VIRTUALS_API_KEY"
+  ],
+  "loaded_from_env_file": [
+   "POSTGRES_PASSWORD"
+  ],
+  "completed_without_them": true
+ },
+ "notes": "One run on a CPU shared with another workstream. Peaks are sampled every 0.25 s, so a shorter spike can be missed. The audit hook covers this process, not the Ollama server's own sockets."
+}

@@ -1,0 +1,15 @@
+# Credentials come from the repository's .env; the port is fixed for the app (apps/api/antibocor/settings.py).
+name: antibocor
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    env_file: ../.env
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata: {}

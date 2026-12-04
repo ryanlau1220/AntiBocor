@@ -1,0 +1,83 @@
+// A deterministic stand-in for the Ollama endpoints the API uses, so browser tests never load a model.
+// The chat endpoint answers with one valid variation proposal citing the first source its prompt lists.
+// Usage: node tests/fake-ollama.mjs <port>. GET /__calls returns how often each endpoint was called.
+import { createHash } from 'node:crypto'
+import { createServer } from 'node:http'
+
+const port = Number(process.argv[2])
+
+// The variation proposal GOOD from apps/api/tests/test_studio.py, without its source citation.
+const PROPOSAL = {
+  answer: { name: 'k', min: 2, max: 9, step: 1 },
+  givens: [{ name: 'p', min: 2, max: 20, step: 1 }],
+  computed: [{ name: 'r', expression: 'k*p' }],
+  relation: 'r = k*p',
+  show_relation: false,
+  stem_ms: 'Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.',
+  stem_en: 'The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.',
+  answer_unit: 'RM',
+}
+
+const calls = { chat: 0, embed: 0, show: 0, tags: 0 }
+/** The proposal citing the first chunk listed under 'Sources:' in the user prompt, as '[<chunk id>] <text>'. */
+function proposal(messages) {
+  const content = messages.find((message) => message.role === 'user')?.content ?? ''
+  const text = Array.isArray(content) ? content.map((part) => part.text ?? '').join('') : content
+  const match = text.match(/\nSources:\n\[([a-z0-9-]+)\]/)
+  return { ...PROPOSAL, source_chunk_ids: [match[1]] }
+}
+
+/** Hashed bag-of-words vector with 64 dimensions, L2-normalised. */
+function vector(text) {
+  const values = new Array(64).fill(0)
+  for (const word of text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []) values[parseInt(createHash('md5').update(word).digest('hex').slice(0, 8), 16) % 64] += 1
+  const norm = Math.hypot(...values) || 1
+  return values.map((value) => value / norm)
+}
+
+const routes = {
+  // Ollama's OpenAI-compatible endpoint, which the Studio's Pydantic AI agent calls.
+  'POST /v1/chat/completions': (body) => {
+    calls.chat += 1
+    return {
+      id: `chatcmpl-${calls.chat}`,
+      object: 'chat.completion',
+      created: 0,
+      model: body.model,
+      choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(proposal(body.messages)) }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 900, completion_tokens: 200, total_tokens: 1100 },
+    }
+  },
+  'POST /api/embed': (body) => {
+    calls.embed += 1
+    return { embeddings: [body.input].flat().map((text) => vector(String(text))) }
+  },
+  'POST /api/show': () => {
+    calls.show += 1
+    return { modelfile: `FROM /fake/blobs/sha256-${'0'.repeat(64)}`, details: { parameter_size: 'fake', quantization_level: 'none' } }
+  },
+  'GET /api/tags': () => {
+    calls.tags += 1
+    return { models: [] }
+  },
+  'GET /__calls': () => calls,
+}
+
+function send(response, status, body) {
+  response.writeHead(status, { 'Content-Type': 'application/json' })
+  response.end(JSON.stringify(body))
+}
+
+createServer((request, response) => {
+  const chunks = []
+  request.on('data', (chunk) => chunks.push(chunk))
+  request.on('end', () => {
+    const route = routes[`${request.method} ${request.url}`]
+    if (!route) return send(response, 404, { error: 'not found' })
+    try {
+      send(response, 200, route(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}))
+    } catch {
+      send(response, 400, { error: 'invalid request' })
+    }
+  })
+}).listen(port, '127.0.0.1', () => console.log(`fake ollama listening on ${port}`))

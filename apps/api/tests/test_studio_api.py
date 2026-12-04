@@ -1,0 +1,148 @@
+import json
+import re
+
+from pydantic_ai.messages import ModelResponse, TextPart
+from pydantic_ai.models.function import FunctionModel
+
+from antibocor.studio import StudioError, ollama
+from tests.test_api import AGENT, sse
+from tests.test_studio import DIGEST, GOOD, fake_embed, fake_model, standards_pdf
+
+
+def import_standards(client, tmp_path):
+    response = client.post("/api/sources/import", files={"file": ("dskp.pdf", standards_pdf(tmp_path), "application/pdf")}, data={"attribution": "Synthetic test document"})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def run(client, source_id):
+    return sse(client.post("/api/agents/studio/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": "relations.variation", "source_id": source_id}}))
+
+
+def review(client, draft_id):
+    return client.post("/api/agents/studio/review", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"draft_id": draft_id}})
+
+
+def stored(client, draft_id):
+    return next(d for d in client.get("/api/scenario").json()["drafts"] if d["id"] == draft_id)
+
+
+def drafted(client, monkeypatch, replies=1):
+    """Draft ids from the patched model returning GOOD; afterwards any model call fails the test."""
+    fake_model(monkeypatch, iter([GOOD] * replies))
+    ids = []
+    for _ in range(replies):
+        events = run(client, "synthetic-curriculum-v2")
+        assert events[-1]["type"] == "RUN_FINISHED" and events[-1]["result"]["status"] == "validated", events[-1]
+        ids.append(events[-1]["result"]["draft_id"])
+
+    def no_model(*args, **kwargs):
+        raise AssertionError("Only authoring may call the model")
+    monkeypatch.setattr(ollama, "chat_model", no_model)
+    return ids
+
+
+def edit(draft, ranges=None):
+    family = draft["revisions"][-1]["family"]
+    return {"stem_ms": family["stem"]["ms"], "stem_en": family["stem"]["en"], "relation": family["relation"],
+            "parameters": [{**p, **(ranges or {}).get(p["name"], {})} for p in family["parameters"]], "derived": family["derived"]}
+
+
+def test_sources_are_exposed_only_as_summaries(client, tmp_path):
+    summary = import_standards(client, tmp_path)
+    assert set(summary) == {"id", "title", "attribution", "license", "sha256", "chunks", "standards"}
+    assert summary["standards"] == 4 and summary["attribution"] == "Synthetic test document"
+    assert client.post("/api/sources/import", files={"file": ("dskp.pdf", standards_pdf(tmp_path), "application/pdf")}).status_code == 422
+    sources = client.get("/api/scenario").json()["sources"]
+    assert {s["id"] for s in sources} >= {summary["id"], "synthetic-curriculum-v2"}
+    assert all("text" not in s and isinstance(s["chunks"], int) for s in sources)
+    assert client.get(f"/api/sources/{summary['id']}/chunks/p1-1-1-1").status_code == 404
+
+
+def test_draft_records_learning_standard_retrieval(client, tmp_path, monkeypatch):
+    source = import_standards(client, tmp_path)
+
+    def reply(messages, info):
+        cited = re.findall(r"^\[(p\d+-[\d-]+)\]", messages[0].parts[0].content, re.MULTILINE)[:1]
+        return ModelResponse(parts=[TextPart(json.dumps({**GOOD, "source_chunk_ids": cited}))])
+    monkeypatch.setattr(ollama, "chat_model", lambda model, client: FunctionModel(reply))
+    monkeypatch.setattr(ollama, "embed", fake_embed)
+    monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
+    events = run(client, source["id"])
+    assert events[-1]["type"] == "RUN_FINISHED", events[-1]
+    draft = stored(client, events[-1]["result"]["draft_id"])
+    assert draft["status"] == "validated" and draft["embedding_model"] == "bge-m3" and draft["source"]["id"] == source["id"]
+    assert all(a["model_digest"] == DIGEST and a["temperature"] == 0.2 and a["model"] for a in draft["attempts"])
+    for chunk in draft["retrieved"]:
+        assert re.fullmatch(r"\d+\.\d+\.\d+", chunk["code"]) and chunk["page"] in {1, 2} and len(chunk["excerpt"]) <= 200
+        assert {"lexical", "semantic", "score"} <= set(chunk)
+    ref = draft["revisions"][-1]["family"]["source_refs"][0]
+    assert ref["chunk_id"] in {c["chunk_id"] for c in draft["retrieved"]} and ref["page"] in {1, 2}
+    labels = next(e["value"]["chunks"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "retrieve_sources")
+    assert all(re.fullmatch(r"\d+\.\d+\.\d+ \(p\. \d\)", label) for label in labels)
+
+
+def test_unavailable_embedding_model_ends_with_an_actionable_error(client, monkeypatch):
+    def unavailable(model, texts):
+        raise StudioError("embedding_unavailable", f"The local embedding model {model} is unavailable. Start Ollama and run `ollama pull {model}`.")
+    monkeypatch.setattr(ollama, "embed", unavailable)
+    monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
+    events = run(client, "synthetic-curriculum-v2")
+    assert events[-1]["type"] == "RUN_ERROR" and events[-1]["code"] == "embedding_unavailable"
+    assert "ollama pull bge-m3" in events[-1]["message"]
+    assert client.get("/api/scenario").json()["drafts"] == []
+
+
+def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatch):
+    [draft_id] = drafted(client, monkeypatch)
+    draft = stored(client, draft_id)
+    wider = edit(draft, {"p": {"max": 12}})
+    preview = client.post(f"/api/drafts/{draft_id}/preview", json={**wider, "seed": 7})
+    assert preview.status_code == 200 and preview.json()["valid"] == 88 and len(preview.json()["samples"]) == 3
+    assert len(stored(client, draft_id)["revisions"]) == 1
+    assert "p min" in client.post(f"/api/drafts/{draft_id}/preview", json={**edit(draft, {"p": {"min": -1}}), "seed": 7}).json()["detail"]
+    v2 = client.post(f"/api/drafts/{draft_id}/revisions", json={**wider, "version": 1}).json()
+    assert v2["status"] == "validated" and [r["version"] for r in v2["revisions"]] == [1, 2] and v2["revisions"][-1]["author"] == "examiner"
+    v3 = client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(v2, {"k": {"max": 2}}), "version": 2}).json()
+    assert v3["status"] == "failed" and not v3["revisions"][-1]["validation"]["passed"]
+    assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 3}).status_code == 409
+    assert client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(v3, {"k": {"max": 9}}), "version": 2}).status_code == 409
+    v4 = client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(v3, {"k": {"max": 9}}), "version": 3}).json()
+    assert v4["status"] == "validated" and v4["revisions"][-1]["version"] == 4
+    assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 3}).status_code == 409
+    family = client.post(f"/api/drafts/{draft_id}/approve", json={"version": 4}).json()
+    assert family["approval_status"] == "approved" and family["family_id"] == draft["family_id"] and family["parameters"][1]["max"] == 12
+    scenario = client.get("/api/scenario").json()
+    assert any(f["family_id"] == draft["family_id"] and f["approval_status"] == "approved" for f in scenario["families"])
+    approved = next(d for d in scenario["drafts"] if d["id"] == draft_id)
+    assert (approved["status"], approved["approved_version"], approved["family_record_id"]) == ("approved", 4, f"family:{draft['family_id']}:v1")
+    assert client.post(f"/api/drafts/{draft_id}/approve", json={"version": 4}).json() == family
+    assert client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(v4), "version": 4}).status_code == 409
+    assert client.post(f"/api/drafts/{draft_id}/reject").status_code == 409
+    assert client.post("/api/drafts/draft-missing/preview", json={**wider, "seed": 7}).status_code == 404
+
+
+def test_a_failed_recheck_is_recorded_and_approves_nothing(client, monkeypatch):
+    first, second = drafted(client, monkeypatch, replies=2)
+    assert client.post(f"/api/drafts/{first}/approve", json={"version": 1}).status_code == 200
+    families = len(client.get("/api/scenario").json()["families"])
+    refused = client.post(f"/api/drafts/{second}/approve", json={"version": 1})
+    assert refused.status_code == 422 and "Same structure and wording as" in refused.json()["detail"]
+    scenario = client.get("/api/scenario").json()
+    assert len(scenario["families"]) == families
+    revisions = stored(client, second)["revisions"]
+    assert stored(client, second)["status"] == "failed" and len(revisions) == 1 and not revisions[0]["validation"]["passed"]
+    rejected = client.post(f"/api/drafts/{second}/reject").json()
+    assert rejected["status"] == "rejected" and rejected["decided_at"]
+
+
+def test_review_run_streams_the_surface_of_the_current_version(client, monkeypatch):
+    [draft_id] = drafted(client, monkeypatch)
+    client.post(f"/api/drafts/{draft_id}/revisions", json={**edit(stored(client, draft_id), {"p": {"max": 12}}), "version": 1})
+    events = sse(review(client, draft_id))
+    assert [e["type"] for e in events] == ["RUN_STARTED", "STEP_STARTED", "STEP_FINISHED", "ACTIVITY_SNAPSHOT", "STATE_SNAPSHOT", "RUN_FINISHED"]
+    texts = [c["text"] for c in events[3]["content"]["a2ui_operations"][1]["updateComponents"]["components"] if c["component"] == "Text"]
+    assert "Version 2 · passes every check" in texts and "p from 2 to 12" in texts
+    assert events[-1]["result"] == {"draft_id": draft_id, "version": 2, "status": "validated"}
+    assert review(client, "draft-missing").status_code == 404
+    assert client.post("/api/agents/studio/review", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"objective_id": "x"}}).status_code == 422

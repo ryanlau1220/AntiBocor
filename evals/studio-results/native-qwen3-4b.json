@@ -1,0 +1,1502 @@
+{
+ "engine": "native",
+ "model": "qwen3:4b",
+ "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+ "details": {
+  "parameter_size": "4.0B",
+  "quantization_level": "Q4_K_M"
+ },
+ "resident_bytes": 3497206784,
+ "ollama_version": "0.17.7",
+ "max_attempts": 3,
+ "temperatures": [
+  0.2,
+  0.5,
+  0.8
+ ],
+ "passed": 0,
+ "total": 8,
+ "errors": 0,
+ "median_seconds": 93.9,
+ "max_seconds": 221.7,
+ "passes_by_attempt": {
+  "1": 0,
+  "2": 0,
+  "3": 0
+ },
+ "failures_by_check": {
+  "language": 24
+ },
+ "load_average_start": [
+  19.61,
+  18.95,
+  16.9
+ ],
+ "load_average_end": [
+  8.83,
+  9.97,
+  13.1
+ ],
+ "started_at": "2026-12-04T00:08:16+00:00",
+ "finished_at": "2026-12-04T00:22:01+00:00",
+ "commit": "1d474cbad414e7c756c5ebfaab4e08bdb8585352",
+ "notes": "Passing means every deterministic gate passed; relevance and wording still need examiner review.",
+ "rows": [
+  {
+   "run": 0,
+   "objective": "algebra.linear",
+   "status": "failed",
+   "seconds": 221.7,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 1.0,
+     "semantic": 0.728,
+     "score": 0.864
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 115434,
+     "prompt_tokens": 999,
+     "output_tokens": 257,
+     "proposal": {
+      "answer": {
+       "name": "p",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 10,
+        "max": 25,
+        "step": 1
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "n",
+        "expression": "t - r"
+       }
+      ],
+      "relation": "n = t - r",
+      "show_relation": false,
+      "stem_ms": "Ali mempunyai RM{t}. Selepas membeli {n} buah pens, dia tinggal RM{r}. Hitung bilangan pens yang dibeli, dalam butir.",
+      "stem_en": "Ali has RM{t}. After buying {n} pens, he has RM{r} left. Calculate the number of pens bought.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer p. Copy the computed value whose expression uses p, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 49466,
+     "prompt_tokens": 1309,
+     "output_tokens": 257,
+     "proposal": {
+      "answer": {
+       "name": "p",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 10,
+        "max": 25,
+        "step": 1
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "n",
+        "expression": "t - r"
+       }
+      ],
+      "relation": "n = t - r",
+      "show_relation": false,
+      "stem_ms": "Ali mempunyai RM{t}. Selepas membeli {n} buah pens, dia tinggal RM{r}. Hitung bilangan pens yang dibeli, dalam butir.",
+      "stem_en": "Ali has RM{t}. After buying {n} pens, he has RM{r} left. Calculate the number of pens bought.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer p. Copy the computed value whose expression uses p, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 53891,
+     "prompt_tokens": 1619,
+     "output_tokens": 257,
+     "proposal": {
+      "answer": {
+       "name": "p",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 10,
+        "max": 25,
+        "step": 1
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 15,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "n",
+        "expression": "t - r"
+       }
+      ],
+      "relation": "n = t - r",
+      "show_relation": false,
+      "stem_ms": "Ali mempunyai RM{t}. Selepas membeli {n} buah pens, dia tinggal RM{r}. Hitung bilangan pens yang dibeli, dalam butir.",
+      "stem_en": "Ali has RM{t}. After buying {n} pens, he has RM{r} left. Calculate the number of pens bought.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer p. Copy the computed value whose expression uses p, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer p. Copy the computed value whose expression uses p, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 0,
+   "objective": "relations.variation",
+   "status": "failed",
+   "seconds": 93.2,
+   "retrieved": [
+    {
+     "chunk_id": "sec-2-variation",
+     "lexical": 1.0,
+     "semantic": 0.578,
+     "score": 0.789
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 34070,
+     "prompt_tokens": 1103,
+     "output_tokens": 251,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "s",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "t * s"
+       }
+      ],
+      "relation": "m = t * s",
+      "show_relation": false,
+      "stem_ms": "Sebuah kubus mempunyai panjang sisi {t} cm dan {s} cm. Hitung jumlah permukaan kubus, dalam cm².",
+      "stem_en": "A cube has side lengths of {t} cm and {s} cm. Calculate the total surface area, in cm².",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 27245,
+     "prompt_tokens": 1407,
+     "output_tokens": 253,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "s",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "t * s"
+       }
+      ],
+      "relation": "m = t * s",
+      "show_relation": false,
+      "stem_ms": "Sebuah kubus mempunyai panjang sisi {t} cm dan {s} cm. Hitung jumlah permukaan kubus, dalam cm².",
+      "stem_en": "A cube has side lengths of {t} cm and {s} cm. Calculate the total surface area, in cm².",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 29589,
+     "prompt_tokens": 1712,
+     "output_tokens": 251,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "s",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "m",
+        "expression": "t * s"
+       }
+      ],
+      "relation": "m = t * s",
+      "show_relation": false,
+      "stem_ms": "Sebuah kubus mempunyai panjang sisi {t} cm dan {s} cm. Hitung jumlah permukaan kubus, dalam cm².",
+      "stem_en": "A cube has side lengths of {t} cm and {s} cm. Calculate the total surface area, in cm².",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-2-variation"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 0,
+   "objective": "consumer.money",
+   "status": "failed",
+   "seconds": 97.5,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 1.0,
+     "semantic": 0.639,
+     "score": 0.82
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 33612,
+     "prompt_tokens": 1011,
+     "output_tokens": 285,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "r",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "i",
+        "expression": "p * r / 100"
+       }
+      ],
+      "relation": "i = p * r / 100",
+      "show_relation": false,
+      "stem_ms": "Sebuah kenderaan mempunyai harga jualan awal RM{p}. Jika terdapat {r}% faedah mudah tahunan, hitung faedah yang diperoleh, dalam RM, setiap tahun.",
+      "stem_en": "A car has an initial selling price of RM{p}. If there is {r}% simple annual interest, calculate the interest earned, in RM, each year.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 30950,
+     "prompt_tokens": 1349,
+     "output_tokens": 287,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "r",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "i",
+        "expression": "p * r / 100"
+       }
+      ],
+      "relation": "i = p * r / 100",
+      "show_relation": false,
+      "stem_ms": "Sebuah kenderaan mempunyai harga jualan awal RM{p}. Jika terdapat {r}% faedah mudah tahunan, hitung faedah yang diperoleh, dalam RM, setiap tahun.",
+      "stem_en": "A car has an initial selling price of RM{p}. If there is {r}% simple annual interest, calculate the interest earned, in RM, each year.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 32295,
+     "prompt_tokens": 1688,
+     "output_tokens": 285,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 10,
+        "max": 30,
+        "step": 1
+       },
+       {
+        "name": "r",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "i",
+        "expression": "p * r / 100"
+       }
+      ],
+      "relation": "i = p * r / 100",
+      "show_relation": false,
+      "stem_ms": "Sebuah kenderaan mempunyai harga jualan awal RM{p}. Jika terdapat {r}% faedah mudah tahunan, hitung faedah yang diperoleh, dalam RM, setiap tahun.",
+      "stem_en": "A car has an initial selling price of RM{p}. If there is {r}% simple annual interest, calculate the interest earned, in RM, each year.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 0,
+   "objective": "measurement.motion",
+   "status": "failed",
+   "seconds": 82.0,
+   "retrieved": [
+    {
+     "chunk_id": "sec-4-motion",
+     "lexical": 1.0,
+     "semantic": 0.669,
+     "score": 0.835
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 28147,
+     "prompt_tokens": 1041,
+     "output_tokens": 242,
+     "proposal": {
+      "answer": {
+       "name": "v",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "d / t"
+       }
+      ],
+      "relation": "s = d / t",
+      "show_relation": false,
+      "stem_ms": "Sebuah kereta berjalan {d} km dalam {t} jam. Hitung laju purata, dalam km/jam, kereta tersebut.",
+      "stem_en": "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 26189,
+     "prompt_tokens": 1336,
+     "output_tokens": 242,
+     "proposal": {
+      "answer": {
+       "name": "v",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "d / t"
+       }
+      ],
+      "relation": "s = d / t",
+      "show_relation": false,
+      "stem_ms": "Sebuah kereta berjalan {d} km dalam {t} jam. Hitung laju purata, dalam km/jam, kereta tersebut.",
+      "stem_en": "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 27047,
+     "prompt_tokens": 1631,
+     "output_tokens": 242,
+     "proposal": {
+      "answer": {
+       "name": "v",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "d / t"
+       }
+      ],
+      "relation": "s = d / t",
+      "show_relation": false,
+      "stem_ms": "Sebuah kereta berjalan {d} km dalam {t} jam. Hitung laju purata, dalam km/jam, kereta tersebut.",
+      "stem_en": "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-4-motion"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 1,
+   "objective": "algebra.linear",
+   "status": "failed",
+   "seconds": 97.5,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 1.0,
+     "semantic": 0.728,
+     "score": 0.864
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 31329,
+     "prompt_tokens": 999,
+     "output_tokens": 302,
+     "proposal": {
+      "answer": {
+       "name": "p",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "b",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "a * p + b"
+       }
+      ],
+      "relation": "a * p + b = t",
+      "show_relation": false,
+      "stem_ms": "Rajah menunjukkan sekeping duit kertas berbentuk segi empat tepat dengan panjang {a} cm dan lebar {p} cm. Jumlah luasnya ialah {t} cm². Hitung panjang, dalam cm, lebar segi empat tepat itu.",
+      "stem_en": "Figure shows a rectangular piece of paper with length {a} cm and width {p} cm. Its total area is {t} cm². Calculate the width, in cm, of the rectangle.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state b. Add {b} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 31679,
+     "prompt_tokens": 1347,
+     "output_tokens": 306,
+     "proposal": {
+      "answer": {
+       "name": "p",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "b",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "a * p + b"
+       }
+      ],
+      "relation": "a * p + b = t",
+      "show_relation": false,
+      "stem_ms": "Rajah menunjukkan sekeping duit kertas berbentuk segi empat tepat dengan panjang {a} cm dan lebar {p} cm. Jumlah luasnya ialah {t} cm². Hitung panjang, dalam cm, lebar segi empat tepat itu.",
+      "stem_en": "Figure shows a rectangular piece of paper with length {a} cm and width {p} cm. Its total area is {t} cm². Calculate the width, in cm, of the rectangle.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state b. Add {b} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 34185,
+     "prompt_tokens": 1698,
+     "output_tokens": 304,
+     "proposal": {
+      "answer": {
+       "name": "p",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "b",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "a * p + b"
+       }
+      ],
+      "relation": "a * p + b = t",
+      "show_relation": false,
+      "stem_ms": "Rajah menunjukkan sekeping duit kertas berbentuk segi empat tepat dengan panjang {a} cm dan lebar {p} cm. Jumlah luasnya ialah {t} cm². Hitung panjang, dalam cm, lebar segi empat tepat itu.",
+      "stem_en": "Figure shows a rectangular piece of paper with length {a} cm and width {p} cm. Its total area is {t} cm². Calculate the width, in cm, of the rectangle.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state b. Add {b} to both stems where the question gives that value."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The stems never state b. Add {b} to both stems where the question gives that value."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 1,
+   "objective": "relations.variation",
+   "status": "failed",
+   "seconds": 94.6,
+   "retrieved": [
+    {
+     "chunk_id": "sec-2-variation",
+     "lexical": 1.0,
+     "semantic": 0.578,
+     "score": 0.789
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 32600,
+     "prompt_tokens": 1103,
+     "output_tokens": 279,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "b",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "a + b"
+       }
+      ],
+      "relation": "c = a + b",
+      "show_relation": false,
+      "stem_ms": "Diberi bahawa nisbah kecepatan dua objek adalah {a} : {b}. Jika jumlah kecepatan adalah {c} km/jam, hitung kecepatan objek pertama, dalam km/jam.",
+      "stem_en": "Given that the ratio of speeds of two objects is a : b. If the sum of their speeds is c km/h, calculate the speed of the first object, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 29707,
+     "prompt_tokens": 1435,
+     "output_tokens": 279,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "b",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "a + b"
+       }
+      ],
+      "relation": "c = a + b",
+      "show_relation": false,
+      "stem_ms": "Diberi bahawa nisbah kecepatan dua objek adalah {a} : {b}. Jika jumlah kecepatan adalah {c} km/jam, hitung kecepatan objek pertama, dalam km/jam.",
+      "stem_en": "Given that the ratio of speeds of two objects is a : b. If the sum of their speeds is c km/h, calculate the speed of the first object, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 31991,
+     "prompt_tokens": 1767,
+     "output_tokens": 279,
+     "proposal": {
+      "answer": {
+       "name": "k",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "a",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "b",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "a + b"
+       }
+      ],
+      "relation": "c = a + b",
+      "show_relation": false,
+      "stem_ms": "Diberi bahawa nisbah kecepatan dua objek adalah {a} : {b}. Jika jumlah kecepatan adalah {c} km/jam, hitung kecepatan objek pertama, dalam km/jam.",
+      "stem_en": "Given that the ratio of speeds of two objects is a : b. If the sum of their speeds is c km/h, calculate the speed of the first object, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer k. Copy the computed value whose expression uses k, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-2-variation"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 1,
+   "objective": "consumer.money",
+   "status": "failed",
+   "seconds": 91.8,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 1.0,
+     "semantic": 0.639,
+     "score": 0.82
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 30189,
+     "prompt_tokens": 1011,
+     "output_tokens": 281,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "p",
+        "min": 10,
+        "max": 50,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "i",
+        "expression": "p - d"
+       }
+      ],
+      "relation": "p - d = i",
+      "show_relation": false,
+      "stem_ms": "Sebuah kenderaan mempunyai kos perbaikan {p} ringgit. Kenderaan tersebut mempunyai deduktibel {d} ringgit. Hitung jumlah kompensasi, dalam ringgit, yang dibayar oleh insurans.",
+      "stem_en": "A car has a repair cost of {p} RM. It has a deductible of {d} RM. Calculate the insurance compensation, in RM, paid by the insurance company.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 29582,
+     "prompt_tokens": 1345,
+     "output_tokens": 281,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "p",
+        "min": 10,
+        "max": 50,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "i",
+        "expression": "p - d"
+       }
+      ],
+      "relation": "p - d = i",
+      "show_relation": false,
+      "stem_ms": "Sebuah kenderaan mempunyai kos perbaikan {p} ringgit. Kenderaan tersebut mempunyai deduktibel {d} ringgit. Hitung jumlah kompensasi, dalam ringgit, yang dibayar oleh insurans.",
+      "stem_en": "A car has a repair cost of {p} RM. It has a deductible of {d} RM. Calculate the insurance compensation, in RM, paid by the insurance company.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 31716,
+     "prompt_tokens": 1679,
+     "output_tokens": 281,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "p",
+        "min": 10,
+        "max": 50,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "i",
+        "expression": "p - d"
+       }
+      ],
+      "relation": "p - d = i",
+      "show_relation": false,
+      "stem_ms": "Sebuah kenderaan mempunyai kos perbaikan {p} ringgit. Kenderaan tersebut mempunyai deduktibel {d} ringgit. Hitung jumlah kompensasi, dalam ringgit, yang dibayar oleh insurans.",
+      "stem_en": "A car has a repair cost of {p} RM. It has a deductible of {d} RM. Calculate the insurance compensation, in RM, paid by the insurance company.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    }
+   ],
+   "family": null
+  },
+  {
+   "run": 1,
+   "objective": "measurement.motion",
+   "status": "failed",
+   "seconds": 82.6,
+   "retrieved": [
+    {
+     "chunk_id": "sec-4-motion",
+     "lexical": 1.0,
+     "semantic": 0.669,
+     "score": 0.835
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.2,
+     "latency_ms": 28812,
+     "prompt_tokens": 1041,
+     "output_tokens": 242,
+     "proposal": {
+      "answer": {
+       "name": "v",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "d * t"
+       }
+      ],
+      "relation": "s = d * t",
+      "show_relation": false,
+      "stem_ms": "Sebuah kereta berjalan {d} km dalam {t} jam. Hitung laju purata, dalam km/jam, kereta tersebut.",
+      "stem_en": "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.5,
+     "latency_ms": 26160,
+     "prompt_tokens": 1336,
+     "output_tokens": 242,
+     "proposal": {
+      "answer": {
+       "name": "v",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "d * t"
+       }
+      ],
+      "relation": "s = d * t",
+      "show_relation": false,
+      "stem_ms": "Sebuah kereta berjalan {d} km dalam {t} jam. Hitung laju purata, dalam km/jam, kereta tersebut.",
+      "stem_en": "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "model": "qwen3:4b",
+     "model_digest": "sha256:3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+     "temperature": 0.8,
+     "latency_ms": 27295,
+     "prompt_tokens": 1631,
+     "output_tokens": 242,
+     "proposal": {
+      "answer": {
+       "name": "v",
+       "min": 2,
+       "max": 15,
+       "step": 1
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       },
+       {
+        "name": "t",
+        "min": 1,
+        "max": 10,
+        "step": 1
+       }
+      ],
+      "computed": [
+       {
+        "name": "s",
+        "expression": "d * t"
+       }
+      ],
+      "relation": "s = d * t",
+      "show_relation": false,
+      "stem_ms": "Sebuah kereta berjalan {d} km dalam {t} jam. Hitung laju purata, dalam km/jam, kereta tersebut.",
+      "stem_en": "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.",
+      "answer_unit": "",
+      "source_chunk_ids": [
+       "sec-4-motion"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer v. Copy the computed value whose expression uses v, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-4-motion"
+    }
+   ],
+   "family": null
+  }
+ ]
+}

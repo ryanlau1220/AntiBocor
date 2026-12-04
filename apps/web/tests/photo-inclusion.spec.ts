@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+import { API } from './env'
+
+test('trace a phone photo, include the uncertain twin on another paper in use and stop when no replacement remains', async ({ page, request }) => {
+  expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
+  expect((await request.post(`${API}/compile`, { data: {} })).ok()).toBeTruthy()
+  await page.goto('/forensics')
+  await page.getByRole('button', { name: 'Phone photo of a page' }).click()
+  await expect(page.getByText('Save forensic report')).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByRole('img', { name: 'Derived copy used for OCR' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Perspective corrected/).first()).toBeVisible()
+  await expect(page.getByText(/Rotated/).first()).toBeVisible()
+  await expect(page.getByText(/Lead: the whole Sabah paper/)).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: /The whole paper for this batch/ }).click()
+  await expect(page).toHaveURL(/recovery/)
+  await expect(page.getByText('Uncertain related exposure')).toBeVisible()
+  const twin = page.getByRole('row').filter({ hasText: 'Same arithmetic structure' }).filter({ hasText: 'Selangor' })
+  await twin.getByRole('button', { name: 'Include in confirmed scope' }).click()
+  const centres = page.getByRole('table', { name: 'Affected centres' })
+  await expect(centres.getByText('Selangor').first()).toBeVisible()
+  await expect(centres.getByText('Sabah').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Compile preview' }).click()
+  await expect(page.getByText(/Not enough independent families remain/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('link', { name: /Author 1 Variation family/ })).toHaveAttribute('href', /studio/)
+})

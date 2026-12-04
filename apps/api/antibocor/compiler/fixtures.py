@@ -1,0 +1,125 @@
+"""Clearly synthetic, pre-approved inventory and distribution for the resettable demo.
+
+Every family is an original question written for this demonstration. Centre
+names use towns only; candidate counts are invented.
+"""
+from datetime import datetime, timedelta, timezone
+
+from antibocor.domain.models import (
+    Batch, BilingualText, Blueprint, BlueprintSlot, Centre, CompileRequest, Derived, MultipleChoiceFamily, NumericFamily, Objective, Parameter,
+    QuestionFamily, Sitting, SourceRef, StorageSite,
+)
+
+SOURCE_ID = "synthetic-curriculum-v2"
+MYT = timezone(timedelta(hours=8))
+
+OBJECTIVES = [
+    Objective(id="algebra.linear", title=BilingualText(ms="Persamaan linear dalam satu pemboleh ubah", en="Linear equations in one variable"), curriculum_ref=f"{SOURCE_ID} §1"),
+    Objective(id="relations.variation", title=BilingualText(ms="Ubahan", en="Variation"), curriculum_ref=f"{SOURCE_ID} §2"),
+    Objective(id="consumer.money", title=BilingualText(ms="Matematik pengguna", en="Consumer mathematics"), curriculum_ref=f"{SOURCE_ID} §3"),
+    Objective(id="measurement.motion", title=BilingualText(ms="Laju, jarak dan masa", en="Speed, distance and time"), curriculum_ref=f"{SOURCE_ID} §4"),
+]
+CHUNKS = {"algebra.linear": "sec-1-linear", "relations.variation": "sec-2-variation", "consumer.money": "sec-3-consumer", "measurement.motion": "sec-4-motion"}
+MARKS = {"algebra.linear": 3, "relations.variation": 3, "consumer.money": 3, "measurement.motion": 2}
+
+
+def _family(number: int, objective: str, ms: str, en: str, parameters: list[tuple], relation: str, unknown: str,
+            derived: list[tuple[str, str]] = (), show: bool = False, unit: str | None = None, distractors: tuple[str, ...] = ()) -> QuestionFamily:
+    prefix = objective.split(".")[1]
+    fields = dict(
+        family_id=f"demo.{prefix}.{number:03d}", objective_id=objective, marks=MARKS[objective], stem=BilingualText(ms=ms, en=en),
+        parameters=[Parameter(name=p[0], min=p[1], max=p[2], step=p[3] if len(p) > 3 else 1) for p in parameters],
+        derived=[Derived(name=name, expression=expression) for name, expression in derived], unknown=unknown, relation=relation,
+        show_relation=show, answer_unit=unit, source_refs=[SourceRef(document_version_id=SOURCE_ID, chunk_id=CHUNKS[objective])], approval_status="approved",
+    )
+    if distractors:
+        return MultipleChoiceFamily(**fields, distractors=list(distractors))
+    return NumericFamily(**fields)
+
+
+def demo_families() -> list[QuestionFamily]:
+    L, V, C, M = "algebra.linear", "relations.variation", "consumer.money", "measurement.motion"
+    return [
+        _family(1, L, "Selesaikan persamaan linear berikut.", "Solve the linear equation.", [("a", 2, 9), ("x", 1, 12), ("b", 1, 20)], "a*x + b = c", "x", [("c", "a*x + b")], show=True),
+        _family(2, L, "Selesaikan persamaan yang melibatkan tanda kurung berikut.", "Solve the equation involving brackets.", [("a", 3, 6), ("x", 1, 10), ("b", 1, 9)], "a*(x + b) = c", "x", [("c", "a*(x + b)")], show=True,
+                distractors=("c/a", "c/a + b", "c - b")),
+        _family(3, L, "Cari nilai x yang memuaskan persamaan berikut.", "Find the value of x that satisfies the equation.", [("a", 2, 5), ("k", 1, 10), ("b", 1, 10)], "x/a + b = c", "x", [("x", "a*k"), ("c", "k + b")], show=True,
+                distractors=("c - b", "a*c", "a*(c + b)")),
+        _family(4, L, "Selesaikan persamaan yang mempunyai x pada kedua-dua belah.", "Solve the equation with x on both sides.", [("a", 5, 9), ("c", 1, 4), ("x", 1, 10), ("b", 1, 10)], "a*x + b = c*x + d", "x", [("d", "(a - c)*x + b")], show=True),
+        _family(5, L, "Ali mempunyai RM{t}. Selepas membeli {n} batang pen yang sama harga, dia mempunyai baki RM{r}. Hitung harga, dalam RM, sebatang pen.",
+                "Ali has RM{t}. After buying {n} identical pens, he has RM{r} left. Calculate the price, in RM, of one pen.", [("x", 1, 8), ("n", 2, 6), ("r", 1, 20)], "t - n*x = r", "x", [("t", "r + n*x")], unit="RM"),
+        _family(6, L, "Umur Encik Rahman ialah {k} kali umur anaknya. Jumlah umur mereka ialah {s} tahun. Hitung umur, dalam tahun, anaknya.",
+                "Mr Rahman is {k} times as old as his son. The sum of their ages is {s} years. Calculate the son's age, in years.", [("k", 3, 6), ("x", 5, 12)], "k*x + x = s", "x", [("s", "k*x + x")]),
+        _family(1, V, "Diberi y berubah secara langsung dengan x dan y = {r} apabila x = {p}. Hitung nilai y apabila x = {q}.",
+                "Given that y varies directly as x and y = {r} when x = {p}, find the value of y when x = {q}.", [("k", 2, 9), ("p", 2, 6), ("q", 7, 12)], "y = r*q/p", "y", [("r", "k*p"), ("y", "k*q")]),
+        _family(2, V, "Diberi y berubah secara langsung dengan kuasa dua x dan y = {r} apabila x = {p}. Hitung nilai y apabila x = {q}.",
+                "Given that y varies directly as the square of x and y = {r} when x = {p}, find the value of y when x = {q}.", [("k", 1, 5), ("p", 2, 3), ("q", 4, 6)], "y = r*q^2/p^2", "y", [("r", "k*p^2"), ("y", "k*q^2")],
+                distractors=("r*q/p", "r*q^2", "r*q^2/p")),
+        _family(3, V, "Masa yang diambil untuk mengecat sebuah dewan berubah secara songsang dengan bilangan pengecat. {p} orang pengecat mengambil masa {r} jam. Berapa jamkah masa yang diambil oleh {q} orang pengecat?",
+                "The time taken to paint a hall varies inversely as the number of painters. {p} painters take {r} hours. How many hours do {q} painters take?", [("m", 1, 4), ("p", 2, 4), ("q", 5, 8)], "h = r*p/q", "h", [("r", "q*m"), ("h", "p*m")], unit="h"),
+        _family(4, V, "Diberi z berubah secara langsung dengan x dan y. Apabila x = {a} dan y = {b}, z = {r}. Hitung nilai z apabila x = {c} dan y = {d}.",
+                "Given that z varies jointly as x and y. When x = {a} and y = {b}, z = {r}. Find the value of z when x = {c} and y = {d}.", [("k", 1, 4), ("a", 1, 3), ("b", 1, 3), ("c", 4, 6), ("d", 4, 6)], "z = r*c*d/(a*b)", "z", [("r", "k*a*b"), ("z", "k*c*d")]),
+        _family(5, V, "Diberi p berubah secara langsung dengan q dan p = {r} apabila q = {s}. Cari nilai pemalar k dengan keadaan p = kq.",
+                "Given that p varies directly as q and p = {r} when q = {s}, find the constant k such that p = kq.", [("k", 2, 12), ("s", 3, 10)], "r = k*s", "k", [("r", "k*s")],
+                distractors=("r*s", "r - s", "r + s")),
+        _family(6, V, "Daya tarikan antara dua magnet berubah secara songsang dengan kuasa dua jarak di antara magnet itu. Daya ialah {r} N apabila jarak ialah {p} cm. Hitung daya, dalam N, apabila jarak ialah {q} cm.",
+                "The force between two magnets varies inversely as the square of the distance between them. The force is {r} N when the distance is {p} cm. Calculate the force, in N, when the distance is {q} cm.", [("m", 1, 3), ("p", 1, 3), ("q", 4, 6)], "f = r*p^2/q^2", "f", [("r", "m*q^2"), ("f", "m*p^2")], unit="N"),
+        _family(1, C, "Harga asal sehelai baju ialah RM{p}. Sebuah kedai memberi diskaun {r}%. Hitung harga jualan, dalam RM, baju itu.",
+                "The original price of a shirt is RM{p}. A shop gives a {r}% discount. Calculate the selling price, in RM, of the shirt.", [("p", 120, 300, 20), ("r", 10, 45, 5)], "y = p*(100 - r)/100", "y", [("y", "p*(100 - r)/100")], unit="RM",
+                distractors=("p*r/100", "p - r", "p + p*r/100")),
+        _family(2, C, "Harga sebuah kipas ialah RM{p} sebelum cukai jualan {r}% dikenakan. Hitung jumlah bayaran, dalam RM, bagi kipas itu.",
+                "A fan costs RM{p} before a {r}% sales tax is added. Calculate the total amount paid, in RM, for the fan.", [("p", 20, 300, 20), ("r", 5, 10, 5)], "y = p + p*r/100", "y", [("y", "p + p*r/100")], unit="RM"),
+        _family(3, C, "Encik Lim menyimpan RM{p} dalam akaun simpanan yang memberi faedah mudah {r}% setahun. Hitung faedah, dalam RM, yang diperoleh selepas {t} tahun.",
+                "Mr Lim saves RM{p} in an account that pays {r}% simple interest per year. Calculate the interest, in RM, earned after {t} years.", [("p", 1000, 5000, 500), ("r", 2, 6), ("t", 2, 5)], "i = p*r*t/100", "i", [("i", "p*r*t/100")], unit="RM",
+                distractors=("p*r/100", "p + p*r*t/100", "p*r*t")),
+        _family(4, C, "Seorang jurujual menerima komisen {r}% daripada jumlah jualannya. Pada bulan Mac, dia menerima komisen sebanyak RM{c}. Hitung jumlah jualannya, dalam RM, pada bulan itu.",
+                "A salesperson earns a {r}% commission on total sales. In March, she received RM{c} in commission. Calculate her total sales, in RM, for that month.", [("s", 1000, 9000, 500), ("r", 2, 10)], "s*r/100 = c", "s", [("c", "s*r/100")], unit="RM"),
+        _family(5, C, "Harga sebuah telefon pintar turun daripada RM{p} kepada RM{q}. Hitung peratus penurunan harga telefon itu.",
+                "The price of a smartphone falls from RM{p} to RM{q}. Calculate the percentage decrease in its price.", [("p", 100, 1000, 100), ("r", 5, 50, 5)], "r = (p - q)*100/p", "r", [("q", "p - p*r/100")], unit="%"),
+        _family(6, C, "Polisi insurans kereta Encik Daud mempunyai deduktibel sebanyak RM{d}. Kos pembaikan keretanya ialah RM{k}. Hitung bayaran pampasan, dalam RM, oleh syarikat insurans.",
+                "Mr Daud's car insurance policy has a deductible of RM{d}. The repair cost is RM{k}. Calculate the compensation, in RM, paid by the insurance company.", [("y", 500, 5000, 100), ("d", 200, 1000, 100)], "y = k - d", "y", [("k", "y + d")], unit="RM"),
+        _family(1, M, "Sebuah kereta bergerak sejauh {d} km dalam masa {t} jam. Hitung laju purata, dalam km/j, kereta itu.",
+                "A car travels {d} km in {t} hours. Calculate its average speed, in km/h.", [("v", 40, 110, 5), ("t", 2, 5)], "v = d/t", "v", [("d", "v*t")], unit="km/h"),
+        _family(2, M, "Sebuah bas bergerak dengan laju seragam {v} km/j selama {t} jam. Hitung jarak, dalam km, yang dilalui oleh bas itu.",
+                "A bus travels at a uniform speed of {v} km/h for {t} hours. Calculate the distance, in km, travelled by the bus.", [("v", 40, 100, 5), ("t", 2, 6)], "d = v*t", "d", [("d", "v*t")], unit="km"),
+        _family(3, M, "Seorang penunggang basikal mengayuh sejauh {d} km dengan laju purata {v} km/j. Hitung masa, dalam minit, yang diambil.",
+                "A cyclist rides {d} km at an average speed of {v} km/h. Calculate the time taken, in minutes.", [("v", 12, 24, 6), ("k", 1, 9)], "m = d*60/v", "m", [("m", "10*k"), ("d", "v*k/6")], unit="min"),
+        _family(4, M, "Encik Ali memandu sejauh {e} km dalam masa {a} jam, kemudian sejauh {f} km lagi dalam masa {b} jam. Hitung laju purata, dalam km/j, bagi keseluruhan perjalanan itu.",
+                "Mr Ali drives {e} km in {a} hours, then a further {f} km in {b} hours. Calculate his average speed, in km/h, for the whole journey.", [("v", 50, 90, 10), ("a", 2, 3), ("b", 2, 3), ("w", 5, 15, 5)], "v = (e + f)/(a + b)", "v", [("e", "(v + w)*a"), ("f", "v*b - w*a")], unit="km/h"),
+        _family(5, M, "Laju sebuah zarah bertambah secara seragam daripada {u} m/s kepada {w} m/s dalam masa {t} saat. Hitung pecutan, dalam m/s², zarah itu.",
+                "The speed of a particle increases uniformly from {u} m/s to {w} m/s in {t} seconds. Calculate its acceleration, in m/s².", [("a", 1, 6), ("t", 2, 8), ("m", 1, 2)], "a = (w - u)/t", "a", [("u", "m*t"), ("w", "u + a*t")], unit="m/s²",
+                distractors=("w/t", "(w + u)/t", "(w - u)*t")),
+        _family(6, M, "Seorang pelari memecut secara seragam daripada {u} m/s kepada {w} m/s dalam masa {t} saat. Hitung jarak, dalam m, yang dilalui dalam tempoh itu.",
+                "A runner accelerates uniformly from {u} m/s to {w} m/s in {t} seconds. Calculate the distance, in m, travelled in that time.", [("u", 1, 6), ("w", 7, 12), ("t", 2, 10, 2)], "s = (u + w)*t/2", "s", [("s", "(u + w)*t/2")], unit="m",
+                distractors=("(u + w)*t", "w*t", "(w - u)*t/2")),
+    ]
+
+
+def demo_sites() -> list[StorageSite]:
+    return [
+        StorageSite(id="vault-prk-01", name="Perak vault 01", kind="vault", region="Perak"),
+        StorageSite(id="vault-sgr-02", name="Selangor vault 02", kind="vault", region="Selangor"),
+        StorageSite(id="vault-sbh-03", name="Sabah vault 03", kind="vault", region="Sabah"),
+        StorageSite(id="store-reserve", name="National reserve store", kind="reserve_store", region="Putrajaya"),
+    ]
+
+
+def demo_batches() -> list[Batch]:
+    return [
+        Batch(id="batch-prk", name="Perak", storage_site_id="vault-prk-01", centres=[Centre(id="prk-ipoh", name="Ipoh centre", candidate_count=640), Centre(id="prk-taiping", name="Taiping centre", candidate_count=520)]),
+        Batch(id="batch-sgr", name="Selangor", storage_site_id="vault-sgr-02", centres=[Centre(id="sgr-shah-alam", name="Shah Alam centre", candidate_count=880), Centre(id="sgr-klang", name="Klang centre", candidate_count=760)]),
+        Batch(id="batch-sbh", name="Sabah", storage_site_id="vault-sbh-03", centres=[Centre(id="sbh-kota-kinabalu", name="Kota Kinabalu centre", candidate_count=410), Centre(id="sbh-sandakan", name="Sandakan centre", candidate_count=350)]),
+    ]
+
+
+def demo_blueprint() -> Blueprint:
+    return Blueprint(
+        title=BilingualText(ms="Matematik: Kertas Demonstrasi", en="Mathematics: Demonstration Paper"),
+        slots=[BlueprintSlot(objective_id=o.id, marks=MARKS[o.id]) for o in OBJECTIVES],
+        sitting=Sitting(paper_code="MATH-DEMO-2", starts_at=datetime(2026, 12, 14, 8, 0, tzinfo=MYT), ends_at=datetime(2026, 12, 14, 10, 30, tzinfo=MYT)),
+    )
+
+
+def demo_request() -> CompileRequest:
+    return CompileRequest(blueprint=demo_blueprint(), families=demo_families(), batches=demo_batches(), storage_sites=demo_sites(),
+                          reserve_storage_site_id="store-reserve", reserve_count=2)

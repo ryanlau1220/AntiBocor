@@ -1,0 +1,187 @@
+{
+ "isolated_compilation_id": "comp-c708d18edcd0",
+ "shared_compilation_id": "comp-aeab87a54fff",
+ "rows": [
+  {
+   "paper": "batch-prk",
+   "scope": "instance",
+   "isolated_candidates": 1160,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-prk"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-prk",
+   "scope": "family",
+   "isolated_candidates": 1160,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-prk"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-prk",
+   "scope": "batch",
+   "isolated_candidates": 1160,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-prk"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-prk",
+   "scope": "storage_site",
+   "isolated_candidates": 1160,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-prk"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sgr",
+   "scope": "instance",
+   "isolated_candidates": 1640,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sgr"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sgr",
+   "scope": "family",
+   "isolated_candidates": 1640,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sgr"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sgr",
+   "scope": "batch",
+   "isolated_candidates": 1640,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sgr"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sgr",
+   "scope": "storage_site",
+   "isolated_candidates": 1640,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sgr"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sbh",
+   "scope": "instance",
+   "isolated_candidates": 760,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sbh"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sbh",
+   "scope": "family",
+   "isolated_candidates": 760,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sbh"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sbh",
+   "scope": "batch",
+   "isolated_candidates": 760,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sbh"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  },
+  {
+   "paper": "batch-sbh",
+   "scope": "storage_site",
+   "isolated_candidates": 760,
+   "shared_paper_candidates": 3560,
+   "total_candidates": 3560,
+   "isolated_batches": [
+    "batch-sbh"
+   ],
+   "shared_batches": [
+    "batch-prk",
+    "batch-sbh",
+    "batch-sgr"
+   ]
+  }
+ ],
+ "notes": "Synthetic fixture; dependency exposure only."
+}
