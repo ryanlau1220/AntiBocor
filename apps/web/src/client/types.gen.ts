@@ -439,7 +439,7 @@ export type Check = {
     /**
      * Name
      */
-    name: 'schema' | 'language' | 'citations' | 'instances' | 'answers' | 'concealment' | 'siblings' | 'novelty';
+    name: 'schema' | 'language' | 'citations' | 'instances' | 'answers' | 'concealment' | 'siblings' | 'novelty' | 'target' | 'leakage' | 'units' | 'consistency' | 'distractors' | 'working';
     /**
      * Passed
      */
@@ -726,6 +726,37 @@ export type DeveloperMessage = {
      */
     subagentRunId?: string | null;
     [key: string]: unknown;
+};
+
+/**
+ * Distractor
+ *
+ * A wrong multiple-choice option and the misconception it models.
+ */
+export type Distractor = {
+    /**
+     * Expression
+     */
+    expression: string;
+    rationale: BilingualText;
+};
+
+/**
+ * DistractorEdit
+ */
+export type DistractorEdit = {
+    /**
+     * Expression
+     */
+    expression: string;
+    /**
+     * Rationale Ms
+     */
+    rationale_ms: string;
+    /**
+     * Rationale En
+     */
+    rationale_en: string;
 };
 
 /**
@@ -1430,6 +1461,39 @@ export type InstanceCheck = {
 };
 
 /**
+ * Label
+ *
+ * The bilingual name of a quantity, used to write and check the question.
+ */
+export type Label = {
+    /**
+     * Ms
+     */
+    ms: string;
+    /**
+     * En
+     */
+    en: string;
+};
+
+/**
+ * MarkingStep
+ *
+ * One line of worked solution: an expression of shown values, its mark and bilingual label.
+ */
+export type MarkingStep = {
+    /**
+     * Expression
+     */
+    expression: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    label: BilingualText;
+};
+
+/**
  * MultipleChoiceFamily
  *
  * Four options: the answer and three distractors computed from common-error expressions.
@@ -1438,7 +1502,7 @@ export type MultipleChoiceFamily = {
     /**
      * Schema Version
      */
-    schema_version?: '3.0';
+    schema_version?: '4.0';
     /**
      * Family Id
      */
@@ -1473,6 +1537,10 @@ export type MultipleChoiceFamily = {
      */
     derived?: Array<Derived>;
     /**
+     * Quantities
+     */
+    quantities: Array<Quantity>;
+    /**
      * Unknown
      */
     unknown: string;
@@ -1485,9 +1553,9 @@ export type MultipleChoiceFamily = {
      */
     show_relation?: boolean;
     /**
-     * Answer Unit
+     * Steps
      */
-    answer_unit?: string | null;
+    steps?: Array<MarkingStep>;
     /**
      * Source Refs
      */
@@ -1508,9 +1576,9 @@ export type MultipleChoiceFamily = {
      * Distractors
      */
     distractors: [
-        string,
-        string,
-        string
+        Distractor,
+        Distractor,
+        Distractor
     ];
 };
 
@@ -1585,6 +1653,10 @@ export type MultipleChoiceInstance = {
      */
     shown_values: number;
     /**
+     * Working
+     */
+    working?: Array<WorkingStep>;
+    /**
      * Fingerprint
      */
     fingerprint: string;
@@ -1653,7 +1725,7 @@ export type NumericFamily = {
     /**
      * Schema Version
      */
-    schema_version?: '3.0';
+    schema_version?: '4.0';
     /**
      * Family Id
      */
@@ -1688,6 +1760,10 @@ export type NumericFamily = {
      */
     derived?: Array<Derived>;
     /**
+     * Quantities
+     */
+    quantities: Array<Quantity>;
+    /**
      * Unknown
      */
     unknown: string;
@@ -1700,9 +1776,9 @@ export type NumericFamily = {
      */
     show_relation?: boolean;
     /**
-     * Answer Unit
+     * Steps
      */
-    answer_unit?: string | null;
+    steps?: Array<MarkingStep>;
     /**
      * Source Refs
      */
@@ -1791,6 +1867,10 @@ export type NumericInstance = {
      * Shown Values
      */
     shown_values: number;
+    /**
+     * Working
+     */
+    working?: Array<WorkingStep>;
     /**
      * Fingerprint
      */
@@ -2205,9 +2285,60 @@ export type PreviewRequest = {
      */
     derived: Array<DerivedEdit>;
     /**
+     * Quantities
+     */
+    quantities?: Array<QuantityEdit> | null;
+    /**
+     * Distractors
+     */
+    distractors?: Array<DistractorEdit> | null;
+    /**
      * Seed
      */
     seed: number;
+};
+
+/**
+ * Quantity
+ *
+ * One named quantity of a family, with its semantic role, unit and bilingual label.
+ */
+export type Quantity = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Role
+     */
+    role: 'target' | 'given' | 'constant' | 'intermediate';
+    /**
+     * Unit
+     */
+    unit?: 'RM' | 'sen' | 'percent' | 'mm' | 'cm' | 'm' | 'km' | 's' | 'min' | 'h' | 'year' | 'g' | 'kg' | 'N' | 'km/h' | 'm/s' | 'm/s2' | 'cm2' | 'm2' | 'cm3' | null;
+    label: Label;
+};
+
+/**
+ * QuantityEdit
+ */
+export type QuantityEdit = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Label Ms
+     */
+    label_ms: string;
+    /**
+     * Label En
+     */
+    label_en: string;
 };
 
 export type QuestionFamily = ({
@@ -2505,6 +2636,22 @@ export type RetrievedChunk = {
 };
 
 /**
+ * ReviewFlag
+ *
+ * A non-blocking observation for the examiner to review.
+ */
+export type ReviewFlag = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Detail
+     */
+    detail: string;
+};
+
+/**
  * Revision
  */
 export type Revision = {
@@ -2552,6 +2699,14 @@ export type RevisionRequest = {
      * Derived
      */
     derived: Array<DerivedEdit>;
+    /**
+     * Quantities
+     */
+    quantities?: Array<QuantityEdit> | null;
+    /**
+     * Distractors
+     */
+    distractors?: Array<DistractorEdit> | null;
     /**
      * Version
      */
@@ -3172,6 +3327,10 @@ export type Validation = {
      */
     checks: Array<Check>;
     /**
+     * Flags
+     */
+    flags?: Array<ReviewFlag>;
+    /**
      * Combinations
      */
     combinations: number | null;
@@ -3311,6 +3470,27 @@ export type VideoInputContent = {
      */
     metadata?: unknown | null;
     [key: string]: unknown;
+};
+
+/**
+ * WorkingStep
+ *
+ * A rendered marking-scheme step for one instance.
+ */
+export type WorkingStep = {
+    label: BilingualText;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Marks
+     */
+    marks: number;
 };
 
 export type EvidenceApiEvidencePostData = {

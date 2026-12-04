@@ -1855,7 +1855,13 @@
               "answers",
               "concealment",
               "siblings",
-              "novelty"
+              "novelty",
+              "target",
+              "leakage",
+              "units",
+              "consistency",
+              "distractors",
+              "working"
             ],
             "title": "Name"
           },
@@ -2347,6 +2353,52 @@
         ],
         "title": "DeveloperMessage",
         "description": "A developer message."
+      },
+      "Distractor": {
+        "properties": {
+          "expression": {
+            "type": "string",
+            "title": "Expression"
+          },
+          "rationale": {
+            "$ref": "#/components/schemas/BilingualText"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expression",
+          "rationale"
+        ],
+        "title": "Distractor",
+        "description": "A wrong multiple-choice option and the misconception it models."
+      },
+      "DistractorEdit": {
+        "properties": {
+          "expression": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Expression"
+          },
+          "rationale_ms": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Rationale Ms"
+          },
+          "rationale_en": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Rationale En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expression",
+          "rationale_ms",
+          "rationale_en"
+        ],
+        "title": "DistractorEdit"
       },
       "DocumentInputContent": {
         "properties": {
@@ -3614,13 +3666,62 @@
         ],
         "title": "InstanceCheck"
       },
+      "Label": {
+        "properties": {
+          "ms": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Ms"
+          },
+          "en": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ms",
+          "en"
+        ],
+        "title": "Label",
+        "description": "The bilingual name of a quantity, used to write and check the question."
+      },
+      "MarkingStep": {
+        "properties": {
+          "expression": {
+            "type": "string",
+            "title": "Expression"
+          },
+          "marks": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Marks"
+          },
+          "label": {
+            "$ref": "#/components/schemas/BilingualText"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expression",
+          "marks",
+          "label"
+        ],
+        "title": "MarkingStep",
+        "description": "One line of worked solution: an expression of shown values, its mark and bilingual label."
+      },
       "MultipleChoiceFamily": {
         "properties": {
           "schema_version": {
             "type": "string",
-            "const": "3.0",
+            "const": "4.0",
             "title": "Schema Version",
-            "default": "3.0"
+            "default": "4.0"
           },
           "family_id": {
             "type": "string",
@@ -3680,6 +3781,14 @@
             "maxItems": 4,
             "title": "Derived"
           },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/Quantity"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Quantities"
+          },
           "unknown": {
             "type": "string",
             "pattern": "^[a-z]$",
@@ -3694,17 +3803,13 @@
             "title": "Show Relation",
             "default": false
           },
-          "answer_unit": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 12
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answer Unit"
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MarkingStep"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Steps"
           },
           "source_refs": {
             "items": {
@@ -3739,7 +3844,7 @@
           },
           "distractors": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Distractor"
             },
             "type": "array",
             "maxItems": 3,
@@ -3755,6 +3860,7 @@
           "marks",
           "stem",
           "parameters",
+          "quantities",
           "unknown",
           "relation",
           "source_refs",
@@ -3855,6 +3961,13 @@
           "shown_values": {
             "type": "integer",
             "title": "Shown Values"
+          },
+          "working": {
+            "items": {
+              "$ref": "#/components/schemas/WorkingStep"
+            },
+            "type": "array",
+            "title": "Working"
           },
           "fingerprint": {
             "type": "string",
@@ -3970,9 +4083,9 @@
         "properties": {
           "schema_version": {
             "type": "string",
-            "const": "3.0",
+            "const": "4.0",
             "title": "Schema Version",
-            "default": "3.0"
+            "default": "4.0"
           },
           "family_id": {
             "type": "string",
@@ -4032,6 +4145,14 @@
             "maxItems": 4,
             "title": "Derived"
           },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/Quantity"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Quantities"
+          },
           "unknown": {
             "type": "string",
             "pattern": "^[a-z]$",
@@ -4046,17 +4167,13 @@
             "title": "Show Relation",
             "default": false
           },
-          "answer_unit": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 12
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answer Unit"
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MarkingStep"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Steps"
           },
           "source_refs": {
             "items": {
@@ -4098,6 +4215,7 @@
           "marks",
           "stem",
           "parameters",
+          "quantities",
           "unknown",
           "relation",
           "source_refs"
@@ -4197,6 +4315,13 @@
           "shown_values": {
             "type": "integer",
             "title": "Shown Values"
+          },
+          "working": {
+            "items": {
+              "$ref": "#/components/schemas/WorkingStep"
+            },
+            "type": "array",
+            "title": "Working"
           },
           "fingerprint": {
             "type": "string",
@@ -4917,6 +5042,34 @@
             "maxItems": 4,
             "title": "Derived"
           },
+          "quantities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QuantityEdit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantities"
+          },
+          "distractors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DistractorEdit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distractors"
+          },
           "seed": {
             "type": "integer",
             "maximum": 2147483647.0,
@@ -4935,6 +5088,107 @@
           "seed"
         ],
         "title": "PreviewRequest"
+      },
+      "Quantity": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,15}$",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "target",
+              "given",
+              "constant",
+              "intermediate"
+            ],
+            "title": "Role"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "RM",
+                  "sen",
+                  "percent",
+                  "mm",
+                  "cm",
+                  "m",
+                  "km",
+                  "s",
+                  "min",
+                  "h",
+                  "year",
+                  "g",
+                  "kg",
+                  "N",
+                  "km/h",
+                  "m/s",
+                  "m/s2",
+                  "cm2",
+                  "m2",
+                  "cm3"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "role",
+          "label"
+        ],
+        "title": "Quantity",
+        "description": "One named quantity of a family, with its semantic role, unit and bilingual label."
+      },
+      "QuantityEdit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "label_ms": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Label Ms"
+          },
+          "label_en": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Label En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "label_ms",
+          "label_en"
+        ],
+        "title": "QuantityEdit"
       },
       "QuestionFamily": {
         "oneOf": [
@@ -5465,6 +5719,26 @@
         ],
         "title": "RetrievedChunk"
       },
+      "ReviewFlag": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "detail"
+        ],
+        "title": "ReviewFlag",
+        "description": "A non-blocking observation for the examiner to review."
+      },
       "Revision": {
         "properties": {
           "version": {
@@ -5551,6 +5825,34 @@
             "type": "array",
             "maxItems": 4,
             "title": "Derived"
+          },
+          "quantities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QuantityEdit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantities"
+          },
+          "distractors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DistractorEdit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distractors"
           },
           "version": {
             "type": "integer",
@@ -6658,6 +6960,13 @@
             "minItems": 1,
             "title": "Checks"
           },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFlag"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
           "combinations": {
             "anyOf": [
               {
@@ -6921,6 +7230,35 @@
         ],
         "title": "VideoInputContent",
         "description": "A video input content fragment."
+      },
+      "WorkingStep": {
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "text",
+          "value",
+          "marks"
+        ],
+        "title": "WorkingStep",
+        "description": "A rendered marking-scheme step for one instance."
       }
     }
   }

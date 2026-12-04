@@ -8,14 +8,13 @@ const port = Number(process.argv[2])
 
 // The variation proposal GOOD from apps/api/tests/test_studio.py, without its source citation.
 const PROPOSAL = {
-  answer: { name: 'k', min: 2, max: 9, step: 1 },
-  givens: [{ name: 'p', min: 2, max: 20, step: 1 }],
-  computed: [{ name: 'r', expression: 'k*p' }],
+  answer: { name: 'k', min: 2, max: 9, step: 1, unit: 'RM', label_ms: 'pemalar ubahan k', label_en: 'constant of variation k' },
+  givens: [{ name: 'p', min: 2, max: 20, step: 1, unit: null, label_ms: 'bilangan helaian', label_en: 'number of sheets' }],
+  computed: [{ name: 'r', expression: 'k*p', unit: 'RM', label_ms: 'kos', label_en: 'cost', shown: true }],
   relation: 'r = k*p',
   show_relation: false,
-  stem_ms: 'Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.',
-  stem_en: 'The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.',
-  answer_unit: 'RM',
+  context_ms: 'Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.',
+  context_en: 'The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.',
 }
 
 const calls = { chat: 0, embed: 0, show: 0, tags: 0 }
