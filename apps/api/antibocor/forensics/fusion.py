@@ -306,8 +306,8 @@ def _lead(ranked: list[dict], decoded: list[str], forms: dict[str, ExamForm], re
         return [_scope(forms[common.pop()])], f"{len(families)} question families match, all printed on this paper.", None
     if not readable:
         return [], None, "No readable text was found."
-    if families:
-        return [], None, "Several question families match on different papers; the evidence does not single one out."
+    if len(families) > 1:
+        return [{"type": "family", "id": family} for family in families], f"{len(families)} question families match by wording; they are printed on different papers, so no single paper is identified.", None
     if len(decoded) > 1:
         return [], None, "Codes of several papers were decoded, and no printed question met the thresholds."
     if ranked and ranked[0]["contradictions"]:

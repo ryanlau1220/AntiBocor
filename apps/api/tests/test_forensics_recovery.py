@@ -83,6 +83,17 @@ def test_covered_digits_give_a_family_lead(compiled):
     assert result["shown"] == [{"type": "family", "id": item.family_id}]
 
 
+def test_covered_wording_of_several_families_on_different_papers_lists_each_family(compiled):
+    """Regression from the simulated capture evaluation: this used to abstain although each family matched by wording."""
+    first, second = primary(compiled, "batch-prk").instances[1], primary(compiled, "batch-sbh").instances[2]
+    assert first.family_id != second.family_id and first.math is None and second.math is None
+    text = "\n".join(re.sub(r"\d+(?:\.\d+)?", "[covered]", item.stem.en) for item in (first, second))
+    result = fuse(text_evidence(text), compiled, SKIPPED)
+    leads = [result["lead"], *result["other_leads"]]
+    assert {(lead["type"], lead["id"]) for lead in leads} == {("family", first.family_id), ("family", second.family_id)}
+    assert result["abstention_reason"] is None and "different papers" in result["lead_reason"]
+
+
 def test_two_papers_give_a_lead_and_another(compiled):
     perak, sabah = primary(compiled, "batch-prk").instances[1], primary(compiled, "batch-sbh").instances[2]
     result = demo_fusion(compiled, "threads-two-papers")

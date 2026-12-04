@@ -329,3 +329,39 @@ An actual browser-authored museum-ticket draft passed the server gates in 21.3 s
 A separate eight-case development screen across four objectives and two formats produced four gate passes and four failed drafts. Engineering inspection found all four passes changed a requested target or situation, so none is claimed usable without correction. Targeted server checks were added for the observed invented fixed fee, wrong unit-price target, non-monetary variation, and service-charge-as-tax substitutions. A four-case real-browser retest rejected all four previous mismatches; the model itself declined the service-charge case. A supported booking-fee brief still passed in 26.5 s, but its bilingual wording required editing. These lexical safeguards cover only the observed cases and cannot prove semantic equivalence. Browser authoring remains experimental and examiner review remains required.
 
 Untracked local evidence in this worktree: `artifacts/evals/webgpu-cold-windows.json`, `webgpu-warm-windows.json`, `webgpu-studio-draft-v2.json`, `webgpu-studio-approval.json`, `webgpu-unsupported-brief.json`, `webgpu-dev-screen.json`, `webgpu-semantic-retest.json`, `webgpu-semantic-positive.json` and the Windows counter samples. The browser cache belongs to the isolated Chrome profile and origin; a different profile or address needs its own download.
+
+## Physical capture kit and simulated-degradation evaluation (FOR-R1, FOR-R2), 5 December 2026
+
+**Real-photo measurement is BLOCKED-ON-OWNER.** No phone photograph exists. Everything below that was run is a **synthetic simulation**: OpenCV transforms (perspective, blur, shadow, low light, messaging JPEG recompression, finger occlusion, side-by-side papers, image-only PDF, pasted QR) applied to rendered pages of the original synthetic quick and booklet forms. It is not evidence about phone cameras, printers or paper.
+
+Tools (all under `./manage.sh eval ...`, scripts in `evals/`):
+
+- `capture-kit prepare --out DIR` compiles the quick demonstration and the 20-question booklet (printed seed 20261205), renders the forms with the Typst compiler path, and writes the PDFs, `kit.json` (ground truth: printed compilation, an independent unseen compilation with seed 20261206, page and content tags of every question), `manifest.template.json` (24 planned captures) and `CHECKLIST.md`. Two shared sheets are included: a number and notation probe (fractions, grouped numbers, decimals, notation, percentages) and an unrelated practice sheet. The generated questions contain notation but no fractions, grouped numbers or decimals, so those are measured on the probe sheet only.
+- `capture-kit simulate --kit DIR --out DIR` writes the simulated images and `manifest.json`; every row has `source: "simulated"`.
+- `forensics-capture --kit DIR --captures DIR [--manifest FILE] [--semantic on|off]` runs each file through OCR, QR decoding and perspective correction once, then fuses against two contexts: `current` (the printed compilation) and `unseen` (the independent compilation, printed papers kept as historical forms: changed instance, same family; historical recovery; lookalike rejection). It reports attribution (correct, partial, incorrect, abstained), lead granularity, input type, source, each capture condition, historical recovery, probe line accuracy, semantic status, and cold and warm latency. The semantic channel is off by default and its status is recorded; it is called only through `semantic_match`.
+
+### Owner steps (real photographs)
+
+1. `./manage.sh eval capture-kit prepare --out artifacts/evals/kit` (the kit is deterministic, so rerunning reproduces it).
+2. Print every PDF in `kit/pdf` single-sided on A4 at 100% scale. Read `kit/CHECKLIST.md`.
+3. Photograph each planned situation with one or more real phones, keep the unedited originals, put the files in one folder, copy `manifest.template.json` to `manifest.json` there, and fill `file`, `device`, `captured_at`, `notes`; set `consent_no_personal_data` to true; delete rows you did not capture. Aim for at least 20 varied captures plus the negatives and report the actual count. Do not photograph people or personal material.
+4. Do not tune matching on this set. Run `./manage.sh eval forensics-capture --kit artifacts/evals/kit --captures <folder> --manifest <folder>/manifest.json`. The report keeps `real_photo_only` separate from any simulated rows.
+
+### Simulated run (25 files: 24 planned rows plus one pasted-QR conflict; semantic channel off)
+
+Evidence is a diagnostic from correlated synthetic cases, not an accuracy estimate. The first run exposed matching failures in the `unseen` context. When several question families matched by wording on a page but were printed on different papers, `fusion._lead` abstained ("Several question families match on different papers"), although each family was evidence-backed. It now returns each family as a lead and states that no single paper is identified. Nothing else changed: thresholds, the instance and paper rules and the immutable original evidence are untouched.
+
+| `unseen` context, 20 positive captures | Before | After |
+| --- | --- | --- |
+| Correct family lead | 8 | 19 |
+| Abstained | 12 | 1 |
+| JPEG: correct / abstained (of 18) | 8 / 10 | 17 / 1 |
+| PDF (image pages): correct / abstained (of 2) | 0 / 2 | 2 / 0 |
+| Unrelated lookalikes and probe (8): correct abstention | 8 | 8 |
+| Printed paper recovered as historical form (20) | 20 | 20 |
+
+`current` context (printed compilation), unchanged by the fix: 5 of 5 single-question crops correct (instance), 11 of 13 whole-page captures correct at paper level and 2 narrower (a blurred page led at instance level, counted as partial), 1 of 2 two-paper captures complete, the pasted-QR conflict abstained with its contradiction, 8 of 8 unrelated captures abstained. Probe sheet, read from the clean and angled renders: every fraction, grouped, decimal, notation and percentage line was recovered exactly (20 of 20 line readings: 10 lines on each of two renders). Latency of extraction (OCR passes, CPU): cold first file 4.6 to 6.0 s, warm median 4.7 s, maximum 20.7 to 24.6 s for a three-page image PDF; the same-file rerun varied between 4.4 s and 7.6 s because the machine was shared.
+
+Remaining observed failure: `quick-two-papers` in the `unseen` context found no question above threshold (the side-by-side layout mixes lines from two papers) and `booklet-two-papers` in `current` reported one of two papers. They were not tuned further.
+
+Limits: PDF evidence is limited to 3 pages and the historical search to 25 papers, so a result never implies an exhaustive search. Semantic-provider degradation was not measured here: the semantic channel was off, so these results show only the lexical and QR path; run with `--semantic on` after the embedding provider lands. No vision model was added.
