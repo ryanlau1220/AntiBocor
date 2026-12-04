@@ -621,6 +621,16 @@ export type BodyImportSourceApiSourcesImportPost = {
 };
 
 /**
+ * Body_preview_network_csv_api_scenarios__scenario_id__network_csv_preview_post
+ */
+export type BodyPreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPost = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Centre
  */
 export type Centre = {
@@ -853,6 +863,24 @@ export type Context = {
      */
     value: string;
     [key: string]: unknown;
+};
+
+/**
+ * CsvError
+ */
+export type CsvError = {
+    /**
+     * Row
+     */
+    row: number | null;
+    /**
+     * Field
+     */
+    field: string | null;
+    /**
+     * Message
+     */
+    message: string;
 };
 
 /**
@@ -1898,6 +1926,63 @@ export type Network = {
 };
 
 /**
+ * NetworkGenerator
+ */
+export type NetworkGenerator = {
+    /**
+     * Seed
+     */
+    seed: number;
+    /**
+     * Storage Sites
+     */
+    storage_sites: number;
+    /**
+     * Batches Per Site
+     */
+    batches_per_site: number;
+    /**
+     * Centres Per Batch
+     */
+    centres_per_batch: number;
+    /**
+     * Min Candidates
+     */
+    min_candidates: number;
+    /**
+     * Max Candidates
+     */
+    max_candidates: number;
+};
+
+/**
+ * NetworkPreview
+ */
+export type NetworkPreview = {
+    network: Network | null;
+    /**
+     * Errors
+     */
+    errors: Array<CsvError>;
+    /**
+     * Storage Sites
+     */
+    storage_sites: number;
+    /**
+     * Batches
+     */
+    batches: number;
+    /**
+     * Centres
+     */
+    centres: number;
+    /**
+     * Candidates
+     */
+    candidates: number;
+};
+
+/**
  * NewScenario
  */
 export type NewScenario = {
@@ -1908,7 +1993,8 @@ export type NewScenario = {
     /**
      * Preset
      */
-    preset: 'quick' | 'school' | 'state' | 'national';
+    preset: 'quick' | 'school' | 'state' | 'national' | 'generated';
+    generator?: NetworkGenerator | null;
 };
 
 /**
@@ -4779,6 +4865,50 @@ export type ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses = {
 };
 
 export type ReplaceNetworkApiScenariosScenarioIdNetworkPutResponse = ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses[keyof ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses];
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostData = {
+    body: BodyPreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPost;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/network/csv-preview';
+};
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostError = PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostErrors[keyof PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostErrors];
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: NetworkPreview;
+};
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponse = PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponses[keyof PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponses];
+
+export type SampleNetworkCsvApiNetworkCsvSampleGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/network-csv/sample';
+};
+
+export type SampleNetworkCsvApiNetworkCsvSampleGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type HealthApiHealthGetData = {
     body?: never;
