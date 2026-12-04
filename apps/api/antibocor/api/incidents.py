@@ -28,6 +28,7 @@ from antibocor.recovery.cumulative import cumulative_exposure
 from antibocor.recovery.options import REQUIRED, compare
 from antibocor.recovery.preview import assignment_preview
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
+from antibocor.recovery.report import incident_report
 from antibocor.recovery.service import impact, plan
 
 router = APIRouter(prefix="/api")
@@ -220,6 +221,21 @@ def derived_evidence(incident_id: str, pass_name: str, page: int = 0):
     else:
         image = open_image(data, incident["evidence"]["mime_type"])
     return Response(synthetic.jpeg(derive(image, recorded["transform"]), 85), media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@router.get("/incidents/{incident_id}/report")
+def report(incident_id: str):
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
+        plans = [p for p in repository.plans(session, scenario_id) if p["incident_id"] == incident_id]
+        ids = {p["id"] for p in plans}
+        history = [{**change, "batch_id": d["batch_id"]} for d in repository.deployments(session, scenario_id, incident["compilation_id"])
+                   for change in d["history"] if change["plan_id"] in ids]
+        sites, batches = repository.network(session, scenario_id)
+    names = {item.id: item.name for item in [*sites, *batches]}
+    return Response(incident_report(incident, plans, history, names, now()), media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{incident_id}-report.md"', "Cache-Control": "no-store"})
 
 
 def _shown(incident: dict) -> list[tuple[str, str]]:
