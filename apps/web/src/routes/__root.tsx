@@ -69,7 +69,6 @@ function Shell({ children }: { children: ReactNode }) {
             <span className="grid size-10 place-items-center rounded-full border-2 border-intaglio text-intaglio transition-transform group-hover:rotate-12"><ShieldCheck className="size-5" /></span>
             <span>
               <span className="block font-display text-2xl leading-none font-semibold tracking-tight text-ink">AntiBocor</span>
-              <span className="text-[11px] text-muted-foreground">Protect the paper. Protect the future.</span>
             </span>
           </Link>
           <nav aria-label="Workflow" className="order-3 flex w-full items-stretch gap-1 overflow-x-auto lg:order-none lg:w-auto lg:flex-1">

@@ -76,9 +76,7 @@ function Forensics() {
   const busy = uploading || run.running
   return (
     <>
-      <PageTitle eyebrow="3 · AI leak forensics" title="Trace leaked evidence to the papers that carry it.">
-        A readable question can narrow the candidates even when the printed code is cropped away; similar or shared content may remain ambiguous. OCR, printed codes, wording, numbers, equations and multilingual semantic retrieval run locally, and their agreement ranks the leads. A lead is for an examiner, never an accusation.
-      </PageTitle>
+      <PageTitle title="Forensics" />
       {!data.compilation ? (
         <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">Compile papers first.</p><Button asChild className="mt-3"><Link to="/compile">Go to the compiler</Link></Button></div>
       ) : (
@@ -97,7 +95,7 @@ function Forensics() {
               </div>
               <Button type="submit" className="mt-4 w-full" disabled={!file || busy}><FileSearch /> {busy ? 'Analysing…' : 'Analyse evidence'}</Button>
               <div className="mt-4 border-t pt-3">
-                <p className="mb-2 text-xs text-muted-foreground">Or generate synthetic evidence from the compiled papers:</p>
+                <p className="mb-2 text-xs text-muted-foreground">Synthetic evidence</p>
                 <div className="grid gap-1.5">{samples.map((s) => <Button key={s.kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy} onClick={() => void useSample(s.kind)}>{s.label}</Button>)}</div>
               </div>
             </form>
@@ -253,7 +251,7 @@ function Findings({ incident, scenario }: { incident: Incident; scenario: Scenar
       </div>
       {report.historical && <div className="rounded-lg border bg-card p-5">
         <p className="eyebrow mb-2">Historical papers</p>
-        <p className="text-xs text-muted-foreground">{report.historical.complete ? `${report.historical.searched_forms} historical papers searched.` : 'Historical search incomplete: the archive exceeds the search limit.'} These are possible matches, not current exposure or proof of where the leak originated. Historical matching does not use semantic ranking.</p>
+        <p className="text-xs text-muted-foreground">{report.historical.complete ? `${report.historical.searched_forms} historical papers searched.` : 'Historical search incomplete: the archive exceeds the search limit.'} Possible matches do not confirm current exposure or the leak’s origin.</p>
         {report.historical.matches.length > 0 && <ul className="mt-3 space-y-2">{report.historical.matches.map((match) => <li key={match.form_id} className="rounded-md border p-3 text-xs">
           <p className="font-mono break-all">{match.form_id}</p>
           <p className="mt-1 text-muted-foreground">Compilation {match.compilation_id} · {evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
@@ -312,7 +310,6 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
                     <p className="text-sm font-semibold text-ink">{option.title}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">{option.detail}</p>
                     <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-oxblood">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">candidates · {preview.affected_batch_ids.length} batch{preview.affected_batch_ids.length === 1 ? '' : 'es'}</span>{preview.related.length > 0 && <span className="block text-xs text-ochre">+{preview.related.length} uncertain related</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? 'Tracing…'}</span>}</p>
-                    <p className="mt-1 text-[11px] text-oxblood opacity-0 transition-opacity group-hover:opacity-100">Confirm this scope →</p>
                   </button>
                 )
               })}

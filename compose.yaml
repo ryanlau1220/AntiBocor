@@ -3,7 +3,7 @@ name: antibocor
 services:
   db:
     image: pgvector/pgvector:pg17
-    env_file: ../.env
+    env_file: .env
     ports: ["127.0.0.1:5433:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:

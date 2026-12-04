@@ -1,24 +1,14 @@
 # Attribution and disclosure
 
-Third-party software, models, fonts, schemas and data used by AntiBocor, followed by the currently available development history. Package versions and counts below were recorded in an earlier inventory; verify them against the submitted build's lockfiles. Earlier notes referenced commits `aff920d` and `9941d0a`, but those commits are not present in this checkout, so their relationship to the current lockfiles cannot be verified from its Git history. Model and tool details were recorded on the development machine on 4 December 2026.
+Third-party software, models, fonts, schemas and data used by AntiBocor. Package versions and counts were recorded in an earlier inventory; verify them against the submitted build's lockfiles.
 
 ## Prior work and event work
 
 The event opened with the online briefing at 13:00 MYT on 4 December 2026; in-person development followed on 5 and 6 December ([participant handbook](https://docs.google.com/document/d/1iKdtKvoFrPp-v3g_BHJo2OUX6JHjNYobfdNjrZmxyeA/mobilebasic), sections 01 and 04; [event page](https://luma.com/jaj86dvg)).
 
-**Available history.** This checkout currently begins with `0d712be` ("Init project"), authored at 13:46:50 MYT on 4 December 2026. It is a snapshot of work that already existed: the commit time does not establish when each part was created. Earlier notes referred to `0b15686`, `aff920d` and `9941d0a`; they are not in the current Git history. Their original history and attribution cannot be verified from this checkout.
+Codex helped build the initial prototype before the briefing and contributed fixes and tooling afterward, as recorded in the project conversation. Earlier documentation attributed some subsequent work, including the seed families, to Kiro; its precise scope and timing remain unverified. The team must verify each person's and tool's contributions and distinguish prior work from event work before submitting.
 
-**Known development context.** Codex helped build the initial prototype before the briefing and contributed fixes and tooling afterward, as recorded in the project conversation. Earlier documentation attributed some subsequent work, including the seed families, to Kiro; the precise scope and timing are not established by the available Git history. The team must verify the work performed by each person and tool, and distinguish prior work from event work, before submitting.
-
-These commands show the history and local changes available in this checkout; neither commit timestamps nor Git author identities alone establish authorship or when a snapshot's contents were created:
-
-```sh
-git log --reverse --date=iso-strict --format='%ad %h %s'
-git status --short
-git diff --stat HEAD
-```
-
-`HANDOFF.md` section 15 lists the research and design references that informed the design. Apart from the A2UI schemas, the shadcn/ui component sources and the generated API client described below, no third-party source code is copied into this repository.
+`HANDOFF.md` section 15 lists the research and design references. Apart from the A2UI schemas, shadcn/ui component sources and generated API client described below, no third-party source code is copied into this repository.
 
 ## Models
 
@@ -35,7 +25,7 @@ The Ollama models' licences are the ones `ollama show <model> --license` reports
 
 | Schema | Licence | Source |
 |---|---|---|
-| A2UI v1.0 protocol schemas (`agent_to_renderer.json`, `common_types.json`) and Basic Catalog (`catalog.json`), vendored with their licence in `apps/api/antibocor/agent_ui/a2ui_schemas/` | Apache-2.0 | [a2ui-project/a2ui](https://github.com/a2ui-project/a2ui) at commit `95d22d8e8c342a6ec6431405b320fc7233e7b5e8` |
+| A2UI v1.0 protocol schemas (`agent_to_renderer.json`, `common_types.json`) and Basic Catalog (`catalog.json`), vendored with their licence in `apps/api/antibocor/agent_ui/a2ui_schemas/` | Apache-2.0 | [a2ui-project/a2ui](https://github.com/a2ui-project/a2ui) |
 | AG-UI event types, through the SDKs listed below | MIT | [ag-ui-protocol/ag-ui](https://github.com/ag-ui-protocol/ag-ui) |
 
 `apps/api/openapi.json` is generated from AntiBocor's own API.

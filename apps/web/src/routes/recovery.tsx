@@ -26,11 +26,9 @@ function Recovery() {
   const incident = confirmed.find((i) => i.id === (selected ?? requested)) ?? [...confirmed].reverse()[0]
   return (
     <>
-      <PageTitle eyebrow="4 · Exam recovery engine" title="Recover only the centres that depend on the exposure.">
-        Confirmed exposure is excluded from every future paper. A sealed reserve or a freshly compiled replacement is offered only when it shares nothing with the exposure; otherwise the engine stops and asks for authority intervention.
-      </PageTitle>
+      <PageTitle title="Recovery" />
       {!incident ? (
-        <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">No confirmed incident.</p><p className="mt-1 text-sm text-muted-foreground">Investigate evidence and confirm its scope first.</p><Button asChild className="mt-4"><Link to="/forensics" search={{ incident: undefined }}>Go to forensics</Link></Button></div>
+        <div className="paper-sheet p-8 text-center"><p className="font-display text-xl">No confirmed incident.</p><Button asChild className="mt-4"><Link to="/forensics" search={{ incident: undefined }}>Go to forensics</Link></Button></div>
       ) : (
         <>
           {confirmed.length > 1 && (

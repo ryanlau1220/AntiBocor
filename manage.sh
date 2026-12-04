@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 ROOT=$PWD
-COMPOSE=(docker compose -f "$ROOT/infra/compose.yaml")
+COMPOSE=(docker compose -f "$ROOT/compose.yaml")
 
 usage() {
   cat <<'HELP'

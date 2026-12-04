@@ -2,7 +2,7 @@
 
 The core loop takes about six minutes: compile, detect, recover with a reserve, recover with a replacement, and run out of families. Authoring the missing family with the local model adds about three minutes. For the three-minute pitch, use only steps 2 to 4; the [pitch](pitch.md) says which clicks fall on which lines.
 
-Earlier notes reference commit `9941d0a`, which is unavailable in this checkout. Rehearse the whole script on the build you submit, and verify its labels, counts and file names ([submission checklist](submission-checklist.md#before-the-deadline)).
+Rehearse the whole script on the build you submit, and verify its labels, counts and file names ([submission checklist](submission-checklist.md#before-the-deadline)).
 
 The following waits are historical measurements made before the latest correctness changes, on the CPU-only development laptop on 4 December 2026; remeasure on the submitted build: compiling takes about 1.5 s, a forensic run on an image 7–16 s depending on CPU load ([evaluation](evaluation.md#forensics-evalsforensicspy)), and a reserve check or replacement preview under 0.2 s. Studio drafts took a median of 154 s (maximum 224 s) in the measured run ([evaluation](evaluation.md#studio-authoring-evalsstudiopy), `evals/studio-results/qwen3-8b.json`).
 

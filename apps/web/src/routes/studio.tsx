@@ -56,9 +56,7 @@ function Studio() {
   }
   return (
     <>
-      <PageTitle eyebrow="1 · AI assessment studio" title="Author enough independent families to isolate every paper.">
-        Isolation needs a different question family for every paper: {papers} papers × {data.objectives.length} objectives. A local model drafts a family in a typed expression language, grounded in the curriculum. Code checks it. An examiner approves it.
-      </PageTitle>
+      <PageTitle title="Assessment studio" />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {data.objectives.map((objective) => {
           const count = families.filter((f) => f.objective_id === objective.id && f.approval_status === 'approved').length
@@ -82,7 +80,6 @@ function Studio() {
             <div>
               <p className="eyebrow">Draft with the local model</p>
               <p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p>
-              <p className="text-xs text-muted-foreground">Local Ollama model · at most three attempts · two to four minutes on this laptop's CPU</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Select value={source} onValueChange={setSourceId} disabled={run.running}>
@@ -178,7 +175,7 @@ function SourcePanel({ scenario }: { scenario: Scenario }) {
         <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="h-8 max-w-72 text-xs" />
         <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><FileUp /> Import text or PDF</Button>
       </form>
-      <p className="mt-2 text-xs text-muted-foreground">Import only material you are permitted to use. Imported documents stay in the local database.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Import only material you are permitted to use.</p>
     </details>
   )
 }

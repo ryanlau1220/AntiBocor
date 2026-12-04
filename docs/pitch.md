@@ -2,7 +2,7 @@
 
 The spoken text is the quoted blocks: 421 words, about three minutes at 140 words per minute. The timing follows the allocation in HANDOFF section 11. Live beats use the app as described in the [demo script](demo-script.md); start from a reset Control room with slides on a second screen.
 
-Sources: F and D numbers refer to [facts](facts.md). Measured results come from the [evaluation notes](evaluation.md), are synthetic and were recorded before the latest correctness changes; rerun them before submission. Design facts come from the [implementation decisions](decisions.md) and the [README](../README.md). Earlier notes reference commit `9941d0a`, which is unavailable in this checkout. Recheck numbers and labels against the submitted build ([submission checklist](submission-checklist.md#before-the-deadline)).
+Sources: F and D numbers refer to [facts](facts.md). Measured results come from the [evaluation notes](evaluation.md), are synthetic and were recorded before the latest correctness changes; rerun them before submission. Design facts come from the [implementation decisions](decisions.md) and the [README](../README.md). Recheck numbers and labels against the submitted build ([submission checklist](submission-checklist.md#before-the-deadline)).
 
 ## 0:00–0:15 · The problem
 

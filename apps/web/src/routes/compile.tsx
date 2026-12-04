@@ -29,9 +29,7 @@ function CompilePage() {
   const replacements = (data.active?.forms ?? []).filter((form) => !c?.forms.some((f) => f.id === form.id))
   return (
     <>
-      <PageTitle eyebrow="2 · Secure exam compiler" title="One isolated paper per vault, from one shared blueprint.">
-        OR-Tools CP-SAT selects validated instances for every paper at once: same objectives and marks on each, no shared question, and no shared family unless you allow it. Impossible requests publish nothing.
-      </PageTitle>
+      <PageTitle title="Compile papers" />
       <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">

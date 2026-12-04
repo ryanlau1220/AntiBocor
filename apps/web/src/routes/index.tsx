@@ -22,9 +22,7 @@ function ControlRoom() {
   const worst = Math.max(0, ...(data.compilation?.forms ?? []).filter((f) => !f.is_reserve).map((f) => reach(data, f)))
   return (
     <>
-      <PageTitle eyebrow="Control room · synthetic national paper" title={<>One vault breached should not<br className="hidden md:block" /> mean a nation resits.</>}>
-        Each storage site holds a different, independently checked paper variant. When evidence surfaces, AntiBocor traces it to the papers, batches and centres that depend on it, and recovers only those.
-      </PageTitle>
+      <PageTitle title="Control room" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Distribution network">
           <NetworkMap scenario={data} impact={latest?.impact} />
@@ -66,7 +64,6 @@ function ControlRoom() {
             </div>
           ) : (
             <div className="paper-sheet guilloche p-5">
-              <p className="eyebrow mb-2">Start here</p>
               <p className="font-display text-xl text-ink">Compile one isolated paper per vault, plus two sealed reserves.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button disabled={busy} onClick={() => compileIsolated.mutate({ path: '/compile', body: {} })}><Layers3 /> {compileIsolated.isPending ? 'Compiling…' : 'Compile papers'}</Button>

@@ -17,7 +17,7 @@ def _required(name: str) -> str:
 
 
 def postgres_url(database: str | None = None) -> URL:
-    # 127.0.0.1:5433 is what infra/compose.yaml publishes.
+    # 127.0.0.1:5433 is what compose.yaml publishes.
     return URL.create(
         "postgresql+psycopg",
         username=_required("POSTGRES_USER"),

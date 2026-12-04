@@ -4,7 +4,7 @@ import { API } from './env'
 test('compile, trace a cropped photo to its vault, confirm and activate a sealed reserve', async ({ page, request }) => {
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /One vault breached/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "Control room" })).toBeVisible()
   await page.getByRole('button', { name: 'Compile papers' }).click()
   await expect(page.getByText('shared families')).toBeVisible({ timeout: 30000 })
 
