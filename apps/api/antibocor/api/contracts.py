@@ -256,6 +256,7 @@ class Incident(Document):
     resolved_by: str | None = None
     included: list[Included] | None = None
     decisions: list[Decision] | None = None
+    analysed_at: str | None = None
 
 
 class Shortage(Document):

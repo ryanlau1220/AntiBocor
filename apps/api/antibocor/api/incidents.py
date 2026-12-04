@@ -163,7 +163,8 @@ def forensics_agent_run(input: RunAgentInput):
                 raise StaleForensicAnalysis("Incident changed during analysis")
             if current is None or (current["compilation_id"], current["version"]) != (captured["compilation_id"], captured["version"]):
                 raise StaleForensicAnalysis("Papers changed during analysis; run the investigation again")
-            repository.save_incident(session, scenario_id, {**latest, "status": "investigating", "report": report, "analysed_view_version": captured["version"]})
+            repository.save_incident(session, scenario_id, {**latest, "status": "investigating", "report": report, "analysed_view_version": captured["version"],
+                                                              "analysed_at": now().isoformat()})
             session.commit()
 
     return StreamingResponse(stream_forensics(data, incident["evidence"]["mime_type"], view, input.thread_id, input.run_id, save, history=history), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
