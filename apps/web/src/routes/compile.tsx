@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileText, Layers3, ScrollText } from 'lucide-react'
 import { useState } from 'react'
-import type { ReplayReport } from '@/client'
+import type { Blueprint, ReplayReport } from '@/client'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
@@ -18,13 +18,32 @@ import { cn } from '@/lib/utils'
 export const Route = createFileRoute('/compile')({ component: CompilePage })
 
 const modes = [['isolated', 'Isolated variants'], ['shared', 'Shared-paper baseline']] as const
+const policyFields = [['max_shared_families', 'Shared families allowed between papers'], ['max_shared_instances', 'Shared questions allowed between papers'], ['reserve_count', 'Sealed reserves']] as const
+type PolicyKey = (typeof policyFields)[number][0]
 
 function CompilePage() {
   const t = useT()
   const { data } = useScenario()
-  const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], max_shared_families: 0, max_shared_instances: 0, reserve_count: 2, seed: 42 })
+  const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42 })
+  // Edits to the blueprint policy; unedited fields show the latest blueprint version.
+  const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})
+  const savePolicy = useAction<Blueprint>()
   const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
   if (!data) return <Loading />
+  const { version: _, ...blueprint } = data.blueprint
+  const policyValue = (key: PolicyKey) => policy[key] ?? blueprint[key]
+  const run = async () => {
+    // A changed policy is saved as a new blueprint version before compiling with it.
+    if (policyFields.some(([key]) => policyValue(key) !== blueprint[key])) {
+      const content = { ...blueprint, ...Object.fromEntries(policyFields.map(([key]) => [key, policyValue(key)])) }
+      try {
+        await savePolicy.mutateAsync({ path: `/scenarios/${data.scenario.id}/blueprint`, body: content })
+      } catch {
+        return
+      }
+    }
+    compile.mutate({ path: '/compile', body: options })
+  }
   const c = data.compilation
   const shortages = compile.error instanceof ApiError ? ((compile.error.detail as { shortages?: Shortage[] })?.shortages ?? []) : []
   // Recovery replacements belong to their own compilations; list the ones in use with the base papers.
@@ -41,13 +60,17 @@ function CompilePage() {
                 <Button key={mode} size="sm" variant={options.mode === mode ? 'default' : 'outline'} aria-pressed={options.mode === mode} className="h-auto py-1.5 leading-tight whitespace-normal" onClick={() => setOptions({ ...options, mode })}>{label}</Button>
               ))}
             </div>
-            {([['max_shared_families', 'Shared families allowed between papers'], ['max_shared_instances', 'Shared questions allowed between papers'], ['reserve_count', 'Sealed reserves'], ['seed', 'Seed']] as const).map(([key, label]) => (
+            {policyFields.map(([key, label]) => (
               <div key={key} className="mb-3 grid gap-1.5">
                 <Label htmlFor={key} className="text-xs">{label}</Label>
-                <Input id={key} type="number" min={0} value={options[key]} onChange={(e) => setOptions({ ...options, [key]: Number(e.target.value) })} />
+                <Input id={key} type="number" min={0} value={policyValue(key)} onChange={(e) => setPolicy({ ...policy, [key]: Number(e.target.value) })} />
               </div>
             ))}
-            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending} onClick={() => compile.mutate({ path: '/compile', body: options })}><Layers3 /> {compile.isPending ? 'Solving…' : c ? 'Compile again' : 'Compile papers'}</Button>
+            <div className="mb-3 grid gap-1.5">
+              <Label htmlFor="seed" className="text-xs">Seed</Label>
+              <Input id="seed" type="number" min={0} value={options.seed} onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })} />
+            </div>
+            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? 'Solving…' : c ? 'Compile again' : 'Compile papers'}</Button>
             {c && (
               <div className="mt-3 space-y-2">
                 <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{c.solver_status} in {c.solver_seconds.toFixed(2)} s · objective {nf.format(c.solver_objective)} · {c.solver_settings.workers} worker · OR-Tools {c.solver_version} · seed {c.seed}</p>
