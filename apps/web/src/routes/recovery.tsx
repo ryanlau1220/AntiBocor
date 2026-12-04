@@ -61,7 +61,7 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
           <div className="flex flex-wrap items-center gap-3">
             <span className="stamp border-compromise text-compromise">{scopeLabel(incident, scenario)}</span>
             {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><Plus className="size-3" />{itemLabel(scenario, item)}</span>)}
-            <span className="text-sm text-ink-soft">{sat ? 'Paper already sat' : 'Paper not yet sat'} · evidence first seen {new Date(incident.timing.first_seen_at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+            <span className="text-sm text-ink-soft">{sat ? 'Paper already sat' : 'Paper not yet sat'} · {incident.timing.first_seen_at ? `evidence first seen ${new Date(incident.timing.first_seen_at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}` : 'first seen unknown'}</span>
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>

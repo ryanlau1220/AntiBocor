@@ -43,7 +43,7 @@ type Event = { key: string; at: string; title: string; detail?: string; icon: ty
 function timelineEvents(incident: Incident, scenario: Scenario): Event[] {
   const events: Event[] = []
   const plans = scenario.recovery_plans.filter((p) => p.incident_id === incident.id)
-  events.push({ key: 'submitted', at: incident.timing.submitted_at, title: 'Evidence submitted', detail: incident.evidence.filename, icon: FileUp })
+  events.push({ key: 'submitted', at: incident.timing.submitted_at, title: 'Evidence submitted', detail: incident.evidence[0].filename, icon: FileUp })
   if (incident.report) events.push({ key: 'matched', at: incident.created_at, title: 'Content matched', detail: 'The forensic report identified the exposed content.', icon: ScanSearch })
   for (const decision of [...(incident.decisions ?? [])].sort((a, b) => a.at.localeCompare(b.at))) {
     if (decision.action === 'confirmed')
