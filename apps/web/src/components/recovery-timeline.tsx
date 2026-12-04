@@ -12,7 +12,7 @@ const stampByStatus: Record<Incident['status'], { tone: 'neutral' | 'uncertain' 
 }
 
 /** The incident timeline (REC-07), derived only from recorded timestamps: evidence submission, the forensic
- * report, each recorded decision (scope confirmed, scope expanded), the earliest saved plan and each applied
+ * report (dated when it was analysed), each recorded decision (scope confirmed, scope expanded), the earliest saved plan and each applied
  * plan, dated by the deployment change it caused. No event is fabricated from local time. */
 export function IncidentTimeline({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const events = timelineEvents(incident, scenario)
@@ -44,7 +44,7 @@ function timelineEvents(incident: Incident, scenario: Scenario): Event[] {
   const events: Event[] = []
   const plans = scenario.recovery_plans.filter((p) => p.incident_id === incident.id)
   events.push({ key: 'submitted', at: incident.timing.submitted_at, title: 'Evidence submitted', detail: incident.evidence.filename, icon: FileUp })
-  if (incident.report) events.push({ key: 'matched', at: incident.created_at, title: 'Content matched', detail: 'The forensic report identified the exposed content.', icon: ScanSearch })
+  if (incident.report && incident.analysed_at) events.push({ key: 'matched', at: incident.analysed_at, title: 'Content matched', detail: 'The forensic report identified the exposed content.', icon: ScanSearch })
   for (const decision of [...(incident.decisions ?? [])].sort((a, b) => a.at.localeCompare(b.at))) {
     if (decision.action === 'confirmed')
       events.push({ key: `confirmed-${decision.at}`, at: decision.at, title: 'Scope confirmed', detail: `${scopeLabel(incident, scenario)} · ${decision.sitting_status === 'sat' ? 'paper already sat' : 'paper not yet sat'}`, icon: ShieldCheck })

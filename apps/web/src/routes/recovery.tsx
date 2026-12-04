@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CircleCheck, CircleHelp, FileText, Layers3, LockKeyhole, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleCheck, Download, CircleHelp, FileText, Layers3, LockKeyhole, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
@@ -60,6 +60,7 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
   return (
     <div className="space-y-6">
       <IncidentTimeline incident={incident} scenario={scenario} />
+      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><Download /> Download incident report</a></Button>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
