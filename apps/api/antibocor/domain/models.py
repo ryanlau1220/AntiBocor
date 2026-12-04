@@ -281,9 +281,20 @@ class Blueprint(StrictModel):
     max_shared_instances: int = Field(default=0, ge=0)
 
 
+class StandardRef(StrictModel):
+    """A content standard of an official curriculum document, with its title as printed there."""
+    curriculum: str = Field(min_length=1, max_length=120)
+    code: str = Field(pattern=r"^\d{1,2}\.\d{1,2}$")
+    title: str = Field(min_length=1, max_length=120)
+
+
 class Objective(StrictModel):
+    """A blueprint objective. The description and Malay keywords use curriculum vocabulary, so retrieval finds the standards that teach it."""
     id: str = Field(min_length=1, max_length=100)
     title: BilingualText
+    description: BilingualText
+    keywords_ms: list[str] = Field(min_length=1, max_length=12)
+    standards: list[StandardRef] = Field(max_length=12)
     curriculum_ref: str = Field(min_length=1, max_length=120)
 
 

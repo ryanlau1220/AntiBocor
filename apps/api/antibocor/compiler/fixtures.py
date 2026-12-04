@@ -7,17 +7,56 @@ from datetime import datetime, timedelta, timezone
 
 from antibocor.domain.models import (
     Batch, BilingualText, Blueprint, BlueprintSlot, Centre, CompileRequest, Derived, Distractor, Label, MultipleChoiceFamily, NumericFamily, Objective,
-    Parameter, Quantity, QuestionFamily, Sitting, SourceRef, StorageSite,
+    Parameter, Quantity, QuestionFamily, Sitting, SourceRef, StandardRef, StorageSite,
 )
 
 SOURCE_ID = "synthetic-curriculum-v2"
 MYT = timezone(timedelta(hours=8))
 
+# Standard codes and titles are as printed in the BPK DSKP KSSM Mathematics Form 4 and 5, English edition
+# (2019; PDF sha256 1de8ad1c…, 138 pages), imported locally and never redistributed. Its Form 5 direct-variation
+# learning standards are printed 1.0.1 to 1.0.4 under content standard 1.1.
+DSKP_F4 = "DSKP KSSM Mathematics Form 4 (2019, English edition)"
+DSKP_F5 = "DSKP KSSM Mathematics Form 5 (2019, English edition)"
 OBJECTIVES = [
-    Objective(id="algebra.linear", title=BilingualText(ms="Persamaan linear dalam satu pemboleh ubah", en="Linear equations in one variable"), curriculum_ref=f"{SOURCE_ID} §1"),
-    Objective(id="relations.variation", title=BilingualText(ms="Ubahan", en="Variation"), curriculum_ref=f"{SOURCE_ID} §2"),
-    Objective(id="consumer.money", title=BilingualText(ms="Matematik pengguna", en="Consumer mathematics"), curriculum_ref=f"{SOURCE_ID} §3"),
-    Objective(id="measurement.motion", title=BilingualText(ms="Laju, jarak dan masa", en="Speed, distance and time"), curriculum_ref=f"{SOURCE_ID} §4"),
+    # Forms 4 and 5 have no linear-equations-in-one-variable topic; it is taught in lower secondary.
+    Objective(id="algebra.linear", title=BilingualText(ms="Persamaan linear dalam satu pemboleh ubah", en="Linear equations in one variable"),
+              description=BilingualText(
+                  ms="Membentuk dan menyelesaikan persamaan linear dalam satu pemboleh ubah, termasuk persamaan dengan tanda kurung, pecahan dan pemboleh ubah "
+                     "pada kedua-dua belah. Menulis ungkapan algebra daripada situasi harian dan menyemak penyelesaian secara penggantian.",
+                  en="Form and solve linear equations in one variable, including equations with brackets, fractions and the variable on both sides. "
+                     "Write algebraic expressions from everyday situations and check the solution by substitution."),
+              keywords_ms=["persamaan linear", "pemboleh ubah", "ungkapan algebra", "penyelesaian", "penggantian"], standards=[],
+              curriculum_ref=f"{SOURCE_ID} §1"),
+    Objective(id="relations.variation", title=BilingualText(ms="Ubahan", en="Variation"),
+              description=BilingualText(
+                  ms="Menerangkan maksud ubahan langsung, ubahan songsang dan ubahan bergabung, serta menentukan hubungan antara dua atau lebih pemboleh ubah. "
+                     "Menentukan pemalar ubahan daripada satu pasangan nilai dan menyelesaikan masalah yang melibatkan ubahan.",
+                  en="Explain the meaning of direct, inverse and combined (joint) variation and determine the relation between two or more variables. "
+                     "Determine the constant of variation from one pair of values and solve problems involving variation."),
+              keywords_ms=["ubahan langsung", "ubahan songsang", "ubahan bergabung", "pemalar ubahan"],
+              standards=[StandardRef(curriculum=DSKP_F5, code="1.1", title="Direct Variation"), StandardRef(curriculum=DSKP_F5, code="1.2", title="Inverse Variation"),
+                         StandardRef(curriculum=DSKP_F5, code="1.3", title="Combined variation")],
+              curriculum_ref=f"{SOURCE_ID} §2"),
+    Objective(id="consumer.money", title=BilingualText(ms="Matematik pengguna", en="Consumer mathematics"),
+              description=BilingualText(
+                  ms="Pengurusan kewangan peribadi: simpanan, pelaburan, faedah, kredit dan hutang. Insurans, termasuk premium, deduktibel dan ko-insurans, "
+                     "serta percukaian: mengira cukai jualan, cukai pendapatan dan cukai lain dalam ringgit (RM).",
+                  en="Personal financial management: savings, investment, interest, credit and debt. Insurance, including premiums, deductibles and co-insurance, "
+                     "and taxation: calculating sales tax, income tax and other taxes in ringgit (RM)."),
+              keywords_ms=["pengurusan kewangan", "simpanan", "pelaburan", "faedah", "kredit dan hutang", "insurans", "percukaian", "cukai"],
+              standards=[StandardRef(curriculum=DSKP_F4, code="10.1", title="Financial Planning and Management"),
+                         StandardRef(curriculum=DSKP_F5, code="3.1", title="Risk and insurance coverage"), StandardRef(curriculum=DSKP_F5, code="4.1", title="Taxation")],
+              curriculum_ref=f"{SOURCE_ID} §3"),
+    Objective(id="measurement.motion", title=BilingualText(ms="Laju, jarak dan masa", en="Speed, distance and time"),
+              description=BilingualText(
+                  ms="Graf gerakan: melukis dan mentafsir graf jarak-masa dan graf laju-masa. Mengira laju, laju purata, jarak dan masa, serta pecutan "
+                     "dan jarak yang dilalui daripada luas di bawah graf laju-masa.",
+                  en="Graphs of motion: draw and interpret distance-time and speed-time graphs. Calculate speed, average speed, distance and time, "
+                     "and acceleration and the distance travelled from the area under a speed-time graph."),
+              keywords_ms=["graf gerakan", "laju", "pecutan", "graf jarak-masa", "graf laju-masa"],
+              standards=[StandardRef(curriculum=DSKP_F4, code="7.1", title="Distance-Time Graphs"), StandardRef(curriculum=DSKP_F4, code="7.2", title="Speed-Time Graphs")],
+              curriculum_ref=f"{SOURCE_ID} §4"),
 ]
 CHUNKS = {"algebra.linear": "sec-1-linear", "relations.variation": "sec-2-variation", "consumer.money": "sec-3-consumer", "measurement.motion": "sec-4-motion"}
 MARKS = {"algebra.linear": 3, "relations.variation": 3, "consumer.money": 3, "measurement.motion": 2}
