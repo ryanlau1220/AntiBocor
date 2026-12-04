@@ -23,6 +23,7 @@ class CompileOptions(StrictModel):
     max_shared_instances: int = Field(default=0, ge=0, le=20)
     reserve_count: int = Field(default=2, ge=0, le=5)
     seed: int = Field(default=42, ge=0, le=2147483647)
+    excluded_family_ids: list[str] = Field(default_factory=list, max_length=200)  # added to the confirmed exposures
 
 
 @router.post("/api/compile", response_model=Compilation)
@@ -33,6 +34,7 @@ def compile_forms(options: CompileOptions):
         request.blueprint.max_shared_families = options.max_shared_families
         request.blueprint.max_shared_instances = options.max_shared_instances
         request.reserve_count, request.seed = options.reserve_count, options.seed
+        request.excluded_family_ids = sorted({*request.excluded_family_ids, *options.excluded_family_ids})
         try:
             compilation = compile_exam(request)
         except CompilationError as exc:

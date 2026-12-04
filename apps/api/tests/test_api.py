@@ -180,6 +180,13 @@ def test_infeasible_compile_publishes_nothing_and_evidence_is_validated(client):
     assert client.post("/api/evidence", files={"file": ("x.txt", b"text", "text/plain")}, data={"first_seen_at": "2999-01-01T00:00"}).status_code == 422
 
 
+def test_compile_leaves_out_the_requested_families(client):
+    compilation = client.post("/api/compile", json={"excluded_family_ids": ["demo.motion.001"]}).json()
+    used = {item["family_id"] for form in compilation["forms"] for item in form["instances"]}
+    assert {f"demo.motion.00{n}" for n in range(2, 7)} <= used and "demo.motion.001" not in used
+    assert client.post("/api/compile", json={"excluded_family_ids": ["demo.motion.001", "demo.motion.002"]}).status_code == 422
+
+
 def test_resit_keeps_its_own_sitting_and_subsequent_timing_is_not_misreported(client):
     from io import BytesIO
     import pdfplumber
