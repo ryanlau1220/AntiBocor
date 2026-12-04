@@ -56,12 +56,13 @@ def edit(draft, ranges=None):
 
 def test_sources_are_exposed_only_as_summaries(client, tmp_path):
     summary = import_standards(client, tmp_path)
-    assert set(summary) == {"id", "revision_id", "title", "attribution", "license", "sha256", "chunks", "standards"}
-    assert summary["standards"] == 4 and summary["attribution"] == "Synthetic test document"
+    assert set(summary) == {"id", "revision_id", "title", "attribution", "license", "sha256", "chunks", "standards", "synthetic"}
+    assert summary["standards"] == 4 and summary["attribution"] == "Synthetic test document" and summary["synthetic"] is False
     assert client.post("/api/sources/import", files={"file": ("dskp.pdf", standards_pdf(tmp_path), "application/pdf")}).status_code == 422
     sources = client.get("/api/scenario").json()["sources"]
     assert {s["id"] for s in sources} >= {summary["id"], "synthetic-curriculum-v2"}
     assert all("text" not in s and isinstance(s["chunks"], int) for s in sources)
+    assert next(s for s in sources if s["id"] == "synthetic-curriculum-v2")["synthetic"] is True
     assert client.get(f"/api/sources/{summary['id']}/chunks/p1-1-1-1").status_code == 404
 
 

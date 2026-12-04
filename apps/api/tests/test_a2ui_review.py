@@ -53,7 +53,7 @@ def test_surface_shows_source_wording_samples_and_every_check():
     assert [c["id"] for c in items.values() if c["component"] == "Card"] == ["source", "wording", "quantities", "structure", "working", "samples", "checks"]
     assert "2.1.1 · p. 3 · match 0.81 (lexical 1.00, semantic 0.62)" in texts
     assert d.retrieved[0].excerpt in texts and len(d.retrieved[0].excerpt) <= 200
-    assert f"{DEFAULT_SOURCE.title} — {DEFAULT_SOURCE.attribution}" in texts
+    assert f"{DEFAULT_SOURCE.title} — {DEFAULT_SOURCE.attribution}" in texts and "Synthetic curriculum, not an official document" in texts
     row = items["wording_row"]
     columns = [items[c] for c in row["children"]]
     assert row["component"] == "Row" and [(c["component"], c["weight"]) for c in columns] == [("Column", 1), ("Column", 1)]

@@ -132,6 +132,8 @@ def review_messages(draft: Draft) -> list[dict]:
         source.append(s.text(f"src_{i}_ref", f"{c.code or c.chunk_id}{page} · match {c.score:.2f} (lexical {c.lexical:.2f}, semantic {c.semantic:.2f})", caption=True))
         source.append(s.text(f"src_{i}", c.excerpt))
     source.append(s.text("src_attribution", f"{draft.source.title} — {draft.source.attribution}", caption=True))
+    if draft.source.synthetic:
+        source.append(s.text("src_synthetic", "Synthetic curriculum, not an official document", caption=True))
     cards = [s.card("source", "Source", source)]
     if family:
         languages = [s.group(f"wording_{lang}", "Column", [s.text(f"wording_{lang}_head", label, caption=True), s.text(f"wording_{lang}_stem", getattr(family.stem, lang), limit=600)], weight=1)

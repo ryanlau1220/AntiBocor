@@ -49,6 +49,7 @@ class SourceSummary(StrictModel):
     sha256: str
     chunks: int
     standards: int
+    synthetic: bool
 
 
 MAX_CHUNKS = 200
@@ -68,7 +69,7 @@ def excerpt(text: str, limit: int = 200) -> str:
 
 def summarize(source: Source) -> SourceSummary:
     return SourceSummary(id=source.id, revision_id=source.revision_id, title=source.title, attribution=source.attribution, license=source.license, sha256=source.sha256,
-                         chunks=len(source.chunks), standards=sum(1 for c in source.chunks if c.code))
+                         chunks=len(source.chunks), standards=sum(1 for c in source.chunks if c.code), synthetic="synthetic" in source.license.casefold())
 
 
 def make_source(source_id: str, title: str, text: str, license: str, attribution: str) -> Source:
