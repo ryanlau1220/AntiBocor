@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from datetime import datetime
 import hashlib
 import json
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, ValidationError
@@ -92,10 +93,33 @@ class Draft(StrictModel):
     approved_version: int | None
     approved_inventory_sha256: str | None
     family_record_id: str | None
+    origin: Literal["live", "pregenerated"] = "live"  # pregenerated: recorded from a real local run and seeded on reset
 
     @property
     def current(self) -> Revision:
         return self.revisions[-1]
+
+
+def origin_label(draft: Draft) -> str | None:
+    """What a pre-generated draft is, for every surface that shows it; None for live drafts."""
+    if draft.origin == "live":
+        return None
+    model = draft.attempts[0].model if draft.attempts else "an unknown model"
+    return f"Pre-generated draft from a recorded local run on {draft.created_at:%-d %B %Y} with {model} (not live inference)"
+
+
+PREGENERATED = Path(__file__).with_name("pregenerated")
+
+
+def pregenerated(source: SourceSummary) -> list[Draft]:
+    """The recorded drafts in ``pregenerated/``, back in their state before approval and citing the seeded ``source``."""
+    drafts = []
+    for path in sorted(PREGENERATED.glob("*.json")):
+        draft = Draft.model_validate_json(path.read_text(encoding="utf-8"))
+        drafts.append(draft.model_copy(update={"origin": "pregenerated", "status": "validated" if draft.current.validation.passed else "failed",
+                                               "decided_at": None, "approved_version": None,
+                                               "approved_inventory_sha256": None, "family_record_id": None, "source": source}))
+    return drafts
 
 
 class ParameterEdit(StrictModel):

@@ -10,7 +10,8 @@ from uuid import uuid4
 from antibocor.compiler.fixtures import OBJECTIVES, demo_batches, demo_families, demo_request, demo_sites
 from antibocor.domain.models import Compilation, CompileRequest, Objective
 from antibocor.persistence import artifacts, db, repository
-from antibocor.studio.sources import DEFAULT_SOURCE
+from antibocor.studio import drafts
+from antibocor.studio.sources import DEFAULT_SOURCE, summarize
 
 OPEN_STATUSES = {"confirmed", "planned", "resolved"}
 epoch = uuid4().hex
@@ -18,9 +19,12 @@ epoch = uuid4().hex
 
 def seed(session) -> None:
     repository.add_network(session, demo_sites(), demo_batches())
-    repository.add_source(session, DEFAULT_SOURCE.model_copy(update={"revision_id": uuid4().hex}))
+    source = DEFAULT_SOURCE.model_copy(update={"revision_id": uuid4().hex})
+    repository.add_source(session, source)
     for family in demo_families():
         repository.add_family(session, family)
+    for draft in drafts.pregenerated(summarize(source)):
+        repository.save_draft(session, draft)
 
 
 def reset(session) -> None:

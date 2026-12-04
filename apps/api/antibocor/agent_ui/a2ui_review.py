@@ -19,7 +19,7 @@ from referencing import Registry, Resource
 
 from antibocor.compiler.service import answer_text
 from antibocor.domain.models import MultipleChoiceFamily
-from antibocor.studio.drafts import Draft
+from antibocor.studio.drafts import Draft, origin_label
 from antibocor.studio.gates import CHECK_LABELS
 
 CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -135,6 +135,9 @@ def review_messages(draft: Draft) -> list[dict]:
     if draft.source.synthetic:
         source.append(s.text("src_synthetic", "Synthetic curriculum, not an official document", caption=True))
     cards = [s.card("source", "Source", source)]
+    label = origin_label(draft)
+    if label:
+        cards.insert(0, s.card("origin", label, []))
     if family:
         languages = [s.group(f"wording_{lang}", "Column", [s.text(f"wording_{lang}_head", label, caption=True), s.text(f"wording_{lang}_stem", getattr(family.stem, lang), limit=600)], weight=1)
                      for lang, label in (("ms", "Bahasa Melayu"), ("en", "English"))]
