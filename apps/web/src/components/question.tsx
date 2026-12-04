@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import type { QuestionInstance } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { StructuredBody } from './structured-question'
 
 /** KaTeX output for math produced by the server's typed expression renderer. */
 export function MathBlock({ latex, className, display }: { latex: string; className?: string; display?: boolean }) {
@@ -41,7 +42,8 @@ export function Question({ item, number, showAnswer, compact, tone }: { item: Qu
             })}
           </ol>
         )}
-        {showAnswer && <p className="font-mono text-xs text-verified">{t.question.answer} {item.kind === 'multiple_choice' ? `${item.key} · ` : ''}{answerText(item)}</p>}
+        {item.kind === 'structured' && <StructuredBody table={item.table} parts={item.parts} showAnswer={showAnswer} answer={(part) => `${t.question.answer} ${answerText({ answer: part.answer, answer_unit: part.answer_unit })}`} />}
+        {showAnswer && item.kind !== 'structured' && <p className="font-mono text-xs text-verified">{t.question.answer} {item.kind === 'multiple_choice' ? `${item.key} · ` : ''}{answerText(item)}</p>}
       </div>
       <span className="font-mono text-[10.5px] whitespace-nowrap text-muted-foreground">[{item.marks}]</span>
     </div>

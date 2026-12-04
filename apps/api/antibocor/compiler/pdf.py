@@ -17,7 +17,7 @@ import typst
 
 from antibocor.compiler.blueprints import assign, slot_specs
 from antibocor.compiler.service import answer_text, with_unit
-from antibocor.domain.models import OPTION_LABELS, Compilation, ExamForm, MultipleChoiceInstance
+from antibocor.domain.models import OPTION_LABELS, Compilation, ExamForm, MultipleChoiceInstance, StructuredInstance
 
 TEMPLATES = Path(__file__).with_name("templates")
 FONTS = TEMPLATES / "fonts"
@@ -41,6 +41,29 @@ def _math(item) -> str | None:
     return item.math["typst"]
 
 
+def _table(item) -> dict | None:
+    """The table or chart exactly as rendered on the instance; cell names are internal and stay out of the payload."""
+    if not isinstance(item, StructuredInstance) or item.table is None:
+        return None
+    table = item.table
+    texts = lambda t: {"ms": t.ms, "en": t.en}  # noqa: E731
+    return {"display": table.display, "label_header": texts(table.label_header), "columns": [texts(c) for c in table.columns], "description": texts(table.description),
+            "rows": [{"label": texts(row.label), "cells": [{"value": cell.value} for cell in row.cells]} for row in table.rows]}
+
+
+def _parts(item, marking: bool) -> list[dict]:
+    """The lettered parts. Answers and working enter only the marking-scheme payload."""
+    if not isinstance(item, StructuredInstance):
+        return []
+    parts = []
+    for part, step in zip(item.parts, item.working):
+        entry = {"letter": part.letter, "prompt": {"ms": part.prompt.ms, "en": part.prompt.en}, "marks": part.marks}
+        if marking:
+            entry |= {"answer": with_unit(part.answer, part.answer_unit), "working": {"text": step.text, "value": step.value}}
+        parts.append(entry)
+    return parts
+
+
 def _payload(compilation: Compilation, form: ExamForm, marking: bool) -> dict:
     batch = next((b for b in compilation.batches if b.id == form.batch_id), None)
     site = next(s for s in compilation.storage_sites if s.id == form.storage_site_id)
@@ -59,7 +82,8 @@ def _payload(compilation: Compilation, form: ExamForm, marking: bool) -> dict:
     for number, item in enumerate(form.instances, 1):
         choice = isinstance(item, MultipleChoiceInstance)
         options = [{"label": label, "text": with_unit(value, item.answer_unit)} for label, value in zip(OPTION_LABELS, item.options)] if choice else []
-        question = {"number": number, "kind": item.kind, "prompt": {"ms": item.prompt.ms, "en": item.prompt.en}, "math": _math(item), "marks": item.marks, "options": options}
+        question = {"number": number, "kind": item.kind, "prompt": {"ms": item.prompt.ms, "en": item.prompt.en}, "math": _math(item), "marks": item.marks, "options": options,
+                    "table": _table(item), "parts": _parts(item, marking)}
         section = section_by_item.get(item.id)
         if section and section != previous_section:
             title = section_titles[section]

@@ -11,7 +11,15 @@
     text(size: 11pt, weight: "bold")[#q.section.ms / #q.section.en]
   }
   v(4mm)
-  if q.kind == "multiple_choice" {
+  if q.kind == "structured" {
+    question(q, {
+      structured-table(q)
+      parts(q, with-answers: true)
+      pad(left: 10mm)[
+        #text(size: 8.5pt)[Beri markah bagi setiap bahagian; terima jawapan susulan yang betul berdasarkan jawapan bahagian terdahulu. / Award marks per part; accept correct follow-through from an earlier part's answer.]
+      ]
+    })
+  } else if q.kind == "multiple_choice" {
     question(q, {
       options(q, key: q.key)
       pad(left: 10mm)[

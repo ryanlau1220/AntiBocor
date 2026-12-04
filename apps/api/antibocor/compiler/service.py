@@ -21,8 +21,9 @@ from antibocor.compiler.fairness import fairness_report
 from antibocor.domain.expressions import PLACEHOLDER, Relation, canonical, evaluate, fill, operations, parse_expression, parse_relation, render, to_sympy
 from antibocor.domain.models import (
     OPTION_LABELS, BilingualText, BlueprintContent, Compilation, CompileRequest, ExamForm, MultipleChoiceFamily, MultipleChoiceInstance, NumericInstance,
-    Objective, PaperMode, QuestionFamily, QuestionInstance, SolverSettings, WorkingStep,
+    Objective, PaperMode, QuestionFamily, QuestionInstance, RenderedCell, RenderedPart, RenderedRow, RenderedTable, SolverSettings, StructuredFamily, StructuredInstance, WorkingStep,
 )
+from antibocor.domain.units import UNITS
 
 MAX_VALUE = 1_000_000
 WHOLE = re.compile(r"[1-9][0-9]*")
@@ -108,8 +109,15 @@ def _build(family: QuestionFamily, sampled: dict[str, int]) -> QuestionInstance 
             return None
         working.append(WorkingStep(label=step.label, text=render(parse_expression(step.expression), shown, family.unknown, "text"), value=str(int(result)), marks=step.marks))
     prompt = BilingualText(ms=fill(family.stem.ms, shown), en=fill(family.stem.en, shown))
-    math = None
+    table = parts = None
     stem = prompt
+    if isinstance(family, StructuredFamily):
+        built = _structured(family, values, shown)
+        if built is None:
+            return None
+        table, parts, working = built
+        stem = BilingualText(ms=_stem_text(prompt.ms, table, parts, "ms"), en=_stem_text(prompt.en, table, parts, "en"))
+    math = None
     if family.show_relation:
         text = render(relation, shown, family.unknown, "text")
         math = {"latex": render(relation, shown, family.unknown, "latex"), "typst": render(relation, shown, family.unknown, "typst"), "text": text}
@@ -119,8 +127,11 @@ def _build(family: QuestionFamily, sampled: dict[str, int]) -> QuestionInstance 
     fields = dict(id=f"item-{fingerprint[:20]}", family_id=family.family_id, family_version=family.version, objective_id=family.objective_id,
                   structure=shape, relation=family.relation, unknown=family.unknown, values=values, prompt=prompt, stem=stem, math=math,
                   answer=str(answer), answer_unit=family.answer_unit, marks=family.marks, cognitive_level=family.cognitive_level,
-                  operations=operations(relation), shown_values=len(family.shown_names()), working=working, fingerprint=fingerprint, validation_passed=False)
-    if choices is None:
+                  operations=sum(operations(parse_relation(part.relation)) for part in family.parts) if parts else operations(relation),
+                  shown_values=len(family.given_names()), working=working, fingerprint=fingerprint, validation_passed=False)
+    if parts:
+        item = StructuredInstance(**fields, table=table, parts=parts)
+    elif choices is None:
         item = NumericInstance(**fields)
     else:
         # The option order is fixed by the instance itself, so a rebuild prints the same paper.
@@ -130,6 +141,42 @@ def _build(family: QuestionFamily, sampled: dict[str, int]) -> QuestionInstance 
     if not validate_instance(item):
         return None
     return item.model_copy(update={"validation_passed": True})
+
+
+def _structured(family: StructuredFamily, values: dict[str, int], shown: dict[str, int]):
+    """The rendered table, the parts with their answers, and one marking step per part; None when a part's answer is not a positive whole number."""
+    rendered = None
+    if family.table:
+        table = family.table
+        rows = [RenderedRow(label=row.label, cells=[RenderedCell(name=name, value=str(values[name])) for name in row.cells]) for row in table.rows]
+        rendered = RenderedTable(display=table.display, label_header=table.label_header, columns=table.columns, rows=rows, description=_describe_table(table, rows))
+    parts, working = [], []
+    for index, part in enumerate(family.parts):
+        value = values[part.unknown]
+        if value <= 0:
+            return None
+        letter = "abcd"[index]
+        unit = family.quantity(part.unknown).unit
+        parts.append(RenderedPart(letter=letter, prompt=BilingualText(ms=fill(part.prompt.ms, shown), en=fill(part.prompt.en, shown)), marks=part.marks, unknown=part.unknown,
+                                  relation=part.relation, answer=str(value), answer_unit=UNITS[unit].symbol if unit else None))
+        text = render(parse_expression(part.expression), shown, part.unknown, "text")
+        working.append(WorkingStep(label=BilingualText(ms=f"Bahagian ({letter})", en=f"Part ({letter})"), text=text, value=str(value), marks=part.marks))
+    return rendered, parts, working
+
+
+def _describe_table(table, rows: list[RenderedRow]) -> BilingualText:
+    """Every value of the table or chart in words, so a reader who cannot see the graphic has the same data."""
+    kind = {"table": ("Jadual", "Table"), "bar_chart": ("Carta palang", "Bar chart")}[table.display]
+    def line(lang: str) -> str:
+        entries = "; ".join(f"{getattr(row.label, lang)}: " + ", ".join(f"{getattr(column, lang)} {cell.value}" for column, cell in zip(table.columns, row.cells)) for row in rows)
+        return f"{kind[0 if lang == 'ms' else 1]} ({getattr(table.label_header, lang)}). {entries}."
+    return BilingualText(ms=line("ms"), en=line("en"))
+
+
+def _stem_text(prompt: str, table: RenderedTable | None, parts: list[RenderedPart], language: str) -> str:
+    """The whole question as one text, so forensics compares every number a leak could show."""
+    segments = [prompt, getattr(table.description, language)] if table else [prompt]
+    return " ".join([*segments, *(f"({part.letter}) {getattr(part.prompt, language)} [{part.marks}]" for part in parts)])
 
 
 def _options_valid(item: MultipleChoiceInstance, relation: Relation) -> bool:
@@ -177,9 +224,35 @@ def validate_instance(item: QuestionInstance) -> bool:
             return False
         if item.working and Fraction(item.working[-1].value) != Fraction(item.answer):
             return False
+        if isinstance(item, StructuredInstance) and not _parts_valid(item):
+            return False
         return Fraction(item.answer) == Fraction(item.values[item.unknown])
     except (ValueError, TypeError, KeyError, ZeroDivisionError, sp.SympifyError):
         return False
+
+
+def _solves(relation_text: str, values: dict[str, int], unknown: str, answer: int) -> bool:
+    """SymPy solves the relation for the unknown, given every other value, and finds exactly the answer."""
+    relation = parse_relation(relation_text)
+    symbol = sp.Symbol(unknown, real=True)
+    mapping = {name: (symbol if name == unknown else sp.Integer(value)) for name, value in values.items()}
+    solutions = sp.solve(sp.Eq(to_sympy(relation.left, mapping), to_sympy(relation.right, mapping)), symbol)
+    return len(solutions) == 1 and solutions[0].is_real is True and sp.nsimplify(solutions[0]) == sp.Integer(answer)
+
+
+def _parts_valid(item: StructuredInstance) -> bool:
+    """Each part's answer is solved independently from its own relation; marks add up; the table shows the very values the solution used."""
+    if sum(part.marks for part in item.parts) != item.marks or [w.value for w in item.working] != [part.answer for part in item.parts]:
+        return False
+    if (item.parts[-1].answer, item.parts[-1].unknown) != (item.answer, item.unknown):
+        return False
+    if any(not _solves(part.relation, item.values, part.unknown, int(part.answer)) or int(part.answer) != item.values[part.unknown] for part in item.parts):
+        return False
+    if any("{" in getattr(part.prompt, lang) or "}" in getattr(part.prompt, lang) for part in item.parts for lang in ("ms", "en")):
+        return False
+    if item.table and any(cell.value != str(item.values[cell.name]) for row in item.table.rows for cell in row.cells):
+        return False
+    return True
 
 
 def generate_instances(family: QuestionFamily, seed: int = 42, limit: int = 30, *, excluded_instance_ids: Sequence[str] = ()) -> list[QuestionInstance]:
@@ -248,6 +321,37 @@ def check_blueprint(content: BlueprintContent, families: Sequence[QuestionFamily
                           requirements=requirements(specs, items, papers, content.max_shared_families))
 
 
+STRUCTURAL_METRICS = {
+    "operations": lambda item: item.operations,
+    "shown_values": lambda item: item.shown_values,
+    "multiple_choice": lambda item: int(item.kind == "multiple_choice"),
+    "knowledge": lambda item: int(item.cognitive_level == "knowledge"),
+    "application": lambda item: int(item.cognitive_level == "application"),
+    "reasoning": lambda item: int(item.cognitive_level == "reasoning"),
+}
+
+
+def _on_form(form: ExamForm, objective: str, metric: str) -> int:
+    return sum(STRUCTURAL_METRICS[metric](item) for item in form.instances if item.objective_id == objective)
+
+
+def _spread_plan(items: Sequence[QuestionInstance], specs, existing_forms: Sequence[ExamForm]) -> list[tuple[str, str, list[int], int]]:
+    """Per objective and metric: the value of each pool item and the largest spread the metric can show between two papers.
+
+    A paper holds as many questions of an objective as the blueprint asks, so no paper can total more than the
+    largest values of that many items (or of a paper already in use); the spread variable ranges over that bound.
+    """
+    plan = []
+    for objective in dict.fromkeys(spec.objective_id for spec in specs):
+        places = sum(spec.count for spec in specs if spec.objective_id == objective)
+        for metric, value in STRUCTURAL_METRICS.items():
+            weights = [value(item) if item.objective_id == objective else 0 for item in items]
+            bound = max([sum(sorted(weights, reverse=True)[:places]), *(_on_form(form, objective, metric) for form in existing_forms)])
+            if bound:
+                plan.append((objective, metric, weights, bound))
+    return plan
+
+
 def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] = ()) -> Compilation:
     families = usable_families(request.families, request.excluded_family_ids)
     if len({f.family_id for f in families}) != len(families):
@@ -287,7 +391,8 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
     # the kind spread cannot exceed the questions on one paper, so with every
     # sharing penalty scaled past it, balance never outweighs exposing a candidate.
     longest = max([sum(spec.count for spec in specs), *(len(form.instances) for form in existing_forms)])
-    scale = KIND_BALANCE_WEIGHT * longest + 1
+    spreads = _spread_plan(items, specs, existing_forms) if request.structural_balance else []
+    scale = KIND_BALANCE_WEIGHT * longest + sum(bound for _, _, _, bound in spreads) + 1
     family_weight, instance_weight = FAMILY_SHARE_WEIGHT * scale, INSTANCE_SHARE_WEIGHT * scale
     model = cp_model.CpModel()
     x = {(f, j): model.new_bool_var(f"f{f}_i{j}") for f in range(nforms) for j in range(len(items))}
@@ -357,7 +462,17 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
     for count in counts:
         model.add(most >= count)
         model.add(fewest <= count)
-    model.minimize(sum(penalties) + KIND_BALANCE_WEIGHT * (most - fewest))
+    balance = [KIND_BALANCE_WEIGHT * (most - fewest)]
+    for objective, metric, weights_by_item, bound in spreads:
+        members = [j for j, item in enumerate(items) if item.objective_id == objective and weights_by_item[j]]
+        totals = [sum(weights_by_item[j] * x[f, j] for j in members) for f in range(nforms)]
+        totals += [_on_form(form, objective, metric) for form in existing_forms]
+        high, low = model.new_int_var(0, bound, f"high_{objective}_{metric}"), model.new_int_var(0, bound, f"low_{objective}_{metric}")
+        for total in totals:
+            model.add(high >= total)
+            model.add(low <= total)
+        balance.append(high - low)
+    model.minimize(sum(penalties) + sum(balance))
     solver = cp_model.CpSolver()
     solver.parameters.max_deterministic_time = request.deterministic_time_limit
     solver.parameters.max_time_in_seconds = WALL_CLOCK_LIMIT_SECONDS
@@ -382,10 +497,12 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
     settings = SolverSettings(deterministic_time_limit=solver.parameters.max_deterministic_time, time_limit_seconds=solver.parameters.max_time_in_seconds,
                               workers=solver.parameters.num_search_workers, random_seed=solver.parameters.random_seed,
                               family_share_weight=family_weight, instance_share_weight=instance_weight, kind_balance_weight=KIND_BALANCE_WEIGHT,
+                              structural_balance=request.structural_balance, balance_scale=scale, balance_terms=len(spreads),
                               paper_weights={**{form.id: weights[source] for form, source in zip(forms, sources)}, **{form.id: total for form in existing_forms}})
     return Compilation(id=compilation_id, mode=request.mode, blueprint=request.blueprint, batches=request.batches, storage_sites=request.storage_sites, forms=forms, seed=request.seed,
                        solver_status=solver.status_name(status), solver_seconds=solver.wall_time, solver_deterministic_time=solver.deterministic_time,
-                       solver_objective=int(round(solver.objective_value)), solver_settings=settings, fairness=fairness_report([*forms, *existing_forms]),
+                       solver_objective=int(round(solver.objective_value)), solver_best_bound=solver.best_objective_bound,
+                       solver_balance_cost=int(round(solver.value(sum(balance)))), solver_settings=settings, fairness=fairness_report([*forms, *existing_forms]),
                        solver_version=ortools.__version__)
 
 

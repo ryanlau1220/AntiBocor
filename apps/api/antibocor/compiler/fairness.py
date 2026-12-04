@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 
 from antibocor.domain.models import ExamForm, FairnessFlag, FairnessReport, FairnessTolerances, PaperProfile, QuestionProfile
 
-KIND_LABELS = {"numeric": "written", "multiple_choice": "multiple choice"}
+KIND_LABELS = {"numeric": "written", "multiple_choice": "multiple choice", "structured": "structured"}
 
 
 def _profile(form: ExamForm) -> PaperProfile:

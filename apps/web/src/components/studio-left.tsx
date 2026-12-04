@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api, latestFamilies, useAction, type Scenario, type SourceSummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-type LibraryFilters = { q: string; kind: 'all' | 'numeric' | 'multiple_choice'; status: 'all' | 'approved' | 'in_use' | 'exposed' }
+type LibraryFilters = { q: string; kind: 'all' | 'numeric' | 'multiple_choice' | 'structured'; status: 'all' | 'approved' | 'in_use' | 'exposed' }
 
 /** One curriculum objective: capacity, its learning standards, and its approved families. */
 export function ObjectiveCard({ objective, selected, count, onSelect }: { objective: Objective; selected: boolean; count: number; onSelect: () => void }) {
@@ -93,6 +93,7 @@ export function FamilyLibrary({ objectiveId, scenario }: { objectiveId: string; 
               <SelectItem value="all">All kinds</SelectItem>
               <SelectItem value="numeric">Numeric</SelectItem>
               <SelectItem value="multiple_choice">Multiple choice</SelectItem>
+              <SelectItem value="structured">Structured</SelectItem>
             </SelectContent>
           </Select>
           <Select value={filters.status} onValueChange={(value) => setFilters((f) => ({ ...f, status: value as LibraryFilters['status'] }))}>
@@ -116,7 +117,7 @@ export function FamilyLibrary({ objectiveId, scenario }: { objectiveId: string; 
                 <div className="flex items-center justify-between gap-3">
                   <span className="min-w-0 truncate font-mono text-[11px] text-ink">{`${family.family_id} v${family.version}`}</span>
                   <span className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-[10px] text-muted-foreground">{family.kind === 'numeric' ? 'numeric' : 'MCQ'}</span>
+                    <span className="font-mono text-[10px] text-muted-foreground">{{ numeric: 'numeric', multiple_choice: 'MCQ', structured: 'structured' }[family.kind]}</span>
                     <LibraryStatusStamp status={family.status} />
                   </span>
                 </div>

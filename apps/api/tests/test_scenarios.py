@@ -92,7 +92,7 @@ def test_each_preset_creates_a_valid_scenario_that_compiles(client, preset):
 
 def test_presets_are_listed_from_the_backend(client):
     listed = client.get("/api/presets").json()
-    assert [p["id"] for p in listed] == ["quick", "school", "state", "national", "booklet"]
+    assert [p["id"] for p in listed] == ["quick", "school", "state", "national", "booklet", "structured"]
     assert all("Synthetic" in p["description"] for p in listed)
 
 

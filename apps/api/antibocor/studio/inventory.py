@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import Field
 
 from antibocor.compiler.service import siblings, structure
-from antibocor.domain.models import BilingualText, Blueprint, ExamForm, QuestionFamily
+from antibocor.domain.models import BilingualText, Blueprint, ExamForm, QuestionFamily, QuestionKind
 from antibocor.studio.drafts import Draft
 from antibocor.studio.sources import StrictModel
 
@@ -20,7 +20,7 @@ Status = Literal["approved", "in_use", "exposed"]
 
 class FamilyFilters(StrictModel):
     objective_id: str | None = None
-    kind: Literal["numeric", "multiple_choice"] | None = None
+    kind: QuestionKind | None = None
     status: Status | None = None
     source_id: str | None = None
     version: int | None = Field(default=None, ge=1)
@@ -31,7 +31,7 @@ class FamilyEntry(StrictModel):
     family_id: str
     version: int
     versions: list[int]
-    kind: Literal["numeric", "multiple_choice"]
+    kind: QuestionKind
     objective_id: str
     status: Status
     source_ids: list[str]

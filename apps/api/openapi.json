@@ -741,7 +741,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanRequest"
+                "$ref": "#/components/schemas/antibocor__api__incidents__PlanRequest"
               }
             }
           }
@@ -1559,7 +1559,8 @@
                 {
                   "enum": [
                     "numeric",
-                    "multiple_choice"
+                    "multiple_choice",
+                    "structured"
                   ],
                   "type": "string"
                 },
@@ -2280,6 +2281,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BlueprintCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory-plan": {
+      "post": {
+        "summary": "Inventory Plan",
+        "description": "Per objective, the independent families the blueprint needs under the stored policy and each requested variant against the approved inventory; nothing is saved.",
+        "operationId": "inventory_plan_api_inventory_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/antibocor__compiler__planning__PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryPlan"
                 }
               }
             }
@@ -3971,7 +4011,8 @@
                 "type": "string",
                 "enum": [
                   "numeric",
-                  "multiple_choice"
+                  "multiple_choice",
+                  "structured"
                 ]
               },
               {
@@ -4088,7 +4129,8 @@
                 "type": "string",
                 "enum": [
                   "numeric",
-                  "multiple_choice"
+                  "multiple_choice",
+                  "structured"
                 ]
               },
               {
@@ -4647,6 +4689,16 @@
             "type": "integer",
             "title": "Solver Objective"
           },
+          "solver_best_bound": {
+            "type": "number",
+            "title": "Solver Best Bound",
+            "default": 0
+          },
+          "solver_balance_cost": {
+            "type": "integer",
+            "title": "Solver Balance Cost",
+            "default": 0
+          },
           "solver_settings": {
             "$ref": "#/components/schemas/SolverSettings"
           },
@@ -4708,6 +4760,11 @@
             "type": "array",
             "maxItems": 200,
             "title": "Excluded Family Ids"
+          },
+          "structural_balance": {
+            "type": "boolean",
+            "title": "Structural Balance",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -4939,6 +4996,49 @@
         ],
         "title": "CumulativeExposure",
         "description": "Confirmed exposure across incidents; structural siblings are uncertain and stay usable."
+      },
+      "DataTable": {
+        "properties": {
+          "display": {
+            "type": "string",
+            "enum": [
+              "table",
+              "bar_chart"
+            ],
+            "title": "Display",
+            "default": "table"
+          },
+          "label_header": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/BilingualText"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableRow"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label_header",
+          "columns",
+          "rows"
+        ],
+        "title": "DataTable",
+        "description": "Values shown to the candidate as a table, or drawn as a bar chart of one column. Cells are declared names; the table holds no numbers of its own."
       },
       "Decision": {
         "properties": {
@@ -5810,7 +5910,8 @@
             "type": "string",
             "enum": [
               "numeric",
-              "multiple_choice"
+              "multiple_choice",
+              "structured"
             ],
             "title": "Kind"
           },
@@ -6851,7 +6952,8 @@
             "type": "string",
             "enum": [
               "numeric",
-              "multiple_choice"
+              "multiple_choice",
+              "structured"
             ],
             "title": "Kind"
           },
@@ -6869,6 +6971,33 @@
           "passed"
         ],
         "title": "InstanceCheck"
+      },
+      "InventoryPlan": {
+        "properties": {
+          "scenario_blueprint_version": {
+            "type": "integer",
+            "title": "Scenario Blueprint Version"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantPlan"
+            },
+            "type": "array",
+            "title": "Variants"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "Required families are a necessary lower bound. Meeting it does not prove the papers can be compiled; only a solver run does, and its status is reported as such."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_blueprint_version",
+          "variants"
+        ],
+        "title": "InventoryPlan"
       },
       "InventorySnapshot": {
         "properties": {
@@ -7461,7 +7590,8 @@
                   "school",
                   "state",
                   "national",
-                  "booklet"
+                  "booklet",
+                  "structured"
                 ]
               },
               {
@@ -7887,6 +8017,78 @@
           "papers_supported"
         ],
         "title": "ObjectiveCapacity"
+      },
+      "ObjectivePlan": {
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "kinds": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "numeric",
+                "multiple_choice",
+                "structured"
+              ]
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "places_per_paper": {
+            "type": "integer",
+            "title": "Places Per Paper"
+          },
+          "required": {
+            "type": "integer",
+            "title": "Required"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          },
+          "exposed": {
+            "type": "integer",
+            "title": "Exposed"
+          },
+          "in_use": {
+            "type": "integer",
+            "title": "In Use"
+          },
+          "usable": {
+            "type": "integer",
+            "title": "Usable"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "kind_or_matching_short": {
+            "type": "boolean",
+            "title": "Kind Or Matching Short"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective_id",
+          "marks",
+          "kinds",
+          "places_per_paper",
+          "required",
+          "approved",
+          "exposed",
+          "in_use",
+          "usable",
+          "missing",
+          "kind_or_matching_short"
+        ],
+        "title": "ObjectivePlan"
       },
       "OcrEdit": {
         "properties": {
@@ -8540,6 +8742,38 @@
         ],
         "title": "ParameterEdit"
       },
+      "Part": {
+        "properties": {
+          "prompt": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "unknown": {
+            "type": "string",
+            "pattern": "^[a-z]$",
+            "title": "Unknown"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "marks": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Marks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prompt",
+          "unknown",
+          "relation",
+          "marks"
+        ],
+        "title": "Part",
+        "description": "One lettered part of a structured question: a prompt, the value it asks for and the marks it carries.\n\nThe relation is ``name = expression`` over values the candidate is shown or computed in an earlier part."
+      },
       "PatternInfo": {
         "properties": {
           "id": {
@@ -8832,21 +9066,6 @@
         ],
         "title": "Plan"
       },
-      "PlanRequest": {
-        "properties": {
-          "reserve_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Reserve Ids"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "PlanRequest"
-      },
       "Policy": {
         "properties": {
           "mode": {
@@ -9119,6 +9338,44 @@
         ],
         "title": "PolicyResult"
       },
+      "PolicyVariant": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated",
+              "shared"
+            ],
+            "title": "Mode",
+            "default": "isolated"
+          },
+          "max_shared_families": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Families",
+            "default": 0
+          },
+          "max_shared_instances": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Instances",
+            "default": 0
+          },
+          "reserve_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Reserve Count",
+            "default": 2
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PolicyVariant",
+        "description": "A policy to evaluate beside the current one. Only these fields differ from the stored blueprint."
+      },
       "PolicyWorstSite": {
         "properties": {
           "site_id": {
@@ -9179,7 +9436,8 @@
               "school",
               "state",
               "national",
-              "booklet"
+              "booklet",
+              "structured"
             ],
             "title": "Id"
           },
@@ -9521,13 +9779,17 @@
           },
           {
             "$ref": "#/components/schemas/MultipleChoiceFamily"
+          },
+          {
+            "$ref": "#/components/schemas/StructuredFamily"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "multiple_choice": "#/components/schemas/MultipleChoiceFamily",
-            "numeric": "#/components/schemas/NumericFamily"
+            "numeric": "#/components/schemas/NumericFamily",
+            "structured": "#/components/schemas/StructuredFamily"
           }
         }
       },
@@ -9538,13 +9800,17 @@
           },
           {
             "$ref": "#/components/schemas/MultipleChoiceInstance"
+          },
+          {
+            "$ref": "#/components/schemas/StructuredInstance"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "multiple_choice": "#/components/schemas/MultipleChoiceInstance",
-            "numeric": "#/components/schemas/NumericInstance"
+            "numeric": "#/components/schemas/NumericInstance",
+            "structured": "#/components/schemas/StructuredInstance"
           }
         }
       },
@@ -9562,7 +9828,8 @@
             "type": "string",
             "enum": [
               "numeric",
-              "multiple_choice"
+              "multiple_choice",
+              "structured"
             ],
             "title": "Kind"
           },
@@ -9897,6 +10164,139 @@
           "candidate_count"
         ],
         "title": "Related"
+      },
+      "RenderedCell": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "RenderedCell"
+      },
+      "RenderedPart": {
+        "properties": {
+          "letter": {
+            "type": "string",
+            "title": "Letter"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "unknown": {
+            "type": "string",
+            "title": "Unknown"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "answer_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "letter",
+          "prompt",
+          "marks",
+          "unknown",
+          "relation",
+          "answer",
+          "answer_unit"
+        ],
+        "title": "RenderedPart"
+      },
+      "RenderedRow": {
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "cells"
+        ],
+        "title": "RenderedRow"
+      },
+      "RenderedTable": {
+        "properties": {
+          "display": {
+            "type": "string",
+            "enum": [
+              "table",
+              "bar_chart"
+            ],
+            "title": "Display"
+          },
+          "label_header": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/BilingualText"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "description": {
+            "$ref": "#/components/schemas/BilingualText"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display",
+          "label_header",
+          "columns",
+          "rows",
+          "description"
+        ],
+        "title": "RenderedTable",
+        "description": "The table or bar chart as the candidate sees it, with a text description for readers who cannot see the graphic."
       },
       "Replacement": {
         "properties": {
@@ -11154,7 +11554,8 @@
                 "type": "string",
                 "enum": [
                   "numeric",
-                  "multiple_choice"
+                  "multiple_choice",
+                  "structured"
                 ]
               },
               {
@@ -11579,7 +11980,8 @@
                 "type": "string",
                 "enum": [
                   "numeric",
-                  "multiple_choice"
+                  "multiple_choice",
+                  "structured"
                 ]
               },
               {
@@ -11628,6 +12030,83 @@
         "title": "SlotRequirement",
         "description": "The independent families one slot needs across the papers, and how many usable families match it."
       },
+      "SolverProof": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "not_run",
+              "feasible",
+              "optimal",
+              "infeasible",
+              "unknown",
+              "invalid"
+            ],
+            "title": "Verdict"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "deterministic_time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deterministic Time"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "best_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Bound"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict"
+        ],
+        "title": "SolverProof"
+      },
       "SolverSettings": {
         "properties": {
           "deterministic_time_limit": {
@@ -11657,6 +12136,21 @@
           "kind_balance_weight": {
             "type": "integer",
             "title": "Kind Balance Weight"
+          },
+          "structural_balance": {
+            "type": "boolean",
+            "title": "Structural Balance",
+            "default": false
+          },
+          "balance_scale": {
+            "type": "integer",
+            "title": "Balance Scale",
+            "default": 0
+          },
+          "balance_terms": {
+            "type": "integer",
+            "title": "Balance Terms",
+            "default": 0
           },
           "paper_weights": {
             "additionalProperties": {
@@ -12276,6 +12770,331 @@
         ],
         "title": "StructuralSibling"
       },
+      "StructuredFamily": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "4.0",
+            "title": "Schema Version",
+            "default": "4.0"
+          },
+          "family_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Family Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "default": "Mathematics"
+          },
+          "objective_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Objective Id"
+          },
+          "cognitive_level": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "application",
+              "reasoning"
+            ],
+            "title": "Cognitive Level",
+            "default": "application"
+          },
+          "marks": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Marks"
+          },
+          "stem": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/Parameter"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Parameters"
+          },
+          "derived": {
+            "items": {
+              "$ref": "#/components/schemas/Derived"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Derived"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/Quantity"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Quantities"
+          },
+          "unknown": {
+            "type": "string",
+            "pattern": "^[a-z]$",
+            "title": "Unknown"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "show_relation": {
+            "type": "boolean",
+            "title": "Show Relation",
+            "default": false
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MarkingStep"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Steps"
+          },
+          "source_refs": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Source Refs"
+          },
+          "calibration_status": {
+            "type": "string",
+            "const": "uncalibrated",
+            "title": "Calibration Status",
+            "default": "uncalibrated"
+          },
+          "approval_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "validated",
+              "approved",
+              "rejected"
+            ],
+            "title": "Approval Status",
+            "default": "draft"
+          },
+          "kind": {
+            "type": "string",
+            "const": "structured",
+            "title": "Kind",
+            "default": "structured"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataTable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Parts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "family_id",
+          "objective_id",
+          "marks",
+          "stem",
+          "parameters",
+          "quantities",
+          "unknown",
+          "relation",
+          "source_refs",
+          "parts"
+        ],
+        "title": "StructuredFamily",
+        "description": "A multi-part question over one context, optionally with a table or bar chart.\n\nThe base relation and unknown are those of the last part, the answer target; the\nfamily's marks are the parts' marks. A part may use the answers to earlier parts."
+      },
+      "StructuredInstance": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "family_id": {
+            "type": "string",
+            "title": "Family Id"
+          },
+          "family_version": {
+            "type": "integer",
+            "title": "Family Version"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "unknown": {
+            "type": "string",
+            "title": "Unknown"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Values"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "stem": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "math": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Math"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "answer_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Unit"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "cognitive_level": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "application",
+              "reasoning"
+            ],
+            "title": "Cognitive Level"
+          },
+          "operations": {
+            "type": "integer",
+            "title": "Operations"
+          },
+          "shown_values": {
+            "type": "integer",
+            "title": "Shown Values"
+          },
+          "working": {
+            "items": {
+              "$ref": "#/components/schemas/WorkingStep"
+            },
+            "type": "array",
+            "title": "Working"
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "validation_passed": {
+            "type": "boolean",
+            "title": "Validation Passed"
+          },
+          "kind": {
+            "type": "string",
+            "const": "structured",
+            "title": "Kind",
+            "default": "structured"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderedTable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedPart"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Parts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "family_id",
+          "family_version",
+          "objective_id",
+          "structure",
+          "relation",
+          "unknown",
+          "values",
+          "prompt",
+          "stem",
+          "math",
+          "answer",
+          "answer_unit",
+          "marks",
+          "cognitive_level",
+          "operations",
+          "shown_values",
+          "fingerprint",
+          "validation_passed",
+          "table",
+          "parts"
+        ],
+        "title": "StructuredInstance"
+      },
       "StudioRunProps": {
         "properties": {
           "objective_id": {
@@ -12430,6 +13249,29 @@
         ],
         "title": "SystemMessage",
         "description": "A system message."
+      },
+      "TableRow": {
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Cells"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "cells"
+        ],
+        "title": "TableRow"
       },
       "TextInputContent": {
         "properties": {
@@ -13062,6 +13904,56 @@
         ],
         "title": "ValidationReport"
       },
+      "VariantPlan": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/PolicyVariant"
+          },
+          "papers": {
+            "type": "integer",
+            "title": "Papers"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "candidates_may_share_questions": {
+            "type": "boolean",
+            "title": "Candidates May Share Questions"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectivePlan"
+            },
+            "type": "array",
+            "title": "Objectives"
+          },
+          "total_missing": {
+            "type": "integer",
+            "title": "Total Missing"
+          },
+          "lower_bound_met": {
+            "type": "boolean",
+            "title": "Lower Bound Met"
+          },
+          "solver": {
+            "$ref": "#/components/schemas/SolverProof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy",
+          "papers",
+          "candidates",
+          "candidates_may_share_questions",
+          "objectives",
+          "total_missing",
+          "lower_bound_met",
+          "solver"
+        ],
+        "title": "VariantPlan"
+      },
       "VideoInputContent": {
         "properties": {
           "type": {
@@ -13164,6 +14056,41 @@
           "reserve_storage_site_id"
         ],
         "title": "WorkspaceNetwork"
+      },
+      "antibocor__api__incidents__PlanRequest": {
+        "properties": {
+          "reserve_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Reserve Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlanRequest"
+      },
+      "antibocor__compiler__planning__PlanRequest": {
+        "properties": {
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyVariant"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Variants"
+          },
+          "prove": {
+            "type": "boolean",
+            "title": "Prove",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlanRequest"
       }
     }
   }

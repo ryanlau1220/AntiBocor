@@ -16,13 +16,14 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
   const shown = questions.reduce((s, q) => s + q.shown_values, 0)
   const digits = Math.max(0, ...questions.map((q) => q.answer_digits))
   const choice = questions.some((q) => q.kind === 'multiple_choice')
+  const structured = questions.some((q) => q.kind === 'structured')
   const mark = (check: FairnessFlag['check']) => flagged.includes(check) && 'rounded-sm bg-compromise-soft px-1 font-semibold text-compromise'
   const part = (check: FairnessFlag['check'], text: string) => <span className={cn('whitespace-nowrap', mark(check))}>{text}</span>
   return (
     <>
       {part('operations', `${ops} ops`)} · {part('shown_values', `${shown} values`)} · {part('answer_magnitude', `${digits}-digit`)}
       {flagged.includes('cognitive_level') && <> · {part('cognitive_level', [...new Set(questions.map((q) => q.cognitive_level))].join(' + '))}</>}
-      {(choice || flagged.includes('kind')) && <span className={cn('ml-1.5 rounded border border-current px-1 text-[9.5px]', mark('kind'))}>{choice ? 'MCQ' : 'Written'}</span>}
+      {(choice || flagged.includes('kind')) && <span className={cn('ml-1.5 rounded border border-current px-1 text-[9.5px]', mark('kind'))}>{choice ? 'MCQ' : structured ? 'Structured' : 'Written'}</span>}
     </>
   )
 }

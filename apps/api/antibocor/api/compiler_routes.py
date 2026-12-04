@@ -9,6 +9,7 @@ from antibocor.api import state
 from antibocor.api.common import active_scenario, lock, persist_artifacts, require
 from antibocor.compiler.blueprints import BlueprintCheck
 from antibocor.compiler.package import distribution_package
+from antibocor.compiler.planning import InventoryPlan, PlanRequest, plan_inventory
 from antibocor.compiler.reports import ArtifactCheck, ReplayReport, ValidationReport, replay_report, validation_report
 from antibocor.compiler.service import CompilationError, check_blueprint, compile_exam
 from antibocor.domain.models import Blueprint, BlueprintContent, Compilation, CompileRequest, PaperMode, StrictModel
@@ -23,6 +24,7 @@ class CompileOptions(StrictModel):
     mode: PaperMode = "isolated"
     seed: int = Field(default=42, ge=0, le=2147483647)
     excluded_family_ids: list[str] = Field(default_factory=list, max_length=200)  # added to the confirmed exposures
+    structural_balance: bool = False
 
 
 @router.get("/api/scenarios/{scenario_id}/blueprint", response_model=Blueprint)
@@ -67,12 +69,22 @@ def check_scenario_blueprint(scenario_id: str, content: BlueprintContent, mode: 
     return _check(request, content)
 
 
+@router.post("/api/inventory-plan", response_model=InventoryPlan)
+def inventory_plan(options: PlanRequest):
+    """Per objective, the independent families the blueprint needs under the stored policy and each requested variant against the approved inventory; nothing is saved."""
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        request = state.compile_inputs(session, scenario_id)
+        view = state.active_view(session, scenario_id)
+    return plan_inventory(request, options, view.forms if view else [])
+
+
 @router.post("/api/compile", response_model=Compilation)
 def compile_forms(options: CompileOptions):
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         request = state.compile_inputs(session, scenario_id)
-        request.mode, request.seed = options.mode, options.seed
+        request.mode, request.seed, request.structural_balance = options.mode, options.seed, options.structural_balance
         request.excluded_family_ids = sorted({*request.excluded_family_ids, *options.excluded_family_ids})
         check = _check(request, request.blueprint)
         if not check.feasible:

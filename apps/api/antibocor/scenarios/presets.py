@@ -10,12 +10,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, get_args
 
+from antibocor.compiler.structured import structured_blueprint
 from antibocor.compiler.fixtures import MARKS, OBJECTIVES, demo_batches, demo_blueprint, demo_sites
 from antibocor.domain.models import Batch, BilingualText, BlueprintContent, BlueprintSection, BlueprintSlot, Centre, StorageSite
 from antibocor.domain.network import Network
 from antibocor.scenarios.generator import NetworkGenerator, generate_network
 
-PresetId = Literal["quick", "school", "state", "national", "booklet"]
+PresetId = Literal["quick", "school", "state", "national", "booklet", "structured"]
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,7 @@ PRESETS: dict[str, Preset] = {
                        _blueprint("MATH-NAT-1", reserve_count=2, max_shared_families=1)),
     "booklet": Preset("20-question booklet", "Synthetic: two batches, one reserve, and a 20-question mathematics booklet.",
                       _school, _booklet_blueprint),
+    "structured": Preset("Structured questions", "Synthetic: two batches, one reserve, and three-part questions over a table or bar chart.", _school, structured_blueprint),
 }
 assert set(PRESETS) == set(get_args(PresetId))
 

@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from antibocor.compiler.booklet import booklet_families
 from antibocor.compiler.fixtures import OBJECTIVES, demo_families
+from antibocor.compiler.structured import structured_families
 from antibocor.domain.models import BlueprintContent, Compilation, CompileRequest, Objective, StorageSite, parse_family
 from antibocor.persistence import artifacts, db, repository
 from antibocor.recovery import deployments
@@ -24,7 +25,7 @@ def _seed_records(session, scenario_id: str, preset: str, params: dict | None) -
     """The preset's network, the demo families, blueprint version 1 and the labelled pre-generated drafts."""
     network, blueprint = seed_content(preset, params)
     repository.add_network(session, scenario_id, network.storage_sites, network.batches)
-    for family in [*demo_families(), *(booklet_families() if preset == "booklet" else [])]:
+    for family in [*demo_families(), *(booklet_families() if preset == "booklet" else []), *(structured_families() if preset == "structured" else [])]:
         repository.add_family(session, scenario_id, family)
     repository.add_blueprint(session, scenario_id, blueprint)
     source = repository.source(session, DEFAULT_SOURCE.id)

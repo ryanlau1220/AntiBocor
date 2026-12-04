@@ -6,7 +6,7 @@ from typing import Literal
 
 from antibocor.compiler.blueprints import blueprint_satisfied
 from antibocor.compiler.service import validate_instance
-from antibocor.domain.models import Compilation, ExamForm, FairnessFlag, PaperMode, PaperProfile, StrictModel
+from antibocor.domain.models import Compilation, ExamForm, FairnessFlag, PaperMode, PaperProfile, QuestionKind, StrictModel
 
 
 class ReplayPaper(StrictModel):
@@ -45,7 +45,7 @@ def replay_report(original: Compilation, replayed: Compilation | None, reason: s
 class InstanceCheck(StrictModel):
     instance_id: str
     family_id: str
-    kind: Literal["numeric", "multiple_choice"]
+    kind: QuestionKind
     passed: bool
 
 

@@ -58,7 +58,7 @@ def plan_recompilation(compilation: Compilation, scope_type: Scope, scope_id: st
     if any(affected(form, instances, families) for form in unaffected):
         return {**base, "status": "intervention_required", "reason": "Another paper in use contains excluded content; resolve all confirmed exposure first."}
     batch_ids = {form.batch_id for form in primaries}
-    replacement_request = request.model_copy(update={"batches": [b for b in compilation.batches if b.id in batch_ids], "reserve_count": 0,
+    replacement_request = request.model_copy(update={"batches": [b for b in compilation.batches if b.id in batch_ids], "reserve_count": 0, "structural_balance": compilation.solver_settings.structural_balance,
                                                      "excluded_instance_ids": sorted(instances), "excluded_family_ids": sorted(families)})
     try:
         replacement = compile_exam(replacement_request, existing_forms=unaffected)

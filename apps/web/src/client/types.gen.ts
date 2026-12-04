@@ -594,7 +594,7 @@ export type BlueprintIssue = {
     /**
      * Kind
      */
-    kind: 'numeric' | 'multiple_choice' | null;
+    kind: 'numeric' | 'multiple_choice' | 'structured' | null;
     /**
      * Cognitive Level
      */
@@ -645,7 +645,7 @@ export type BlueprintSlot = {
     /**
      * Kind
      */
-    kind?: 'numeric' | 'multiple_choice' | null;
+    kind?: 'numeric' | 'multiple_choice' | 'structured' | null;
     /**
      * Cognitive Level
      */
@@ -949,6 +949,14 @@ export type Compilation = {
      * Solver Objective
      */
     solver_objective: number;
+    /**
+     * Solver Best Bound
+     */
+    solver_best_bound?: number;
+    /**
+     * Solver Balance Cost
+     */
+    solver_balance_cost?: number;
     solver_settings: SolverSettings;
     fairness: FairnessReport;
     /**
@@ -977,6 +985,10 @@ export type CompileOptions = {
      * Excluded Family Ids
      */
     excluded_family_ids?: Array<string>;
+    /**
+     * Structural Balance
+     */
+    structural_balance?: boolean;
 };
 
 /**
@@ -1113,6 +1125,27 @@ export type CumulativeExposure = {
      */
     structural_siblings: Array<StructuralSibling>;
     [key: string]: unknown;
+};
+
+/**
+ * DataTable
+ *
+ * Values shown to the candidate as a table, or drawn as a bar chart of one column. Cells are declared names; the table holds no numbers of its own.
+ */
+export type DataTable = {
+    /**
+     * Display
+     */
+    display?: 'table' | 'bar_chart';
+    label_header: BilingualText;
+    /**
+     * Columns
+     */
+    columns: Array<BilingualText>;
+    /**
+     * Rows
+     */
+    rows: Array<TableRow>;
 };
 
 /**
@@ -1604,7 +1637,7 @@ export type FamilyEntry = {
     /**
      * Kind
      */
-    kind: 'numeric' | 'multiple_choice';
+    kind: 'numeric' | 'multiple_choice' | 'structured';
     /**
      * Objective Id
      */
@@ -2174,11 +2207,29 @@ export type InstanceCheck = {
     /**
      * Kind
      */
-    kind: 'numeric' | 'multiple_choice';
+    kind: 'numeric' | 'multiple_choice' | 'structured';
     /**
      * Passed
      */
     passed: boolean;
+};
+
+/**
+ * InventoryPlan
+ */
+export type InventoryPlan = {
+    /**
+     * Scenario Blueprint Version
+     */
+    scenario_blueprint_version: number;
+    /**
+     * Variants
+     */
+    variants: Array<VariantPlan>;
+    /**
+     * Note
+     */
+    note?: string;
 };
 
 /**
@@ -2538,7 +2589,7 @@ export type NewScenario = {
     /**
      * Preset
      */
-    preset: 'quick' | 'school' | 'state' | 'national' | 'booklet' | 'generated';
+    preset: 'quick' | 'school' | 'state' | 'national' | 'booklet' | 'structured' | 'generated';
     generator?: NetworkGenerator | null;
 };
 
@@ -2784,6 +2835,56 @@ export type ObjectiveCapacity = {
      * Papers Supported
      */
     papers_supported: number;
+};
+
+/**
+ * ObjectivePlan
+ */
+export type ObjectivePlan = {
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Kinds
+     */
+    kinds: Array<'numeric' | 'multiple_choice' | 'structured'>;
+    /**
+     * Places Per Paper
+     */
+    places_per_paper: number;
+    /**
+     * Required
+     */
+    required: number;
+    /**
+     * Approved
+     */
+    approved: number;
+    /**
+     * Exposed
+     */
+    exposed: number;
+    /**
+     * In Use
+     */
+    in_use: number;
+    /**
+     * Usable
+     */
+    usable: number;
+    /**
+     * Missing
+     */
+    missing: number;
+    /**
+     * Kind Or Matching Short
+     */
+    kind_or_matching_short: boolean;
 };
 
 /**
@@ -3196,6 +3297,29 @@ export type ParameterEdit = {
 };
 
 /**
+ * Part
+ *
+ * One lettered part of a structured question: a prompt, the value it asks for and the marks it carries.
+ *
+ * The relation is ``name = expression`` over values the candidate is shown or computed in an earlier part.
+ */
+export type Part = {
+    prompt: BilingualText;
+    /**
+     * Unknown
+     */
+    unknown: string;
+    /**
+     * Relation
+     */
+    relation: string;
+    /**
+     * Marks
+     */
+    marks: number;
+};
+
+/**
  * PatternInfo
  */
 export type PatternInfo = {
@@ -3335,16 +3459,6 @@ export type Plan = {
 };
 
 /**
- * PlanRequest
- */
-export type PlanRequest = {
-    /**
-     * Reserve Ids
-     */
-    reserve_ids?: Array<string>;
-};
-
-/**
  * Policy
  */
 export type Policy = {
@@ -3476,6 +3590,30 @@ export type PolicyResult = {
 };
 
 /**
+ * PolicyVariant
+ *
+ * A policy to evaluate beside the current one. Only these fields differ from the stored blueprint.
+ */
+export type PolicyVariant = {
+    /**
+     * Mode
+     */
+    mode?: 'isolated' | 'shared';
+    /**
+     * Max Shared Families
+     */
+    max_shared_families?: number;
+    /**
+     * Max Shared Instances
+     */
+    max_shared_instances?: number;
+    /**
+     * Reserve Count
+     */
+    reserve_count?: number;
+};
+
+/**
  * PolicyWorstSite
  */
 export type PolicyWorstSite = {
@@ -3516,7 +3654,7 @@ export type PresetSummary = {
     /**
      * Id
      */
-    id: 'quick' | 'school' | 'state' | 'national' | 'booklet';
+    id: 'quick' | 'school' | 'state' | 'national' | 'booklet' | 'structured';
     /**
      * Name
      */
@@ -3685,13 +3823,17 @@ export type QuestionFamily = ({
     kind: 'numeric';
 } & NumericFamily) | ({
     kind: 'multiple_choice';
-} & MultipleChoiceFamily);
+} & MultipleChoiceFamily) | ({
+    kind: 'structured';
+} & StructuredFamily);
 
 export type QuestionInstance = ({
     kind: 'numeric';
 } & NumericInstance) | ({
     kind: 'multiple_choice';
-} & MultipleChoiceInstance);
+} & MultipleChoiceInstance) | ({
+    kind: 'structured';
+} & StructuredInstance);
 
 /**
  * QuestionProfile
@@ -3708,7 +3850,7 @@ export type QuestionProfile = {
     /**
      * Kind
      */
-    kind: 'numeric' | 'multiple_choice';
+    kind: 'numeric' | 'multiple_choice' | 'structured';
     /**
      * Marks
      */
@@ -3876,6 +4018,84 @@ export type Related = {
      */
     candidate_count: number;
     [key: string]: unknown;
+};
+
+/**
+ * RenderedCell
+ */
+export type RenderedCell = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
+ * RenderedPart
+ */
+export type RenderedPart = {
+    /**
+     * Letter
+     */
+    letter: string;
+    prompt: BilingualText;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Unknown
+     */
+    unknown: string;
+    /**
+     * Relation
+     */
+    relation: string;
+    /**
+     * Answer
+     */
+    answer: string;
+    /**
+     * Answer Unit
+     */
+    answer_unit: string | null;
+};
+
+/**
+ * RenderedRow
+ */
+export type RenderedRow = {
+    label: BilingualText;
+    /**
+     * Cells
+     */
+    cells: Array<RenderedCell>;
+};
+
+/**
+ * RenderedTable
+ *
+ * The table or bar chart as the candidate sees it, with a text description for readers who cannot see the graphic.
+ */
+export type RenderedTable = {
+    /**
+     * Display
+     */
+    display: 'table' | 'bar_chart';
+    label_header: BilingualText;
+    /**
+     * Columns
+     */
+    columns: Array<BilingualText>;
+    /**
+     * Rows
+     */
+    rows: Array<RenderedRow>;
+    description: BilingualText;
 };
 
 /**
@@ -4567,7 +4787,7 @@ export type Shortage = {
     /**
      * Kind
      */
-    kind: 'numeric' | 'multiple_choice' | null;
+    kind: 'numeric' | 'multiple_choice' | 'structured' | null;
     /**
      * Cognitive Level
      */
@@ -4800,7 +5020,7 @@ export type SlotRequirement = {
     /**
      * Kind
      */
-    kind: 'numeric' | 'multiple_choice' | null;
+    kind: 'numeric' | 'multiple_choice' | 'structured' | null;
     /**
      * Cognitive Level
      */
@@ -4813,6 +5033,36 @@ export type SlotRequirement = {
      * Available
      */
     available: number;
+};
+
+/**
+ * SolverProof
+ */
+export type SolverProof = {
+    /**
+     * Verdict
+     */
+    verdict: 'not_run' | 'feasible' | 'optimal' | 'infeasible' | 'unknown' | 'invalid';
+    /**
+     * Detail
+     */
+    detail?: string | null;
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    /**
+     * Deterministic Time
+     */
+    deterministic_time?: number | null;
+    /**
+     * Objective
+     */
+    objective?: number | null;
+    /**
+     * Best Bound
+     */
+    best_bound?: number | null;
 };
 
 /**
@@ -4849,6 +5099,18 @@ export type SolverSettings = {
      * Kind Balance Weight
      */
     kind_balance_weight: number;
+    /**
+     * Structural Balance
+     */
+    structural_balance?: boolean;
+    /**
+     * Balance Scale
+     */
+    balance_scale?: number;
+    /**
+     * Balance Terms
+     */
+    balance_terms?: number;
     /**
      * Paper Weights
      */
@@ -5200,6 +5462,188 @@ export type StructuralSibling = {
 };
 
 /**
+ * StructuredFamily
+ *
+ * A multi-part question over one context, optionally with a table or bar chart.
+ *
+ * The base relation and unknown are those of the last part, the answer target; the
+ * family's marks are the parts' marks. A part may use the answers to earlier parts.
+ */
+export type StructuredFamily = {
+    /**
+     * Schema Version
+     */
+    schema_version?: '4.0';
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Version
+     */
+    version?: number;
+    /**
+     * Subject
+     */
+    subject?: string;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level?: 'knowledge' | 'application' | 'reasoning';
+    /**
+     * Marks
+     */
+    marks: number;
+    stem: BilingualText;
+    /**
+     * Parameters
+     */
+    parameters: Array<Parameter>;
+    /**
+     * Derived
+     */
+    derived?: Array<Derived>;
+    /**
+     * Quantities
+     */
+    quantities: Array<Quantity>;
+    /**
+     * Unknown
+     */
+    unknown: string;
+    /**
+     * Relation
+     */
+    relation: string;
+    /**
+     * Show Relation
+     */
+    show_relation?: boolean;
+    /**
+     * Steps
+     */
+    steps?: Array<MarkingStep>;
+    /**
+     * Source Refs
+     */
+    source_refs: Array<SourceRef>;
+    /**
+     * Calibration Status
+     */
+    calibration_status?: 'uncalibrated';
+    /**
+     * Approval Status
+     */
+    approval_status?: 'draft' | 'validated' | 'approved' | 'rejected';
+    /**
+     * Kind
+     */
+    kind?: 'structured';
+    table?: DataTable | null;
+    /**
+     * Parts
+     */
+    parts: Array<Part>;
+};
+
+/**
+ * StructuredInstance
+ */
+export type StructuredInstance = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Family Id
+     */
+    family_id: string;
+    /**
+     * Family Version
+     */
+    family_version: number;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Structure
+     */
+    structure: string;
+    /**
+     * Relation
+     */
+    relation: string;
+    /**
+     * Unknown
+     */
+    unknown: string;
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: number;
+    };
+    prompt: BilingualText;
+    stem: BilingualText;
+    /**
+     * Math
+     */
+    math: {
+        [key: string]: string;
+    } | null;
+    /**
+     * Answer
+     */
+    answer: string;
+    /**
+     * Answer Unit
+     */
+    answer_unit: string | null;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level: 'knowledge' | 'application' | 'reasoning';
+    /**
+     * Operations
+     */
+    operations: number;
+    /**
+     * Shown Values
+     */
+    shown_values: number;
+    /**
+     * Working
+     */
+    working?: Array<WorkingStep>;
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
+    /**
+     * Validation Passed
+     */
+    validation_passed: boolean;
+    /**
+     * Kind
+     */
+    kind?: 'structured';
+    table: RenderedTable | null;
+    /**
+     * Parts
+     */
+    parts: Array<RenderedPart>;
+};
+
+/**
  * StudioRunProps
  */
 export type StudioRunProps = {
@@ -5281,6 +5725,17 @@ export type SystemMessage = {
      */
     subagentRunId?: string | null;
     [key: string]: unknown;
+};
+
+/**
+ * TableRow
+ */
+export type TableRow = {
+    label: BilingualText;
+    /**
+     * Cells
+     */
+    cells: Array<string>;
 };
 
 /**
@@ -5614,6 +6069,38 @@ export type ValidationReport = {
 };
 
 /**
+ * VariantPlan
+ */
+export type VariantPlan = {
+    policy: PolicyVariant;
+    /**
+     * Papers
+     */
+    papers: number;
+    /**
+     * Candidates
+     */
+    candidates: number;
+    /**
+     * Candidates May Share Questions
+     */
+    candidates_may_share_questions: boolean;
+    /**
+     * Objectives
+     */
+    objectives: Array<ObjectivePlan>;
+    /**
+     * Total Missing
+     */
+    total_missing: number;
+    /**
+     * Lower Bound Met
+     */
+    lower_bound_met: boolean;
+    solver: SolverProof;
+};
+
+/**
  * VideoInputContent
  *
  * A video input content fragment.
@@ -5675,6 +6162,30 @@ export type WorkspaceNetwork = {
      * Reserve Storage Site Id
      */
     reserve_storage_site_id: string;
+};
+
+/**
+ * PlanRequest
+ */
+export type AntibocorApiIncidentsPlanRequest = {
+    /**
+     * Reserve Ids
+     */
+    reserve_ids?: Array<string>;
+};
+
+/**
+ * PlanRequest
+ */
+export type AntibocorCompilerPlanningPlanRequest = {
+    /**
+     * Variants
+     */
+    variants?: Array<PolicyVariant>;
+    /**
+     * Prove
+     */
+    prove?: boolean;
 };
 
 export type EvidenceApiEvidencePostData = {
@@ -6136,7 +6647,7 @@ export type RecoveryExposureApiRecoveryExposureGetResponses = {
 export type RecoveryExposureApiRecoveryExposureGetResponse = RecoveryExposureApiRecoveryExposureGetResponses[keyof RecoveryExposureApiRecoveryExposureGetResponses];
 
 export type MakePlanApiIncidentsIncidentIdPlanPostData = {
-    body: PlanRequest;
+    body: AntibocorApiIncidentsPlanRequest;
     path: {
         /**
          * Incident Id
@@ -6641,7 +7152,7 @@ export type FamilyInventoryApiFamiliesGetData = {
         /**
          * Kind
          */
-        kind?: 'numeric' | 'multiple_choice' | null;
+        kind?: 'numeric' | 'multiple_choice' | 'structured' | null;
         /**
          * Status
          */
@@ -7100,6 +7611,31 @@ export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostRespon
 };
 
 export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponse = CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses[keyof CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses];
+
+export type InventoryPlanApiInventoryPlanPostData = {
+    body: AntibocorCompilerPlanningPlanRequest;
+    path?: never;
+    query?: never;
+    url: '/api/inventory-plan';
+};
+
+export type InventoryPlanApiInventoryPlanPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InventoryPlanApiInventoryPlanPostError = InventoryPlanApiInventoryPlanPostErrors[keyof InventoryPlanApiInventoryPlanPostErrors];
+
+export type InventoryPlanApiInventoryPlanPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: InventoryPlan;
+};
+
+export type InventoryPlanApiInventoryPlanPostResponse = InventoryPlanApiInventoryPlanPostResponses[keyof InventoryPlanApiInventoryPlanPostResponses];
 
 export type CompileFormsApiCompilePostData = {
     body: CompileOptions;
