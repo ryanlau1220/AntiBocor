@@ -107,7 +107,7 @@ def main() -> None:
     show = ollama_api("/api/show", {"model": args.model})
     digest = ollama.model_digest(args.model)
     warm = {"warm_up": warm_up(args.model), **wait_for_load(args.max_load, args.max_wait)} if args.warm else None
-    started_at, load_start = datetime.now(timezone.utc), load()
+    started_at, load_start, checkout = datetime.now(timezone.utc), load(), commit()
     families, rows = demo_families(), []
     output.parent.mkdir(parents=True, exist_ok=True)
     for case in cases:
@@ -137,7 +137,7 @@ def main() -> None:
         **summarize(rows),
         "warm": warm, "load_start": load_start, "load_end": load(),
         "started_at": started_at.isoformat(timespec="seconds"), "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        **commit(), "hardware": machine(), "acceleration": acceleration(),
+        **checkout, "hardware": machine(), "acceleration": acceleration(),
         "notes": "Passing means every deterministic gate passed; relevance and wording still need examiner review.",
         "rows": rows,
     }
