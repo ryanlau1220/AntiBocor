@@ -15,6 +15,7 @@ from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
 from antibocor.api.contracts import AssumptionName, Impact, Incident, Plan
+from antibocor.compiler.pdf import render_pdf
 from antibocor.domain.models import MYT, Compilation, Sitting
 from antibocor.forensics import synthetic
 from antibocor.forensics.extract import MAX_EVIDENCE_BYTES, open_image, render_pdf_page
@@ -23,6 +24,7 @@ from antibocor.forensics.preprocess import derive
 from antibocor.persistence import artifacts, repository, schema
 from antibocor.persistence.artifacts import ArtifactError
 from antibocor.persistence.db import Session
+from antibocor.recovery.preview import assignment_preview
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
 from antibocor.recovery.service import impact, plan
 
@@ -334,6 +336,9 @@ def make_plan(incident_id: str, request: PlanRequest):
         scenario_id = active_scenario(session)
         incident = _open_incident(session, scenario_id, incident_id)
         result = _reserve_plan(session, scenario_id, incident, request.reserve_ids)
+        if result["status"] == "reserve_available":
+            result["preview"] = assignment_preview(state.active_view(session, scenario_id), result["assignments"], None,
+                                                   result["excluded_instance_ids"], result["excluded_family_ids"])
         plan_id = f"plan-{uuid4().hex[:12]}"
         saved = {"id": plan_id, "incident_id": incident_id, "kind": "reserve", **result, "reserve_ids": request.reserve_ids, "required_assumptions": REQUIRED["reserve"],
                  "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
@@ -371,6 +376,7 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
             replacement = Compilation.model_validate(result["replacement_compilation"])
             blueprint = replacement.blueprint.model_copy(update={"sitting": target_sitting})
             result["replacement_compilation"] = replacement.model_copy(update={"blueprint": blueprint}).model_dump(mode="json")
+            result["preview"] = assignment_preview(view, result["assignments"], replacement, result["excluded_instance_ids"], result["excluded_family_ids"])
         plan_id, kind = f"plan-{uuid4().hex[:12]}", "resit" if is_resit else "replacement"
         saved = {"id": plan_id, "incident_id": incident_id, "kind": kind, **result, "required_assumptions": REQUIRED[kind],
                  "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
@@ -378,6 +384,18 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
         repository.save_incident(session, scenario_id, {**incident, "status": "planned"})
         session.commit()
         return saved
+
+
+@router.get("/recovery-plans/{plan_id}/forms/{form_id}/{kind}")
+def plan_form_pdf(plan_id: str, form_id: str, kind: Literal["paper", "marking-scheme"]):
+    """Typeset a replacement paper from an unapplied plan for review; nothing is stored."""
+    with Session() as session:
+        saved = require(repository.plan(session, active_scenario(session), plan_id), 404, "Plan not found")
+    compilation = require(saved.get("replacement_compilation"), 404, "This plan has no replacement paper")
+    replacement = Compilation.model_validate(compilation)
+    require(any(form.id == form_id for form in replacement.forms), 404, "That paper is not in this plan")
+    return Response(render_pdf(replacement, form_id, marking=kind == "marking-scheme"), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{form_id}-{kind}-preview.pdf"', "Cache-Control": "no-store"})
 
 
 def _assign(session, scenario_id: str, compilation_id: str, assignments: list[dict], key: str, plan_id: str) -> None:

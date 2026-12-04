@@ -287,6 +287,28 @@ class ConfirmedAssumptions(Document):
     at: str
 
 
+class QuestionChange(Document):
+    number: int
+    objective_id: str
+    marks: int
+    before_instance_id: str | None
+    after_instance_id: str | None
+    before_family_id: str | None
+    after_family_id: str | None
+    change: Literal["retained", "renumbered", "replaced"]
+    exposed: bool
+
+
+class AssignmentPreview(Document):
+    batch_id: str
+    before_form_id: str
+    after_form_id: str
+    questions: list[QuestionChange]
+    retained_family_ids: list[str]
+    removed_family_ids: list[str]
+    added_family_ids: list[str]
+
+
 class Plan(Impact):
     id: str
     incident_id: str
@@ -302,6 +324,7 @@ class Plan(Impact):
     eligible_reserve_ids: list[str] | None = None
     shortages: list[Shortage] | None = None
     replacement_compilation: Compilation | None = None
+    preview: list[AssignmentPreview] | None = None
 
 
 class DeploymentChange(Document):
