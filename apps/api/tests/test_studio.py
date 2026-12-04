@@ -213,6 +213,16 @@ def test_an_answer_computed_forward_under_another_name_becomes_the_computed_answ
     assert family.relation == "c = a*r" and [q.name for q in family.quantities] == ["a", "r", "c"] and validation.passed, failing(validation)
 
 
+def test_wide_ranges_are_coarsened_within_the_limits_with_a_note():
+    wide = {**GOOD, "givens": [{**GOOD["givens"][0], "min": 100, "max": 5000}]}
+    family, validation, notes = assessed(wide)
+    assert [(p.name, p.min, p.max, p.step) for p in family.parameters] == [("k", 2, 9, 1), ("p", 100, 5000, 100)] and validation.passed
+    assert notes == ["Code coarsened the sampled ranges to stay within the limits: p 100 to 5000 in steps of 100."]
+    many = {**GOOD, "answer": {**GOOD["answer"], "max": 150}, "givens": [{**GOOD["givens"][0], "max": 199}]}
+    family, _, notes = assessed(many)
+    assert len(family.parameters[0].values()) * len(family.parameters[1].values()) <= 20_000 and len(notes) == 1
+
+
 def test_step_marks_that_miss_the_total_are_normalised_with_a_note():
     steps = [{"expression": "r", "marks": 2, "label_ms": "kos", "label_en": "cost"}, {**GOOD["steps"][0], "marks": 2}]
     family, validation, notes = assessed({**GOOD, "steps": steps})

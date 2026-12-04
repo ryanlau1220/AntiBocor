@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator, Sequence
 from datetime import datetime, timezone
 from functools import partial
 import json
+from math import prod
 import random
 import re
 import time
@@ -31,7 +32,7 @@ import sympy as sp
 
 from antibocor.compiler.service import family_report
 from antibocor.domain.expressions import ExpressionError, Var, names, parse_expression, parse_relation, to_sympy
-from antibocor.domain.models import Label, Objective, QuestionFamily, parse_family
+from antibocor.domain.models import MAX_COMBINATIONS, Label, Objective, QuestionFamily, parse_family
 from antibocor.domain.units import UnitId
 from antibocor.studio.realize import realize
 from antibocor.studio import StudioError, ollama
@@ -387,6 +388,49 @@ def forward(proposal: NumericProposal) -> tuple[NumericProposal, str, str] | Non
     return proposal.model_copy(update={"computed": rest}), computed.expression, name
 
 
+RANGE_VALUES = 50  # what the prompt asks for; the family language allows 200 per range and 20,000 combinations
+
+
+def _coarser(value: Value, count: int) -> Value | None:
+    """``value`` with the smallest 1-2-5 step that leaves at most ``count`` values, its bounds on that step; None if none fits."""
+    for step in (n * 10**k for k in range(4) for n in (1, 2, 5)):
+        if step < value.step:
+            continue
+        low, high = -(-value.min // step) * step, value.max // step * step
+        if low <= high and len(range(low, high + 1, step)) <= count:
+            return value.model_copy(update={"min": low, "max": high, "step": step})
+    return None
+
+
+def bound(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Coarsen sampled ranges that exceed the family language's limits, keeping their bounds.
+
+    Models often sample prices or distances as every whole number from 100 to
+    5000. Code gives such a range a 1-2-5 step with at most RANGE_VALUES values
+    and, while all ranges together exceed MAX_COMBINATIONS, halves the count of
+    the widest. Ranges within the limits are left alone.
+    """
+    values = {v.name: v for v in [proposal.answer, *proposal.givens]}
+    count = lambda v: len(range(v.min, v.max + 1, v.step)) if v.min <= v.max else 0  # noqa: E731
+    changed = []
+    for name, value in values.items():
+        if count(value) > 200 and (coarse := _coarser(value, RANGE_VALUES)):
+            values[name] = coarse
+            changed.append(name)
+    while prod(max(count(v), 1) for v in values.values()) > MAX_COMBINATIONS:
+        name = max(values, key=lambda n: count(values[n]))
+        coarse = _coarser(values[name], max(count(values[name]) // 2, 1))
+        if coarse is None or count(coarse) >= count(values[name]):
+            break
+        values[name] = coarse
+        changed.append(name)
+    if not changed:
+        return proposal, []
+    proposal = proposal.model_copy(update={"answer": values[proposal.answer.name], "givens": [values[g.name] for g in proposal.givens]})
+    ranges = ", ".join(f"{n} {values[n].min} to {values[n].max} in steps of {values[n].step}" for n in dict.fromkeys(changed))
+    return proposal, [f"Code coarsened the sampled ranges to stay within the limits: {ranges}."]
+
+
 def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, source: Source, retrieved: Sequence[RetrievedChunk],
            existing: Sequence[QuestionFamily], marks: int) -> tuple[QuestionFamily | None, Validation, list[str]]:
     """Normalise two recurring slips, build the family and run every gate.
@@ -416,6 +460,8 @@ def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, s
         steps.append(proposal.steps[-1].model_copy(update={"marks": marks - len(steps)}))
         proposal = proposal.model_copy(update={"steps": steps})
         notes.append(f"Code set the step marks to {', '.join(str(s.marks) for s in steps)} so they sum to {marks}; the model's marks summed to {total}.")
+    proposal, bounded = bound(proposal)
+    notes += bounded
     computed_answer = None
     turned = forward(proposal)
     if turned:
