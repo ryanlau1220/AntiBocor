@@ -1,5 +1,5 @@
 from antibocor.persistence import artifacts
-from tests.test_api import active, analyse
+from tests.test_api import REPLACEMENT, active, analyse
 
 PERAK = {"scope": "storage_site", "target_id": "vault-prk-01"}
 
@@ -33,7 +33,7 @@ def test_manifest_and_replay(client):
     incident = analyse(client, sgr["instances"][0]["stem"]["ms"])
     client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": "family", "target_id": sgr["instances"][0]["family_id"]})
     plan = client.post(f"/api/incidents/{incident['id']}/recompile").json()
-    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json={"printing_feasible": True}).json()["applied"]
+    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json=REPLACEMENT).json()["applied"]
     replacement = plan["replacement_compilation"]["id"]
     assert client.get(f"/api/compilations/{replacement}/manifest").json()["input_snapshot"] == {"recovery_plan_id": plan["id"], "replaces": [sgr["id"]]}
     assert client.post(f"/api/compilations/{replacement}/replay").status_code == 409
@@ -72,7 +72,7 @@ def test_papers_out_of_use_are_checked_only_within_their_compilation(client):
     incident = analyse(client, sgr["instances"][0]["stem"]["ms"])
     client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": "family", "target_id": sgr["instances"][0]["family_id"]})
     plan = client.post(f"/api/incidents/{incident['id']}/recompile").json()
-    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json={"printing_feasible": True}).json()["applied"]
+    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json=REPLACEMENT).json()["applied"]
     replacement = active(client, "batch-sgr")["id"]
     # The replacement may reuse the superseded paper's unexposed questions; the two are never in use together.
     superseded = client.get(f"/api/forms/{sgr['id']}/validation-report").json()

@@ -89,7 +89,7 @@ def inventory(families: Sequence[QuestionFamily], drafts: Sequence[Draft], activ
             same_structure_ids=[f.family_id for f in latest if f.family_id != family.family_id and structure(f) == shape], sibling_ids=siblings(family, latest),
             stem=family.stem, origin="fixture" if family.family_id.startswith("demo.") else "studio", draft_id=from_draft.get(family.family_id)))
     needed: dict[str, int] = {}
-    for slot in blueprint.slots:
+    for _, slot in blueprint.all_slots():
         needed[slot.objective_id] = needed.get(slot.objective_id, 0) + slot.count
     capacity = []
     for objective_id, count in needed.items():

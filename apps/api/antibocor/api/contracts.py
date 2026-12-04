@@ -6,7 +6,7 @@ frontend and persisted documents on the same contract.
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-from antibocor.domain.models import Compilation
+from antibocor.domain.models import CognitiveLevel, Compilation, PaperMode, QuestionKind, Sitting
 
 
 class Document(BaseModel):
@@ -259,8 +259,11 @@ class Incident(Document):
 
 
 class Shortage(Document):
+    section_id: str | None
     objective_id: str
     marks: int
+    kind: QuestionKind | None
+    cognitive_level: CognitiveLevel | None
     needed: int
     available: int
 
@@ -272,15 +275,29 @@ class Assignment(Document):
     replacement_form_id: str | None = None
 
 
+AssumptionName = Literal["printing_feasible", "delivery_feasible", "reserve_available", "reserve_separately_protected"]
+
+
+class ConfirmedAssumptions(Document):
+    printing_feasible: bool
+    delivery_feasible: bool
+    reserve_available: bool
+    reserve_separately_protected: bool
+    at: str
+
+
 class Plan(Impact):
     id: str
     incident_id: str
     kind: Literal["reserve", "replacement", "resit"]
     applied: bool
     created_at: str
-    status: Literal["reserve_available", "recompilation_available", "intervention_required", "no_primary_affected", "resit_scope"]
+    status: Literal["reserve_available", "reserve_selection_required", "recompilation_available", "intervention_required", "no_primary_affected", "resit_scope"]
     reason: str
     assignments: list[Assignment]
+    required_assumptions: list[AssumptionName]
+    confirmed_assumptions: ConfirmedAssumptions | None = None
+    reserve_ids: list[str] | None = None
     eligible_reserve_ids: list[str] | None = None
     shortages: list[Shortage] | None = None
     replacement_compilation: Compilation | None = None
@@ -300,6 +317,70 @@ class Deployment(Document):
     active_form_id: str
     superseded_form_ids: list[str]
     history: list[DeploymentChange]
+
+
+class CentrePopulation(Document):
+    centre_id: str
+    name: str
+    candidate_count: int
+
+
+class BatchDeployment(Document):
+    batch_id: str
+    batch_name: str
+    storage_site_id: str
+    centres: list[CentrePopulation]
+    candidate_count: int
+    original_form_id: str
+    active_form_id: str
+    active_form_source: Literal["original", "reserve", "replacement"]
+    active_form_storage_site_id: str
+    sitting: Sitting
+    history: list[DeploymentChange]
+
+
+class ReserveState(Document):
+    form_id: str
+    storage_site_id: str
+    status: Literal["sealed", "assigned", "retired"]
+    batch_id: str | None
+
+
+class PaperReach(Document):
+    form_id: str
+    batch_ids: list[str]
+    candidate_count: int
+    reach_batch_ids: list[str]
+    reach_candidate_count: int
+
+
+class SharedBaseline(Document):
+    compilation_id: str
+    reach_candidate_count: int
+    total_candidate_count: int
+
+
+class ActiveDeployments(Document):
+    """The papers each batch will sit now, the state of every reserve and how far one leaked paper in use reaches."""
+    compilation_id: str
+    mode: PaperMode
+    version: int
+    total_candidate_count: int
+    batches: list[BatchDeployment]
+    reserves: list[ReserveState]
+    reach: list[PaperReach]
+    worst_reach_candidate_count: int
+    shared_families_between_papers: int
+    shared_baseline: SharedBaseline | None
+
+
+class ScenarioSummary(Document):
+    id: str
+    name: str
+    preset: str
+    created_at: str
+    issued: bool
+    active: bool
 
 
 class ScenarioState(Document):

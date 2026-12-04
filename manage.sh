@@ -21,8 +21,8 @@ Usage: ./manage.sh COMMAND [arguments]
   test              Run backend and frontend unit/integration tests
   e2e [args...]     Run browser tests (install Chromium first if needed)
   browser-install   Install Playwright's Chromium
-  eval NAME         Run containment, studio-gates, forensics, local-first or studio
-  reset             Stop the API first; delete papers, sources and evidence, then reseed
+  eval NAME         Run containment, studio-gates, forensics, local-first, studio or network-scale
+  reset             Stop the API first; recreate the database with only the quick scenario
   clean             Remove disposable build and test caches, not data or dependencies
   help              Show this help
 
@@ -51,10 +51,12 @@ start_db() {
   need uv
   start_postgres
   # Bootstrap creates and migrates the database without ever resetting existing
-  # records. Only an entirely empty scenario gets the fixture seed.
+  # records. Only a database without scenarios gets the quick scenario.
   api python - <<'PY'
 import os
 import socket
+
+from alembic.util import CommandError
 
 from antibocor.api import state
 from antibocor.persistence import db, repository
@@ -68,20 +70,19 @@ if listening:
         raise SystemExit("The API port is occupied and the database is not ready; stop the API before migrating.")
 else:
     db.create_database()
-    db.migrate()
+    try:
+        db.migrate()
+    except CommandError:
+        raise SystemExit("The database schema is from an earlier version. Stop the API, then run ./manage.sh reset (it recreates the database and deletes the synthetic data).")
 with db.lock, db.Session() as session:
-    sites, batches = repository.network(session)
-    sources, families = repository.sources(session), repository.family_records(session)
-    if not (sites or batches or sources or families):
+    if not repository.scenarios(session):
         if listening:
-            raise SystemExit("The scenario is empty and the API port is occupied; stop the API before seeding.")
-        state.seed(session)
+            raise SystemExit("The database has no scenario and the API port is occupied; stop the API before seeding.")
+        state.seed_database(session)
         session.commit()
-        print("Initialized the synthetic scenario.")
-    elif not (sites and batches and sources and families):
-        raise SystemExit("Scenario is partially initialized; existing data was preserved. Inspect it before resetting.")
+        print("Initialized the quick synthetic scenario.")
     else:
-        print("Existing scenario preserved.")
+        print("Existing scenarios preserved.")
 PY
 }
 
@@ -173,7 +174,8 @@ case "$command_name" in
       forensics) script=forensics.py ;;
       local-first) script=local_first.py ;;
       studio) script=studio.py ;;
-      *) printf 'Usage: ./manage.sh eval {containment|studio-gates|forensics|local-first|studio} [args...]\n' >&2; exit 2 ;;
+      network-scale) script=network_scale.py ;;
+      *) printf 'Usage: ./manage.sh eval {containment|studio-gates|forensics|local-first|studio|network-scale} [args...]\n' >&2; exit 2 ;;
     esac
     shift
     # Commands run from apps/api; make explicit relative outputs relative to
@@ -223,8 +225,8 @@ PYTHON
       exit 1
     fi
     start_postgres
-    printf 'Resetting the synthetic scenario and deleting its stored papers, source files and evidence.\n'
-    api python -m antibocor.bootstrap
+    printf 'Recreating the database; every scenario, paper, imported source and evidence record is deleted.\n'
+    api python -m antibocor.bootstrap --recreate
     ;;
   clean)
     rm -rf -- .pytest_cache .hypothesis apps/api/.pytest_cache apps/api/.hypothesis apps/web/dist apps/web/.tanstack apps/web/node_modules/.vite apps/web/test-results apps/web/playwright-report

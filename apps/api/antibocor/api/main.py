@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from antibocor.api import incidents, state, studio
-from antibocor.api.common import Strict, lock
-from antibocor.api.contracts import Deployment, Incident, Plan, ScenarioState
+from antibocor.api import incidents, scenarios, state, studio
+from antibocor.api.common import Strict, active_scenario, lock
+from antibocor.api.contracts import ActiveDeployments, Deployment, Incident, Plan, ScenarioState, ScenarioSummary
 from antibocor.api.compiler_routes import router as compiler_router
-from antibocor.domain.models import Batch, Compilation, Objective, QuestionFamily, Sitting, StorageSite
+from antibocor.domain.models import Batch, Blueprint, Compilation, Objective, QuestionFamily, Sitting, StorageSite
 from antibocor.persistence import db, repository
 from antibocor.persistence.db import Session
 from antibocor.studio import ollama
@@ -15,15 +15,17 @@ from antibocor.studio.drafts import Draft
 from antibocor.studio.sources import SourceSummary, summarize
 
 
-class Network(Strict):
+class WorkspaceNetwork(Strict):
     storage_sites: list[StorageSite]
     batches: list[Batch]
     reserve_storage_site_id: str
 
 
 class ScenarioResponse(Strict):
+    scenario: ScenarioSummary
+    blueprint: Blueprint
     objectives: list[Objective]
-    network: Network
+    network: WorkspaceNetwork
     sources: list[SourceSummary]
     families: list[QuestionFamily]
     drafts: list[Draft]
@@ -32,6 +34,7 @@ class ScenarioResponse(Strict):
     active_sittings: dict[str, Sitting]
     state: ScenarioState | None
     deployments: list[Deployment]
+    active_deployments: ActiveDeployments | None
     incidents: list[Incident]
     recovery_plans: list[Plan]
     artifacts: list[dict]
@@ -41,6 +44,7 @@ app = FastAPI(title="AntiBocor", version="0.2.0")
 app.include_router(incidents.router)
 app.include_router(studio.router)
 app.include_router(compiler_router)
+app.include_router(scenarios.router)
 
 
 @app.get("/api/health")
@@ -61,24 +65,37 @@ def health():
 
 @app.get("/api/scenario", response_model=ScenarioResponse, response_model_exclude_unset=True)
 def scenario():
+    """The active scenario's workspace."""
     with Session() as session:
-        current = repository.current(session)
-        base = repository.compilation(session, current["compilation_id"]) if current else None
-        storage_sites, batches = repository.network(session)
+        scenario_id = active_scenario(session)
+        current = repository.current(session, scenario_id)
+        base = repository.compilation(session, scenario_id, current["compilation_id"]) if current else None
+        storage_sites, batches = repository.network(session, scenario_id)
         return {
-            "objectives": state.objectives(), "network": {"storage_sites": storage_sites, "batches": batches, "reserve_storage_site_id": "store-reserve"},
-            "sources": [summarize(s) for s in repository.sources(session)], "families": repository.family_records(session), "drafts": repository.drafts(session),
-            "compilation": base, "active": state.active_view(session), "active_sittings": state.active_sittings(session), "state": current,
-            "deployments": repository.deployments(session, base.id) if base else [],
-            "incidents": repository.incidents(session), "recovery_plans": repository.plans(session),
-            "artifacts": repository.artifacts(session),
+            "scenario": scenarios.summary(session, scenario_id),
+            "blueprint": repository.blueprint(session, scenario_id),
+            "objectives": state.objectives(),
+            "network": {"storage_sites": storage_sites, "batches": batches, "reserve_storage_site_id": state.reserve_storage_site_id(storage_sites)},
+            "sources": [summarize(s) for s in repository.sources(session)], "families": repository.family_records(session, scenario_id),
+            "drafts": repository.drafts(session, scenario_id), "compilation": base, "active": state.active_view(session, scenario_id),
+            "active_sittings": state.active_sittings(session, scenario_id), "state": current,
+            "deployments": repository.deployments(session, scenario_id, base.id) if base else [],
+            "active_deployments": state.active_deployments(session, scenario_id),
+            "incidents": repository.incidents(session, scenario_id), "recovery_plans": repository.plans(session, scenario_id),
+            "artifacts": repository.artifacts(session, scenario_id),
         }
+
+
+@app.get("/api/active-deployments", response_model=ActiveDeployments | None, response_model_exclude_unset=True)
+def active_deployments():
+    """The active scenario's papers in use per batch, reserve states and reach metrics; null before the first compilation."""
+    with Session() as session:
+        return state.active_deployments(session, active_scenario(session))
 
 
 @app.post("/api/reset")
 def reset():
+    """Return the active scenario to its preset."""
     with lock, Session() as session:
-        state.reset(session)
+        state.reset_scenario(session, active_scenario(session))
     return {"status": "reset"}
-
-

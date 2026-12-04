@@ -9,45 +9,53 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Security-print palette: paper, intaglio ink, oxblood for exposure,
-   verdigris for contained, ochre for sealed reserves. */
+/* Examination Atlas: paper sheets on a canvas desk, ink text, and three status
+   colours that mean one thing each. Rule is for decorative hairlines only;
+   control is the border of interactive fields. */
 :root {
-  --radius: 0.5rem;
-  --paper: #f3efe4;
-  --paper-deep: #e8e1cf;
-  --ink: #18202e;
-  --ink-soft: #4a5468;
-  --intaglio: #1f3b66;
-  --oxblood: #9a2b2b;
-  --oxblood-soft: #f3dcd6;
-  --verdigris: #2b7466;
-  --verdigris-soft: #d9ece5;
-  --ochre: #a86f12;
-  --ochre-soft: #f4e5c4;
-  --background: var(--paper);
+  --radius: 0.25rem;
+  --canvas: #f4f1e8;
+  --sheet: #fffef8;
+  --ink: #172c28;
+  --ink-soft: #53645e;
+  --rule: #c8c5b8;
+  --control: #7d8580;
+  --verified: #176b57;
+  --verified-soft: #e3efe8;
+  --compromise: #ac3936;
+  --compromise-soft: #f6e1dd;
+  --uncertain: #85601a;
+  --uncertain-soft: #f3e9d2;
+  --background: var(--canvas);
   --foreground: var(--ink);
-  --card: #fbf9f3;
+  --card: var(--sheet);
   --card-foreground: var(--ink);
-  --popover: #fffdf8;
+  --popover: var(--sheet);
   --popover-foreground: var(--ink);
-  --primary: var(--intaglio);
-  --primary-foreground: #f7f4ec;
-  --secondary: var(--paper-deep);
+  --primary: var(--ink);
+  --primary-foreground: var(--sheet);
+  --secondary: #e9e5d8;
   --secondary-foreground: var(--ink);
-  --muted: #ebe5d6;
-  --muted-foreground: #6b6a63;
-  --accent: #e4ddca;
+  --muted: #ece8dc;
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--secondary);
   --accent-foreground: var(--ink);
-  --destructive: var(--oxblood);
-  --border: #d9d0bb;
-  --input: #cfc5ad;
-  --ring: #6c86b3;
+  --destructive: var(--compromise);
+  --border: var(--rule);
+  --input: var(--control);
+  --ring: var(--ink);
 }
 
 @theme inline {
   --font-display: "Newsreader Variable", "Georgia", serif;
   --font-sans: "Instrument Sans Variable", "Helvetica Neue", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-title-1: clamp(1.875rem, 1.2rem + 2.2vw, 3rem);
+  --text-title-1--line-height: 1.05;
+  --text-title-2: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  --text-title-2--line-height: 1.15;
+  --text-title-3: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+  --text-title-3--line-height: 1.25;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -66,17 +74,18 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-canvas: var(--canvas);
+  --color-sheet: var(--sheet);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
-  --color-paper: var(--paper);
-  --color-paper-deep: var(--paper-deep);
-  --color-intaglio: var(--intaglio);
-  --color-oxblood: var(--oxblood);
-  --color-oxblood-soft: var(--oxblood-soft);
-  --color-verdigris: var(--verdigris);
-  --color-verdigris-soft: var(--verdigris-soft);
-  --color-ochre: var(--ochre);
-  --color-ochre-soft: var(--ochre-soft);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-verified: var(--verified);
+  --color-verified-soft: var(--verified-soft);
+  --color-compromise: var(--compromise);
+  --color-compromise-soft: var(--compromise-soft);
+  --color-uncertain: var(--uncertain);
+  --color-uncertain-soft: var(--uncertain-soft);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -88,39 +97,46 @@
   html { color-scheme: light; }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    background-image:
-      radial-gradient(circle at 12% -10%, rgb(31 59 102 / 0.07), transparent 42%),
-      radial-gradient(circle at 110% 30%, rgb(168 111 18 / 0.06), transparent 38%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    background-attachment: fixed;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1, h2, h3 { @apply font-display; letter-spacing: -0.015em; }
-  ::selection { background: rgb(31 59 102 / 0.18); }
+  ::selection { background: rgb(23 44 40 / 0.16); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 }
 
 @layer components {
-  /* Fine engraved lines, as on banknotes and certificates. */
-  .guilloche {
-    background-image:
-      repeating-radial-gradient(circle at 0% 100%, transparent 0 9px, rgb(31 59 102 / 0.07) 9px 10px),
-      repeating-radial-gradient(circle at 100% 0%, transparent 0 13px, rgb(31 59 102 / 0.05) 13px 14px);
-  }
-  .rule-double { border-top: 3px double var(--border); }
+  .rule-hair { border-top: 1px solid var(--rule); }
+  .rule-double { border-top: 3px double var(--rule); }
   .eyebrow { @apply font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground; }
   .numeral { @apply font-display tabular-nums; font-variation-settings: "opsz" 72; }
   .stamp {
-    @apply inline-flex items-center gap-1 rounded-sm border-2 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em];
-    transform: rotate(-2deg);
+    @apply inline-flex items-center gap-1 rounded-sm border-[1.5px] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em];
+    transform: rotate(-1.5deg);
   }
+  /* A sheet on a short stack: a second sheet edge offset behind it, no blur. */
   .paper-sheet {
-    @apply relative rounded-sm border bg-[#fffdf7] shadow-[0_1px_0_rgb(0_0_0/0.04),0_12px_30px_-18px_rgb(24_32_46/0.45)];
+    @apply relative rounded-lg border bg-sheet;
+    box-shadow: 3px 3px 0 -1px var(--sheet), 3px 3px 0 0 var(--rule);
   }
   .rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .pulse-ring { animation: pulse-ring 2.2s ease-out infinite; }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(154 43 43 / 0.45); } 70% { box-shadow: 0 0 0 14px rgb(154 43 43 / 0); } 100% { box-shadow: 0 0 0 0 rgb(154 43 43 / 0); } }
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--compromise) 45%, transparent); }
+  70% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--compromise) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--compromise) 0%, transparent); }
+}
 
 .katex { font-size: 1.08em; }
-@media (prefers-reduced-motion: reduce) { .rise, .pulse-ring { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

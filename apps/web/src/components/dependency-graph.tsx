@@ -30,19 +30,22 @@ export function DependencyGraph({ scenario, impact }: { scenario: Scenario; impa
           elements.push({ data: { source: batch.id, target: centre.id }, classes: tone })
         }
       }
+      const root = getComputedStyle(document.documentElement)
+      const token = (name: string) => root.getPropertyValue(`--${name}`).trim()
+      const [compromise, compromiseSoft, uncertainTone, uncertainSoft, rule, sheet, canvas, inkSoft] = ['compromise', 'compromise-soft', 'uncertain', 'uncertain-soft', 'rule', 'sheet', 'canvas', 'ink-soft'].map(token)
       graph = cytoscape({
         container: container.current, elements, userZoomingEnabled: false, userPanningEnabled: false, boxSelectionEnabled: false, autoungrabify: true,
         layout: { name: 'breadthfirst', directed: true, roots: ['scope'], spacingFactor: 1.05, padding: 16 },
         style: [
-          { selector: 'node', style: { label: 'data(label)', 'text-wrap': 'wrap', 'font-family': 'JetBrains Mono, monospace', 'font-size': 9, 'text-valign': 'center', 'text-halign': 'center', width: 96, height: 38, shape: 'round-rectangle', 'background-color': '#f0ebde', color: '#4a5468', 'border-width': 1, 'border-color': '#cfc5ad' } },
+          { selector: 'node', style: { label: 'data(label)', 'text-wrap': 'wrap', 'font-family': 'JetBrains Mono, monospace', 'font-size': 9, 'text-valign': 'center', 'text-halign': 'center', width: 96, height: 38, shape: 'round-rectangle', 'background-color': canvas, color: inkSoft, 'border-width': 1, 'border-color': rule } },
           { selector: 'node.centre', style: { width: 84, height: 32, shape: 'ellipse' } },
-          { selector: 'node.hit', style: { 'background-color': '#f3dcd6', 'border-color': '#9a2b2b', color: '#6e1c1c' } },
-          { selector: 'node.uncertain', style: { 'background-color': '#f4e5c4', 'border-color': '#a86f12', 'border-style': 'dashed', 'border-width': 1.5, color: '#6b4c12' } },
-          { selector: 'node.scope', style: { 'background-color': '#9a2b2b', 'border-color': '#9a2b2b', color: '#fff', width: 110, 'font-weight': 600 } },
-          { selector: 'edge', style: { width: 1.2, 'line-color': '#d4cab3', 'target-arrow-color': '#d4cab3', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'arrow-scale': 0.7 } },
-          { selector: 'edge.hit', style: { width: 2, 'line-color': '#9a2b2b', 'target-arrow-color': '#9a2b2b' } },
-          { selector: 'edge.uncertain', style: { width: 1.5, 'line-style': 'dashed', 'line-color': '#a86f12', 'target-arrow-color': '#a86f12' } },
-          { selector: 'edge[label]', style: { label: 'data(label)', 'font-family': 'JetBrains Mono, monospace', 'font-size': 7, color: '#6b4c12', 'text-wrap': 'wrap', 'text-max-width': '90px', 'text-background-color': '#fbf8f0', 'text-background-opacity': 1, 'text-background-padding': '1px' } },
+          { selector: 'node.hit', style: { 'background-color': compromiseSoft, 'border-color': compromise, color: compromise } },
+          { selector: 'node.uncertain', style: { 'background-color': uncertainSoft, 'border-color': uncertainTone, 'border-style': 'dashed', 'border-width': 1.5, color: uncertainTone } },
+          { selector: 'node.scope', style: { 'background-color': compromise, 'border-color': compromise, color: sheet, width: 110, 'font-weight': 600 } },
+          { selector: 'edge', style: { width: 1.2, 'line-color': rule, 'target-arrow-color': rule, 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'arrow-scale': 0.7 } },
+          { selector: 'edge.hit', style: { width: 2, 'line-color': compromise, 'target-arrow-color': compromise } },
+          { selector: 'edge.uncertain', style: { width: 1.5, 'line-style': 'dashed', 'line-color': uncertainTone, 'target-arrow-color': uncertainTone } },
+          { selector: 'edge[label]', style: { label: 'data(label)', 'font-family': 'JetBrains Mono, monospace', 'font-size': 7, color: uncertainTone, 'text-wrap': 'wrap', 'text-max-width': '90px', 'text-background-color': sheet, 'text-background-opacity': 1, 'text-background-padding': '1px' } },
         ],
       })
     })
@@ -53,10 +56,10 @@ export function DependencyGraph({ scenario, impact }: { scenario: Scenario; impa
   }, [scenario, impact])
   return (
     <div>
-      <div ref={container} aria-hidden="true" className="h-[340px] w-full rounded-md border bg-[#fbf8f0]" />
+      <div ref={container} aria-hidden="true" className="h-[340px] w-full rounded-md border bg-sheet" />
       <p className="mt-2 flex flex-wrap gap-4 text-xs text-ink-soft">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-oxblood bg-oxblood-soft" /> Confirmed exposure</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-dashed border-ochre bg-ochre-soft" /> Uncertain, not counted</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-compromise bg-compromise-soft" /> Confirmed exposure</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-dashed border-uncertain bg-uncertain-soft" /> Uncertain, not counted</span>
       </p>
     </div>
   )

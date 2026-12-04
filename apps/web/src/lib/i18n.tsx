@@ -1,0 +1,260 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+
+/** Interface strings only. IDs, paper codes, model names, family IDs and math are never translated, and bilingual paper content always shows both languages. */
+export type Locale = 'en' | 'ms'
+
+const enNumber = new Intl.NumberFormat('en-MY')
+const msNumber = new Intl.NumberFormat('ms-MY')
+
+const en = {
+  skipToContent: 'Skip to content',
+  nav: {
+    label: 'Workflow',
+    controlRoom: 'Control room',
+    author: 'Author',
+    compile: 'Compile',
+    detect: 'Detect',
+    recover: 'Recover',
+  },
+  stage: {
+    approvedFamilies: (count: number) => `${count} approved families`,
+    notCompiled: 'not compiled',
+    sharedBaseline: 'shared-paper baseline',
+    isolatedPapers: (count: number) => `${count} isolated papers`,
+    underReview: (count: number) => `${count} under review`,
+    reports: (count: number) => `${count} report${count === 1 ? '' : 's'}`,
+    awaitingDecision: (count: number) => `${count} awaiting decision`,
+    resolved: (count: number) => `${count} resolved`,
+  },
+  ai: {
+    ready: 'Local AI ready',
+    unavailable: 'Local AI unavailable',
+    checking: 'Checking local AI',
+    modelReady: 'ready',
+    modelMissing: 'missing',
+  },
+  sitting: {
+    original: 'Original',
+    none: 'No sitting compiled',
+  },
+  scenario: {
+    synthetic: 'Synthetic scenario',
+    candidates: (count: number) => `${enNumber.format(count)} candidates`,
+    switch: 'Scenario',
+    create: 'New scenario',
+    duplicate: 'Duplicate',
+    active: (name: string) => `${name} is active`,
+  },
+  reset: {
+    open: 'Reset scenario',
+    title: 'Reset the synthetic scenario?',
+    description: (name: string) => `This deletes every compiled paper, incident report, recovery decision, Studio draft and uploaded file in ${name}, then restores its preset.`,
+    cancel: 'Cancel',
+    confirm: 'Reset scenario',
+    done: 'Synthetic scenario reset',
+  },
+  language: {
+    label: 'Interface language',
+  },
+  states: {
+    loading: 'Loading scenario',
+    error: 'Error',
+    retry: 'Try again',
+    close: 'Close',
+    notFound: 'This page does not exist.',
+    backToControlRoom: 'Go to the control room',
+    apiDown: 'The local API is not reachable.',
+    apiDownDetail: 'Start the API on 127.0.0.1:8000, then try again.',
+  },
+  pages: {
+    controlRoom: 'Control room',
+    studio: 'Assessment studio',
+    compile: 'Compile papers',
+    forensics: 'Forensics',
+    recovery: 'Recovery',
+  },
+  network: {
+    breach: 'Breach',
+    exposed: 'Exposed',
+    uncertain: 'Uncertain',
+    reserveActive: 'Reserve active',
+    replaced: 'Replaced',
+    sealed: 'Sealed',
+    batch: 'Batch',
+    candidates: 'candidates',
+    noPaper: 'no paper compiled',
+    holds: (paper: string) => `holds the ${paper}`,
+    sitsElsewhere: (batch: string, paper: string) => `${batch} now sits ${paper}, held elsewhere`,
+    reserveApart: 'held apart from every primary paper',
+    sealedReserves: 'Sealed reserves',
+    allReservesInUse: 'All reserves are in use',
+    compileToSeal: 'Compile papers to seal reserves',
+    uncertainExposure: 'Uncertain related exposure',
+  },
+  containment: {
+    affected: 'Affected candidates',
+    shared: 'If every centre shared one paper',
+    summary: (affected: number, total: number, percent: number) =>
+      `${enNumber.format(affected)} of ${enNumber.format(total)} candidates (${percent}%) depend on the exposed content. These are dependency counts for the synthetic scenario, not observed spread or resit decisions.`,
+  },
+  steps: {
+    events: 'AG-UI events',
+    running: 'running',
+    sources: (chunks: string) => `sources ${chunks}`,
+  },
+  question: {
+    options: 'Options',
+    answer: 'Answer',
+  },
+  split: {
+    studio: 'Studio',
+    draft: 'Draft',
+    inventory: 'Inventory',
+  },
+  footer: 'Synthetic demonstration · no real papers, candidates or authenticated examiners · local inference only',
+}
+
+export type Messages = typeof en
+
+const ms: Messages = {
+  skipToContent: 'Langkau ke kandungan',
+  nav: {
+    label: 'Aliran kerja',
+    controlRoom: 'Bilik kawalan',
+    author: 'Gubal',
+    compile: 'Susun',
+    detect: 'Kesan',
+    recover: 'Pulih',
+  },
+  stage: {
+    approvedFamilies: (count) => `${count} famili diluluskan`,
+    notCompiled: 'belum disusun',
+    sharedBaseline: 'garis dasar kertas dikongsi',
+    isolatedPapers: (count) => `${count} kertas terasing`,
+    underReview: (count) => `${count} sedang disemak`,
+    reports: (count) => `${count} laporan`,
+    awaitingDecision: (count) => `${count} menunggu keputusan`,
+    resolved: (count) => `${count} selesai`,
+  },
+  ai: {
+    ready: 'AI setempat sedia',
+    unavailable: 'AI setempat tidak tersedia',
+    checking: 'Menyemak AI setempat',
+    modelReady: 'sedia',
+    modelMissing: 'tidak tersedia',
+  },
+  sitting: {
+    original: 'Asal',
+    none: 'Tiada sesi peperiksaan disusun',
+  },
+  scenario: {
+    synthetic: 'Senario sintetik',
+    candidates: (count) => `${msNumber.format(count)} calon`,
+    switch: 'Senario',
+    create: 'Senario baharu',
+    duplicate: 'Salin',
+    active: (name) => `${name} kini aktif`,
+  },
+  reset: {
+    open: 'Set semula senario',
+    title: 'Set semula senario sintetik?',
+    description: (name) => `Tindakan ini memadam setiap kertas yang disusun, laporan insiden, keputusan pemulihan, draf Studio dan fail yang dimuat naik dalam ${name}, kemudian memulihkan pratetapnya.`,
+    cancel: 'Batal',
+    confirm: 'Set semula senario',
+    done: 'Senario sintetik telah diset semula',
+  },
+  language: {
+    label: 'Bahasa antara muka',
+  },
+  states: {
+    loading: 'Memuatkan senario',
+    error: 'Ralat',
+    retry: 'Cuba lagi',
+    close: 'Tutup',
+    notFound: 'Halaman ini tidak wujud.',
+    backToControlRoom: 'Pergi ke bilik kawalan',
+    apiDown: 'API setempat tidak dapat dihubungi.',
+    apiDownDetail: 'Mulakan API pada 127.0.0.1:8000, kemudian cuba lagi.',
+  },
+  pages: {
+    controlRoom: 'Bilik kawalan',
+    studio: 'Studio penilaian',
+    compile: 'Susun kertas',
+    forensics: 'Forensik',
+    recovery: 'Pemulihan',
+  },
+  network: {
+    breach: 'Diceroboh',
+    exposed: 'Terdedah',
+    uncertain: 'Tidak pasti',
+    reserveActive: 'Simpanan aktif',
+    replaced: 'Diganti',
+    sealed: 'Dimeterai',
+    batch: 'Kelompok',
+    candidates: 'calon',
+    noPaper: 'tiada kertas disusun',
+    holds: (paper) => `menyimpan ${paper}`,
+    sitsElsewhere: (batch, paper) => `${batch} kini menduduki ${paper}, disimpan di tempat lain`,
+    reserveApart: 'diasingkan daripada setiap kertas utama',
+    sealedReserves: 'Kertas simpanan dimeterai',
+    allReservesInUse: 'Semua kertas simpanan sedang digunakan',
+    compileToSeal: 'Susun kertas untuk memeterai kertas simpanan',
+    uncertainExposure: 'Pendedahan berkaitan tidak pasti',
+  },
+  containment: {
+    affected: 'Calon terjejas',
+    shared: 'Jika setiap pusat peperiksaan berkongsi satu kertas',
+    summary: (affected, total, percent) =>
+      `${msNumber.format(affected)} daripada ${msNumber.format(total)} calon (${percent}%) bergantung pada kandungan yang terdedah. Ini kiraan kebergantungan bagi senario sintetik, bukan penyebaran yang diperhatikan atau keputusan peperiksaan semula.`,
+  },
+  steps: {
+    events: 'Peristiwa AG-UI',
+    running: 'sedang berjalan',
+    sources: (chunks) => `sumber ${chunks}`,
+  },
+  question: {
+    options: 'Pilihan',
+    answer: 'Jawapan',
+  },
+  split: {
+    studio: 'Studio',
+    draft: 'Draf',
+    inventory: 'Inventori',
+  },
+  footer: 'Demonstrasi sintetik · tiada kertas, calon atau pemeriksa sahih yang sebenar · inferens setempat sahaja',
+}
+
+export const messages: Record<Locale, Messages> = { en, ms }
+
+const STORAGE_KEY = 'antibocor.locale'
+const LocaleContext = createContext<{ locale: Locale; setLocale: (locale: Locale) => void } | null>(null)
+
+/** Starts in English so the server render and hydration agree, then applies the stored choice. */
+export function LocaleProvider({ children }: { children: ReactNode }) {
+  const [locale, setLocale] = useState<Locale>('en')
+  useEffect(() => {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === 'en' || stored === 'ms') setLocale(stored)
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
+  const value = useMemo(() => ({
+    locale,
+    setLocale: (next: Locale) => {
+      localStorage.setItem(STORAGE_KEY, next)
+      setLocale(next)
+    },
+  }), [locale])
+  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+}
+
+export function useLocale() {
+  const context = useContext(LocaleContext)
+  if (!context) throw new Error('useLocale must be used inside LocaleProvider')
+  return context
+}
+
+export function useT(): Messages {
+  return messages[useLocale().locale]
+}

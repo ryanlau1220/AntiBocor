@@ -20,6 +20,14 @@ export function scenario(overrides: Partial<Scenario> = {}): Scenario {
     ],
   }
   return {
+    scenario: { id: 'quick', name: 'Quick demonstration', preset: 'quick', created_at: '2026-12-01T00:00:00+00:00', issued: true, active: true },
+    blueprint: {
+      id: 'demo-mathematics', version: 1, subject: 'Mathematics', title: { ms: 'Matematik: Kertas Demonstrasi', en: 'Mathematics: Demonstration Paper' },
+      sections: [{ id: 'A', title: { ms: 'Bahagian A', en: 'Section A' }, slots: [{ objective_id: 'algebra.linear', marks: 3, count: 1 }, { objective_id: 'relations.variation', marks: 3, count: 1 }] }],
+      total_marks: 6,
+      sitting: { paper_code: 'MATH-DEMO-2', starts_at: '2026-12-14T08:00:00+08:00', ends_at: '2026-12-14T10:30:00+08:00' },
+      max_shared_families: 0, max_shared_instances: 0, reserve_count: 2,
+    },
     network: {
       storage_sites: [
         site('vault-prk-01', 'Perak vault 01', 'vault', 'Perak'),
@@ -50,6 +58,7 @@ export function scenario(overrides: Partial<Scenario> = {}): Scenario {
     incidents: [],
     recovery_plans: [],
     deployments: [],
+    active_deployments: null,
     ...overrides,
   } as unknown as Scenario
 }

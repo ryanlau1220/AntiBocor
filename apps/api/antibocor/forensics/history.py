@@ -10,13 +10,13 @@ from antibocor.persistence import repository, schema
 MAX_HISTORICAL_FORMS = 25
 
 
-def capture_history(session, active: Compilation) -> dict:
-    """Capture non-active immutable papers while the caller holds the state lock."""
+def capture_history(session, scenario_id: str, active: Compilation) -> dict:
+    """Capture the scenario's non-active immutable papers while the caller holds the state lock."""
     active_ids = {form.id for form in active.forms}
     rows = list(session.execute(
         select(schema.Form.id, schema.Form.compilation_id)
-        .join(schema.Compilation, schema.Compilation.id == schema.Form.compilation_id)
-        .where(schema.Form.id.not_in(active_ids))
+        .join(schema.Compilation, (schema.Compilation.scenario_id == schema.Form.scenario_id) & (schema.Compilation.id == schema.Form.compilation_id))
+        .where(schema.Form.scenario_id == scenario_id, schema.Form.id.not_in(active_ids))
         .order_by(schema.Compilation.created_at, schema.Form.position, schema.Form.id)
         .limit(MAX_HISTORICAL_FORMS + 1)
     ))
@@ -26,7 +26,7 @@ def capture_history(session, active: Compilation) -> dict:
     forms = []
     for form_id, compilation_id in rows:
         if compilation_id not in compilations:
-            compilations[compilation_id] = repository.compilation(session, compilation_id)
+            compilations[compilation_id] = repository.compilation(session, scenario_id, compilation_id)
         compilation = compilations[compilation_id]
         form = next(form for form in compilation.forms if form.id == form_id)
         forms.append((compilation, form))

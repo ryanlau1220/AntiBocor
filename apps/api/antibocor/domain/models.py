@@ -1,9 +1,9 @@
 """Typed contracts shared by the deterministic exam pipeline."""
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from math import prod
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 from typing_extensions import TypeAliasType
 
 from antibocor.domain.expressions import PLACEHOLDER, names, parse_expression, parse_relation
@@ -14,6 +14,7 @@ NAME = r"^[a-z][a-z0-9_]{0,15}$"
 MAX_COMBINATIONS = 20_000
 OPTION_LABELS = ("A", "B", "C", "D")
 QuantityRole = Literal["target", "given", "constant", "intermediate"]
+MYT = timezone(timedelta(hours=8))  # Malaysia time, in which every sitting is held
 
 PaperMode = Literal["isolated", "shared"]
 
@@ -254,16 +255,36 @@ QuestionFamily = TypeAliasType("QuestionFamily", Annotated[NumericFamily | Multi
 parse_family = TypeAdapter(QuestionFamily).validate_python
 
 
+QuestionKind = Literal["numeric", "multiple_choice"]
+CognitiveLevel = Literal["knowledge", "application", "reasoning"]
+MAX_QUESTIONS = 60
+
+
 class BlueprintSlot(StrictModel):
+    """``count`` questions on one objective and mark value; a kind or cognitive level, when set, is required of each."""
     objective_id: str
     marks: int = Field(ge=1, le=20)
     count: int = Field(default=1, ge=1, le=20)
+    kind: QuestionKind | None = None
+    cognitive_level: CognitiveLevel | None = None
+
+
+class BlueprintSection(StrictModel):
+    id: str = Field(pattern=IDENTIFIER)
+    title: BilingualText
+    slots: list[BlueprintSlot] = Field(min_length=1, max_length=20)
 
 
 class Sitting(StrictModel):
+    """A paper's sitting window, held in Malaysia time; times without an offset are rejected."""
     paper_code: str = Field(min_length=1, max_length=40)
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def malaysia_time(cls, value: datetime) -> datetime:
+        return value.astimezone(MYT)
 
     @model_validator(mode="after")
     def ordered(self):
@@ -272,13 +293,42 @@ class Sitting(StrictModel):
         return self
 
 
-class Blueprint(StrictModel):
-    id: str = "demo-mathematics-v2"
+class BlueprintContent(StrictModel):
+    id: str = Field(pattern=IDENTIFIER)
+    subject: str = Field(default="Mathematics", min_length=1, max_length=80)
     title: BilingualText
-    slots: list[BlueprintSlot] = Field(min_length=1, max_length=20)
     sitting: Sitting
-    max_shared_families: int = Field(default=0, ge=0)
-    max_shared_instances: int = Field(default=0, ge=0)
+    sections: list[BlueprintSection] = Field(min_length=1, max_length=10)
+    total_marks: int = Field(ge=1, le=500)
+    max_shared_families: int = Field(default=0, ge=0, le=20)
+    max_shared_instances: int = Field(default=0, ge=0, le=20)
+    reserve_count: int = Field(default=2, ge=0, le=10)
+
+    @model_validator(mode="after")
+    def totals(self):
+        ids = [section.id for section in self.sections]
+        duplicates = sorted({i for i in ids if ids.count(i) > 1})
+        if duplicates:
+            raise ValueError(f"Duplicate section ID: {', '.join(duplicates)}")
+        slots = [slot for _, slot in self.all_slots()]
+        marks = sum(slot.marks * slot.count for slot in slots)
+        if marks != self.total_marks:
+            raise ValueError(f"Slots add up to {marks} marks; the blueprint states {self.total_marks}")
+        questions = sum(slot.count for slot in slots)
+        if questions > MAX_QUESTIONS:
+            raise ValueError(f"A blueprint may hold at most {MAX_QUESTIONS} questions, found {questions}")
+        return self
+
+    def all_slots(self) -> list[tuple[str, BlueprintSlot]]:
+        """Every slot with its section ID, in section order."""
+        return [(section.id, slot) for section in self.sections for slot in section.slots]
+
+
+class Blueprint(BlueprintContent):
+    """One stored version of a scenario's blueprint."""
+    # Stored and returned versions always carry every field.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+    version: int = Field(default=1, ge=1)
 
 
 class StandardRef(StrictModel):
@@ -373,7 +423,7 @@ class ExamForm(StrictModel):
 class CompileRequest(StrictModel):
     blueprint: Blueprint
     families: list[QuestionFamily] = Field(min_length=1, max_length=200)
-    batches: list[Batch] = Field(min_length=1, max_length=20)
+    batches: list[Batch] = Field(min_length=1, max_length=100)
     storage_sites: list[StorageSite] = Field(min_length=1, max_length=40)
     reserve_storage_site_id: str
     reserve_count: int = Field(default=2, ge=0, le=10)

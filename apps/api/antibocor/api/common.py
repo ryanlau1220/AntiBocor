@@ -37,9 +37,13 @@ def forwarded_props(input: RunAgentInput, allowed: set[str]) -> dict:
     return props
 
 
-def persist_artifacts(session, compilation: Compilation) -> None:
+def active_scenario(session) -> str:
+    return require(repository.active_scenario_id(session), 409, "No scenario is active")
+
+
+def persist_artifacts(session, scenario_id: str, compilation: Compilation) -> None:
     # Render from the immutable snapshot once; preserve exactly what was issued.
     for form in compilation.forms:
         for kind, marking in (("paper", False), ("marking-scheme", True)):
             data = render_pdf(compilation, form.id, marking=marking)
-            repository.add_artifact(session, form.id, kind, artifacts.write(data), len(data))
+            repository.add_artifact(session, scenario_id, form.id, kind, artifacts.write(data), len(data))

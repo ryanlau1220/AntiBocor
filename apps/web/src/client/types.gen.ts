@@ -5,6 +5,52 @@ export type ClientOptions = {
 };
 
 /**
+ * ActiveDeployments
+ *
+ * The papers each batch will sit now, the state of every reserve and how far one leaked paper in use reaches.
+ */
+export type ActiveDeployments = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Mode
+     */
+    mode: 'isolated' | 'shared';
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
+    /**
+     * Batches
+     */
+    batches: Array<BatchDeployment>;
+    /**
+     * Reserves
+     */
+    reserves: Array<ReserveState>;
+    /**
+     * Reach
+     */
+    reach: Array<PaperReach>;
+    /**
+     * Worst Reach Candidate Count
+     */
+    worst_reach_candidate_count: number;
+    /**
+     * Shared Families Between Papers
+     */
+    shared_families_between_papers: number;
+    shared_baseline: SharedBaseline | null;
+    [key: string]: unknown;
+};
+
+/**
  * ActivityMessage
  *
  * An activity progress message emitted between chat messages.
@@ -68,10 +114,7 @@ export type AffectedCentre = {
  * ApplyRequest
  */
 export type ApplyRequest = {
-    /**
-     * Printing Feasible
-     */
-    printing_feasible?: boolean;
+    assumptions: OperationalAssumptions;
 };
 
 /**
@@ -284,6 +327,54 @@ export type Batch = {
 };
 
 /**
+ * BatchDeployment
+ */
+export type BatchDeployment = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Batch Name
+     */
+    batch_name: string;
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Centres
+     */
+    centres: Array<CentrePopulation>;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    /**
+     * Original Form Id
+     */
+    original_form_id: string;
+    /**
+     * Active Form Id
+     */
+    active_form_id: string;
+    /**
+     * Active Form Source
+     */
+    active_form_source: 'original' | 'reserve' | 'replacement';
+    /**
+     * Active Form Storage Site Id
+     */
+    active_form_storage_site_id: string;
+    sitting: Sitting;
+    /**
+     * History
+     */
+    history: Array<DeploymentChange>;
+    [key: string]: unknown;
+};
+
+/**
  * BilingualText
  */
 export type BilingualText = {
@@ -332,18 +423,94 @@ export type BinaryInputContent = {
 
 /**
  * Blueprint
+ *
+ * One stored version of a scenario's blueprint.
  */
 export type Blueprint = {
     /**
      * Id
      */
-    id?: string;
-    title: BilingualText;
+    id: string;
     /**
-     * Slots
+     * Subject
      */
-    slots: Array<BlueprintSlot>;
+    subject: string;
+    title: BilingualText;
     sitting: Sitting;
+    /**
+     * Sections
+     */
+    sections: Array<BlueprintSection>;
+    /**
+     * Total Marks
+     */
+    total_marks: number;
+    /**
+     * Max Shared Families
+     */
+    max_shared_families: number;
+    /**
+     * Max Shared Instances
+     */
+    max_shared_instances: number;
+    /**
+     * Reserve Count
+     */
+    reserve_count: number;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * BlueprintCheck
+ */
+export type BlueprintCheck = {
+    /**
+     * Feasible
+     */
+    feasible: boolean;
+    /**
+     * Total Marks
+     */
+    total_marks: number;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Papers
+     */
+    papers: number;
+    /**
+     * Issues
+     */
+    issues: Array<BlueprintIssue>;
+};
+
+/**
+ * BlueprintContent
+ */
+export type BlueprintContent = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Subject
+     */
+    subject?: string;
+    title: BilingualText;
+    sitting: Sitting;
+    /**
+     * Sections
+     */
+    sections: Array<BlueprintSection>;
+    /**
+     * Total Marks
+     */
+    total_marks: number;
     /**
      * Max Shared Families
      */
@@ -352,10 +519,73 @@ export type Blueprint = {
      * Max Shared Instances
      */
     max_shared_instances?: number;
+    /**
+     * Reserve Count
+     */
+    reserve_count?: number;
+};
+
+/**
+ * BlueprintIssue
+ */
+export type BlueprintIssue = {
+    /**
+     * Code
+     */
+    code: 'unknown_objective' | 'shortage';
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Section Id
+     */
+    section_id: string | null;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Marks
+     */
+    marks: number;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level: 'knowledge' | 'application' | 'reasoning' | null;
+    /**
+     * Needed
+     */
+    needed: number | null;
+    /**
+     * Available
+     */
+    available: number | null;
+};
+
+/**
+ * BlueprintSection
+ */
+export type BlueprintSection = {
+    /**
+     * Id
+     */
+    id: string;
+    title: BilingualText;
+    /**
+     * Slots
+     */
+    slots: Array<BlueprintSlot>;
 };
 
 /**
  * BlueprintSlot
+ *
+ * ``count`` questions on one objective and mark value; a kind or cognitive level, when set, is required of each.
  */
 export type BlueprintSlot = {
     /**
@@ -370,6 +600,14 @@ export type BlueprintSlot = {
      * Count
      */
     count?: number;
+    /**
+     * Kind
+     */
+    kind?: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level?: 'knowledge' | 'application' | 'reasoning' | null;
 };
 
 /**
@@ -401,6 +639,16 @@ export type BodyImportSourceApiSourcesImportPost = {
 };
 
 /**
+ * Body_preview_network_csv_api_scenarios__scenario_id__network_csv_preview_post
+ */
+export type BodyPreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPost = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Centre
  */
 export type Centre = {
@@ -416,6 +664,25 @@ export type Centre = {
      * Candidate Count
      */
     candidate_count: number;
+};
+
+/**
+ * CentrePopulation
+ */
+export type CentrePopulation = {
+    /**
+     * Centre Id
+     */
+    centre_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    [key: string]: unknown;
 };
 
 /**
@@ -552,18 +819,6 @@ export type CompileOptions = {
      */
     mode?: 'isolated' | 'shared';
     /**
-     * Max Shared Families
-     */
-    max_shared_families?: number;
-    /**
-     * Max Shared Instances
-     */
-    max_shared_instances?: number;
-    /**
-     * Reserve Count
-     */
-    reserve_count?: number;
-    /**
      * Seed
      */
     seed?: number;
@@ -589,6 +844,33 @@ export type Confirmation = {
      * Sitting Status
      */
     sitting_status?: 'not_yet_sat' | 'sat';
+};
+
+/**
+ * ConfirmedAssumptions
+ */
+export type ConfirmedAssumptions = {
+    /**
+     * Printing Feasible
+     */
+    printing_feasible: boolean;
+    /**
+     * Delivery Feasible
+     */
+    delivery_feasible: boolean;
+    /**
+     * Reserve Available
+     */
+    reserve_available: boolean;
+    /**
+     * Reserve Separately Protected
+     */
+    reserve_separately_protected: boolean;
+    /**
+     * At
+     */
+    at: string;
+    [key: string]: unknown;
 };
 
 /**
@@ -621,6 +903,24 @@ export type Context = {
      */
     value: string;
     [key: string]: unknown;
+};
+
+/**
+ * CsvError
+ */
+export type CsvError = {
+    /**
+     * Row
+     */
+    row: number | null;
+    /**
+     * Field
+     */
+    field: string | null;
+    /**
+     * Message
+     */
+    message: string;
 };
 
 /**
@@ -1865,10 +2165,78 @@ export type Network = {
      * Batches
      */
     batches: Array<Batch>;
+};
+
+/**
+ * NetworkGenerator
+ */
+export type NetworkGenerator = {
     /**
-     * Reserve Storage Site Id
+     * Seed
      */
-    reserve_storage_site_id: string;
+    seed: number;
+    /**
+     * Storage Sites
+     */
+    storage_sites: number;
+    /**
+     * Batches Per Site
+     */
+    batches_per_site: number;
+    /**
+     * Centres Per Batch
+     */
+    centres_per_batch: number;
+    /**
+     * Min Candidates
+     */
+    min_candidates: number;
+    /**
+     * Max Candidates
+     */
+    max_candidates: number;
+};
+
+/**
+ * NetworkPreview
+ */
+export type NetworkPreview = {
+    network: Network | null;
+    /**
+     * Errors
+     */
+    errors: Array<CsvError>;
+    /**
+     * Storage Sites
+     */
+    storage_sites: number;
+    /**
+     * Batches
+     */
+    batches: number;
+    /**
+     * Centres
+     */
+    centres: number;
+    /**
+     * Candidates
+     */
+    candidates: number;
+};
+
+/**
+ * NewScenario
+ */
+export type NewScenario = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Preset
+     */
+    preset: 'quick' | 'school' | 'state' | 'national' | 'generated';
+    generator?: NetworkGenerator | null;
 };
 
 /**
@@ -2215,6 +2583,30 @@ export type OcrTransform = {
 };
 
 /**
+ * OperationalAssumptions
+ *
+ * Facts only the operator can establish; the software never infers them, not even from a successful compile.
+ */
+export type OperationalAssumptions = {
+    /**
+     * Printing Feasible
+     */
+    printing_feasible?: boolean;
+    /**
+     * Delivery Feasible
+     */
+    delivery_feasible?: boolean;
+    /**
+     * Reserve Available
+     */
+    reserve_available?: boolean;
+    /**
+     * Reserve Separately Protected
+     */
+    reserve_separately_protected?: boolean;
+};
+
+/**
  * Overlap
  */
 export type Overlap = {
@@ -2293,6 +2685,33 @@ export type PaperProfile = {
      * Questions
      */
     questions: Array<QuestionProfile>;
+};
+
+/**
+ * PaperReach
+ */
+export type PaperReach = {
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Batch Ids
+     */
+    batch_ids: Array<string>;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    /**
+     * Reach Batch Ids
+     */
+    reach_batch_ids: Array<string>;
+    /**
+     * Reach Candidate Count
+     */
+    reach_candidate_count: number;
+    [key: string]: unknown;
 };
 
 /**
@@ -2418,7 +2837,7 @@ export type Plan = {
     /**
      * Status
      */
-    status: 'reserve_available' | 'recompilation_available' | 'intervention_required' | 'no_primary_affected' | 'resit_scope';
+    status: 'reserve_available' | 'reserve_selection_required' | 'recompilation_available' | 'intervention_required' | 'no_primary_affected' | 'resit_scope';
     /**
      * Reason
      */
@@ -2427,6 +2846,15 @@ export type Plan = {
      * Assignments
      */
     assignments: Array<Assignment>;
+    /**
+     * Required Assumptions
+     */
+    required_assumptions: Array<'printing_feasible' | 'delivery_feasible' | 'reserve_available' | 'reserve_separately_protected'>;
+    confirmed_assumptions?: ConfirmedAssumptions | null;
+    /**
+     * Reserve Ids
+     */
+    reserve_ids?: Array<string> | null;
     /**
      * Eligible Reserve Ids
      */
@@ -2444,9 +2872,27 @@ export type Plan = {
  */
 export type PlanRequest = {
     /**
-     * Independently Protected Reserve Ids
+     * Reserve Ids
      */
-    independently_protected_reserve_ids?: Array<string>;
+    reserve_ids?: Array<string>;
+};
+
+/**
+ * PresetSummary
+ */
+export type PresetSummary = {
+    /**
+     * Id
+     */
+    id: 'quick' | 'school' | 'state' | 'national';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description: string;
 };
 
 /**
@@ -2764,6 +3210,29 @@ export type Report = {
 };
 
 /**
+ * ReserveState
+ */
+export type ReserveState = {
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Status
+     */
+    status: 'sealed' | 'assigned' | 'retired';
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+    [key: string]: unknown;
+};
+
+/**
  * ResitSitting
  */
 export type ResitSitting = {
@@ -3053,14 +3522,26 @@ export type RunAgentInput = {
 };
 
 /**
+ * ScenarioName
+ */
+export type ScenarioName = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * ScenarioResponse
  */
 export type ScenarioResponse = {
+    scenario: ScenarioSummary;
+    blueprint: Blueprint;
     /**
      * Objectives
      */
     objectives: Array<Objective>;
-    network: Network;
+    network: WorkspaceNetwork;
     /**
      * Sources
      */
@@ -3086,6 +3567,7 @@ export type ScenarioResponse = {
      * Deployments
      */
     deployments: Array<Deployment>;
+    active_deployments: ActiveDeployments | null;
     /**
      * Incidents
      */
@@ -3118,6 +3600,37 @@ export type ScenarioState = {
      * Replacement Ids
      */
     replacement_ids: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
+ * ScenarioSummary
+ */
+export type ScenarioSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Preset
+     */
+    preset: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Issued
+     */
+    issued: boolean;
+    /**
+     * Active
+     */
+    active: boolean;
     [key: string]: unknown;
 };
 
@@ -3201,9 +3714,32 @@ export type SemanticCandidate = {
 };
 
 /**
+ * SharedBaseline
+ */
+export type SharedBaseline = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Reach Candidate Count
+     */
+    reach_candidate_count: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
+    [key: string]: unknown;
+};
+
+/**
  * Shortage
  */
 export type Shortage = {
+    /**
+     * Section Id
+     */
+    section_id: string | null;
     /**
      * Objective Id
      */
@@ -3212,6 +3748,14 @@ export type Shortage = {
      * Marks
      */
     marks: number;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'multiple_choice' | null;
+    /**
+     * Cognitive Level
+     */
+    cognitive_level: 'knowledge' | 'application' | 'reasoning' | null;
     /**
      * Needed
      */
@@ -3225,6 +3769,8 @@ export type Shortage = {
 
 /**
  * Sitting
+ *
+ * A paper's sitting window, held in Malaysia time; times without an offset are rejected.
  */
 export type Sitting = {
     /**
@@ -3861,6 +4407,24 @@ export type WorkingStep = {
     marks: number;
 };
 
+/**
+ * WorkspaceNetwork
+ */
+export type WorkspaceNetwork = {
+    /**
+     * Storage Sites
+     */
+    storage_sites: Array<StorageSite>;
+    /**
+     * Batches
+     */
+    batches: Array<Batch>;
+    /**
+     * Reserve Storage Site Id
+     */
+    reserve_storage_site_id: string;
+};
+
 export type EvidenceApiEvidencePostData = {
     body: BodyEvidenceApiEvidencePost;
     path?: never;
@@ -4153,7 +4717,7 @@ export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponses = {
 export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponse = RecompilePlanApiIncidentsIncidentIdRecompilePostResponses[keyof RecompilePlanApiIncidentsIncidentIdRecompilePostResponses];
 
 export type ApplyPlanApiRecoveryPlansPlanIdApplyPostData = {
-    body?: ApplyRequest;
+    body: ApplyRequest;
     path: {
         /**
          * Plan Id
@@ -4625,6 +5189,133 @@ export type RejectDraftApiDraftsDraftIdRejectPostResponses = {
 
 export type RejectDraftApiDraftsDraftIdRejectPostResponse = RejectDraftApiDraftsDraftIdRejectPostResponses[keyof RejectDraftApiDraftsDraftIdRejectPostResponses];
 
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/blueprint';
+};
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetError = ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors[keyof ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors];
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blueprint;
+};
+
+export type ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponse = ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses[keyof ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses];
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostData = {
+    body: BlueprintContent;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/blueprint';
+};
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostError = SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors[keyof SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors];
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blueprint;
+};
+
+export type SaveBlueprintApiScenariosScenarioIdBlueprintPostResponse = SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses[keyof SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses];
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/blueprint/versions';
+};
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetError = ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors[keyof ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors];
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses = {
+    /**
+     * Response Scenario Blueprint Versions Api Scenarios  Scenario Id  Blueprint Versions Get
+     *
+     * Successful Response
+     */
+    200: Array<Blueprint>;
+};
+
+export type ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponse = ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses[keyof ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses];
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostData = {
+    body: BlueprintContent;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'isolated' | 'shared';
+    };
+    url: '/api/scenarios/{scenario_id}/blueprint/check';
+};
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostError = CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostErrors[keyof CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostErrors];
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlueprintCheck;
+};
+
+export type CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponse = CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses[keyof CheckScenarioBlueprintApiScenariosScenarioIdBlueprintCheckPostResponses];
+
 export type CompileFormsApiCompilePostData = {
     body: CompileOptions;
     path?: never;
@@ -4794,6 +5485,231 @@ export type FormValidationReportApiFormsFormIdValidationReportGetResponses = {
 
 export type FormValidationReportApiFormsFormIdValidationReportGetResponse = FormValidationReportApiFormsFormIdValidationReportGetResponses[keyof FormValidationReportApiFormsFormIdValidationReportGetResponses];
 
+export type PresetsApiPresetsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/presets';
+};
+
+export type PresetsApiPresetsGetResponses = {
+    /**
+     * Response Presets Api Presets Get
+     *
+     * Successful Response
+     */
+    200: Array<PresetSummary>;
+};
+
+export type PresetsApiPresetsGetResponse = PresetsApiPresetsGetResponses[keyof PresetsApiPresetsGetResponses];
+
+export type ScenariosApiScenariosGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/scenarios';
+};
+
+export type ScenariosApiScenariosGetResponses = {
+    /**
+     * Response Scenarios Api Scenarios Get
+     *
+     * Successful Response
+     */
+    200: Array<ScenarioSummary>;
+};
+
+export type ScenariosApiScenariosGetResponse = ScenariosApiScenariosGetResponses[keyof ScenariosApiScenariosGetResponses];
+
+export type CreateScenarioApiScenariosPostData = {
+    body: NewScenario;
+    path?: never;
+    query?: never;
+    url: '/api/scenarios';
+};
+
+export type CreateScenarioApiScenariosPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateScenarioApiScenariosPostError = CreateScenarioApiScenariosPostErrors[keyof CreateScenarioApiScenariosPostErrors];
+
+export type CreateScenarioApiScenariosPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScenarioSummary;
+};
+
+export type CreateScenarioApiScenariosPostResponse = CreateScenarioApiScenariosPostResponses[keyof CreateScenarioApiScenariosPostResponses];
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostData = {
+    body: ScenarioName;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/duplicate';
+};
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostError = DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors[keyof DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors];
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScenarioSummary;
+};
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponse = DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses[keyof DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses];
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/activate';
+};
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostError = ActivateScenarioApiScenariosScenarioIdActivatePostErrors[keyof ActivateScenarioApiScenariosScenarioIdActivatePostErrors];
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScenarioSummary;
+};
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostResponse = ActivateScenarioApiScenariosScenarioIdActivatePostResponses[keyof ActivateScenarioApiScenariosScenarioIdActivatePostResponses];
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/network';
+};
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetError = ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors[keyof ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors];
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Network;
+};
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetResponse = ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses[keyof ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses];
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutData = {
+    body: Network;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/network';
+};
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutError = ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors[keyof ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors];
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: Network;
+};
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutResponse = ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses[keyof ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses];
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostData = {
+    body: BodyPreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPost;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/network/csv-preview';
+};
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostError = PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostErrors[keyof PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostErrors];
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: NetworkPreview;
+};
+
+export type PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponse = PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponses[keyof PreviewNetworkCsvApiScenariosScenarioIdNetworkCsvPreviewPostResponses];
+
+export type SampleNetworkCsvApiNetworkCsvSampleGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/network-csv/sample';
+};
+
+export type SampleNetworkCsvApiNetworkCsvSampleGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type HealthApiHealthGetData = {
     body?: never;
     path?: never;
@@ -4823,6 +5739,24 @@ export type ScenarioApiScenarioGetResponses = {
 };
 
 export type ScenarioApiScenarioGetResponse = ScenarioApiScenarioGetResponses[keyof ScenarioApiScenarioGetResponses];
+
+export type ActiveDeploymentsApiActiveDeploymentsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/active-deployments';
+};
+
+export type ActiveDeploymentsApiActiveDeploymentsGetResponses = {
+    /**
+     * Response Active Deployments Api Active Deployments Get
+     *
+     * Successful Response
+     */
+    200: ActiveDeployments | null;
+};
+
+export type ActiveDeploymentsApiActiveDeploymentsGetResponse = ActiveDeploymentsApiActiveDeploymentsGetResponses[keyof ActiveDeploymentsApiActiveDeploymentsGetResponses];
 
 export type ResetApiResetPostData = {
     body?: never;

@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileText, Layers3, ScrollText } from 'lucide-react'
 import { useState } from 'react'
-import type { ReplayReport } from '@/client'
-import { Loading, PageTitle } from '@/components/page'
+import type { Blueprint, BlueprintIssue, ReplayReport } from '@/client'
+import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { Question } from '@/components/question'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,25 +12,53 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FlagList, Structure, ValidationReportDialog } from '@/components/validation-report'
 import { api, ApiError, batchOf, nf, objectiveTitle, paperName, siteOf, useAction, useScenario, type Compilation, type ExamForm, type Scenario, type Shortage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/compile')({ component: CompilePage })
 
 const modes = [['isolated', 'Isolated variants'], ['shared', 'Shared-paper baseline']] as const
+const policyFields = [['max_shared_families', 'Shared families allowed between papers'], ['max_shared_instances', 'Shared questions allowed between papers'], ['reserve_count', 'Sealed reserves']] as const
+type PolicyKey = (typeof policyFields)[number][0]
 
 function CompilePage() {
   const { data } = useScenario()
-  const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], max_shared_families: 0, max_shared_instances: 0, reserve_count: 2, seed: 42 })
-  const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
   if (!data) return <Loading />
+  // Keyed by scenario so unsaved policy edits never carry over to another scenario.
+  return <CompileWorkspace key={data.scenario.id} data={data} />
+}
+
+function CompileWorkspace({ data }: { data: Scenario }) {
+  const t = useT()
+  const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42 })
+  // Edits to the blueprint policy; unedited fields show the latest blueprint version.
+  const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})
+  const savePolicy = useAction<Blueprint>()
+  const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
+  const { version: _, ...blueprint } = data.blueprint
+  const policyValue = (key: PolicyKey) => policy[key] ?? blueprint[key]
+  const run = async () => {
+    // A changed policy is saved as a new blueprint version before compiling with it.
+    if (policyFields.some(([key]) => policyValue(key) !== blueprint[key])) {
+      const content = { ...blueprint, ...Object.fromEntries(policyFields.map(([key]) => [key, policyValue(key)])) }
+      try {
+        await savePolicy.mutateAsync({ path: `/scenarios/${data.scenario.id}/blueprint`, body: content })
+      } catch {
+        return
+      }
+    }
+    compile.mutate({ path: '/compile', body: options })
+  }
   const c = data.compilation
-  const shortages = compile.error instanceof ApiError ? ((compile.error.detail as { shortages?: Shortage[] })?.shortages ?? []) : []
+  const detail = compile.error instanceof ApiError ? (compile.error.detail as { shortages?: Shortage[]; issues?: BlueprintIssue[] } | null) : null
+  const shortages = detail?.shortages ?? []
+  const issues = detail?.issues ?? []
   // Recovery replacements belong to their own compilations; list the ones in use with the base papers.
   const replacements = (data.active?.forms ?? []).filter((form) => !c?.forms.some((f) => f.id === form.id))
   return (
     <>
-      <PageTitle title="Compile papers" />
-      <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <PageTitle title={t.pages.compile} />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">
             <p className="eyebrow mb-4">Constraints</p>
@@ -39,13 +67,17 @@ function CompilePage() {
                 <Button key={mode} size="sm" variant={options.mode === mode ? 'default' : 'outline'} aria-pressed={options.mode === mode} className="h-auto py-1.5 leading-tight whitespace-normal" onClick={() => setOptions({ ...options, mode })}>{label}</Button>
               ))}
             </div>
-            {([['max_shared_families', 'Shared families allowed between papers'], ['max_shared_instances', 'Shared questions allowed between papers'], ['reserve_count', 'Sealed reserves'], ['seed', 'Seed']] as const).map(([key, label]) => (
+            {policyFields.map(([key, label]) => (
               <div key={key} className="mb-3 grid gap-1.5">
                 <Label htmlFor={key} className="text-xs">{label}</Label>
-                <Input id={key} type="number" min={0} value={options[key]} onChange={(e) => setOptions({ ...options, [key]: Number(e.target.value) })} />
+                <Input id={key} type="number" min={0} value={policyValue(key)} onChange={(e) => setPolicy({ ...policy, [key]: Number(e.target.value) })} />
               </div>
             ))}
-            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending} onClick={() => compile.mutate({ path: '/compile', body: options })}><Layers3 /> {compile.isPending ? 'Solving…' : c ? 'Compile again' : 'Compile papers'}</Button>
+            <div className="mb-3 grid gap-1.5">
+              <Label htmlFor="seed" className="text-xs">Seed</Label>
+              <Input id="seed" type="number" min={0} value={options.seed} onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })} />
+            </div>
+            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? 'Solving…' : c ? 'Compile again' : 'Compile papers'}</Button>
             {c && (
               <div className="mt-3 space-y-2">
                 <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{c.solver_status} in {c.solver_seconds.toFixed(2)} s · objective {nf.format(c.solver_objective)} · {c.solver_settings.workers} worker · OR-Tools {c.solver_version} · seed {c.seed}</p>
@@ -54,32 +86,32 @@ function CompilePage() {
             )}
           </div>
           {compile.isError && (
-            <div role="alert" className="rounded-lg border border-oxblood/40 bg-oxblood-soft p-4 text-sm text-oxblood">
+            <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">
               <p className="font-semibold">Nothing was published.</p>
-              <p className="mt-1">{compile.error.message}</p>
-              {shortages.map((s) => <p key={s.objective_id} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">Author {s.needed - s.available} more {objectiveTitle(data, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></p>)}
+              {issues.length ? issues.map((issue, n) => <p key={n} className="mt-1">{issue.message}</p>) : <p className="mt-1">{compile.error.message}</p>}
+              {shortages.map((s, n) => <p key={n} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">Author {s.needed - s.available} more {objectiveTitle(data, s.objective_id)} famil{s.needed - s.available > 1 ? 'ies' : 'y'}</Link></p>)}
             </div>
           )}
           {c && <Overlap compilation={c} scenario={data} />}
         </aside>
         <section>
           {c?.mode === 'shared' && (
-            <div className="mb-5 rounded-lg border border-oxblood/40 bg-oxblood-soft px-5 py-4">
-              <p className="font-display text-lg font-medium text-oxblood">Shared-paper baseline</p>
+            <div className="mb-5 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+              <p className="font-display text-lg font-medium text-compromise">Shared-paper baseline</p>
               <p className="text-sm text-ink-soft">Every batch sits the same paper, so one leak reaches every centre.</p>
             </div>
           )}
           {c ? (
-            <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {c.forms.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
             </div>
           ) : (
-            <div className="paper-sheet guilloche grid h-80 place-items-center p-8 text-center"><p className="font-display text-2xl text-ink-soft">No papers compiled yet.</p></div>
+            <EmptyState title="No papers compiled yet." />
           )}
           {replacements.length > 0 && (
             <section className="mt-6">
               <p className="eyebrow mb-3">Replacements in use</p>
-              <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
                 {replacements.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
               </div>
             </section>
@@ -94,14 +126,14 @@ function CompilePage() {
 
 function ReplayBadge({ compilation }: { compilation: Compilation }) {
   const replay = useQuery({ queryKey: ['replay', compilation.id], queryFn: () => api<ReplayReport>(`/compilations/${compilation.id}/replay`, {}), staleTime: Infinity, retry: false })
-  if (replay.isError) return <p className="text-[11px] text-oxblood">{replay.error.message}</p>
+  if (replay.isError) return <p className="text-[11px] text-compromise">{replay.error.message}</p>
   if (!replay.data) return <Badge variant="outline" className="text-muted-foreground">Replaying…</Badge>
-  if (replay.data.matches) return <Badge variant="outline" className="border-verdigris/40 bg-verdigris-soft text-verdigris">Replay matches</Badge>
+  if (replay.data.matches) return <Badge variant="outline" className="border-verified/40 bg-verified-soft text-verified">Replay matches</Badge>
   const differ = replay.data.papers.filter((p) => !p.matches).length
   return (
     <div className="space-y-1">
-      <Badge variant="outline" className="border-oxblood/40 bg-oxblood-soft text-oxblood">Solver variance · {differ === 1 ? '1 paper differs' : `${differ} papers differ`}</Badge>
-      {replay.data.reason && <p className="text-[11px] text-oxblood">{replay.data.reason}</p>}
+      <Badge variant="outline" className="border-compromise/40 bg-compromise-soft text-compromise">Solver variance · {differ === 1 ? '1 paper differs' : `${differ} papers differ`}</Badge>
+      {replay.data.reason && <p className="text-[11px] text-compromise">{replay.data.reason}</p>}
     </div>
   )
 }
@@ -116,7 +148,7 @@ function Paper({ form, scenario, index }: { form: ExamForm; scenario: Scenario; 
     <article className="paper-sheet rise flex flex-col p-5" style={{ animationDelay: `${index * 70}ms` }}>
       <div className="flex items-start justify-between gap-2 border-b pb-3">
         <div>
-          <p className={cn('stamp', form.is_reserve ? 'border-ochre text-ochre' : 'border-intaglio text-intaglio')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
+          <p className={cn('stamp', form.is_reserve ? 'border-control text-ink-soft' : 'border-ink text-ink')}>{form.is_reserve ? 'Reserve' : batch?.name}</p>
           <p className="mt-2 font-mono text-[11px] text-muted-foreground">{paperName(scenario, form.id)} · {site?.name}</p>
           {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {date} MYT</p>}
         </div>
@@ -167,7 +199,7 @@ function Fairness({ compilation, scenario }: { compilation: Compilation; scenari
         </TableBody>
       </Table>
       <div className="mt-3">
-        {flags.length ? <FlagList flags={flags} scenario={scenario} /> : <p className="text-xs text-verdigris">No structural imbalance beyond the tolerances.</p>}
+        {flags.length ? <FlagList flags={flags} scenario={scenario} /> : <p className="text-xs text-verified">No structural imbalance beyond the tolerances.</p>}
       </div>
     </div>
   )
@@ -186,7 +218,7 @@ function Overlap({ compilation, scenario }: { compilation: Compilation; scenario
               <th className="pr-1 text-left font-normal text-muted-foreground">{label(row, scenario)}</th>
               {compilation.forms.map((col, c) => {
                 const shared = r === c ? null : [...families[r]].filter((f) => families[c].has(f)).length
-                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-oxblood-soft text-oxblood' : 'bg-verdigris-soft text-verdigris')}>{shared ?? '·'}</span></td>
+                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-compromise-soft text-compromise' : 'bg-verified-soft text-verified')}>{shared ?? '·'}</span></td>
               })}
             </tr>
           ))}

@@ -37,7 +37,7 @@ test('a recovery replacement in use opens its own validation report', async ({ p
   expect((await request.post(`${API}/incidents/${incident.id}/confirm`, { data: { scope: 'family', target_id: leaked.family_id } })).ok()).toBeTruthy()
   const plan = await request.post(`${API}/incidents/${incident.id}/recompile`).then((r) => r.json())
   expect(plan.status).toBe('recompilation_available')
-  expect((await request.post(`${API}/recovery-plans/${plan.id}/apply`, { data: { printing_feasible: true } })).ok()).toBeTruthy()
+  expect((await request.post(`${API}/recovery-plans/${plan.id}/apply`, { data: { assumptions: { printing_feasible: true, delivery_feasible: true } } })).ok()).toBeTruthy()
   const replacement = plan.assignments[0].replacement_form_id
 
   await page.goto('/compile')

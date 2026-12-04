@@ -3,6 +3,7 @@ from antibocor.api import state
 from antibocor.forensics import extract
 from antibocor.forensics.history import MAX_HISTORICAL_FORMS, capture_history, search_history
 from antibocor.persistence.db import Session
+from tests.test_api import RESERVE
 import json
 
 
@@ -14,8 +15,8 @@ def test_prior_compilation_and_shared_current_content(client):
     new = client.post('/api/compile', json={}).json()
     assert old['id'] != new['id']
     with Session() as session:
-        active = state.active_view(session)
-        history = capture_history(session, active)
+        active = state.active_view(session, 'quick')
+        history = capture_history(session, 'quick', active)
     result = search_history(extract(item['stem']['en'].encode(), 'text/plain'), active, history)
     match = next(match for match in result['matches'] if match['form_id'] == old_form['id'])
     assert result['complete'] and match['compilation_id'] == old['id']
@@ -29,8 +30,8 @@ def test_historical_code_does_not_create_current_batch_lead(client):
     old_form = next(form for form in old['forms'] if not form['is_reserve'])
     client.post('/api/compile', json={}).raise_for_status()
     with Session() as session:
-        active = state.active_view(session)
-        history = capture_history(session, active)
+        active = state.active_view(session, 'quick')
+        history = capture_history(session, 'quick', active)
     reading = {**extract(b'Unreadable evidence', 'text/plain'), 'codes': [old_form['id']]}
     result = search_history(reading, active, history)
     match = next(match for match in result['matches'] if match['form_id'] == old_form['id'])
@@ -52,8 +53,8 @@ def test_history_capture_flags_an_archive_over_the_limit(client, monkeypatch):
     client.post('/api/compile', json={}).raise_for_status()
     monkeypatch.setattr(history_module, 'MAX_HISTORICAL_FORMS', 0)
     with Session() as session:
-        active = state.active_view(session)
-        captured = history_module.capture_history(session, active)
+        active = state.active_view(session, 'quick')
+        captured = history_module.capture_history(session, 'quick', active)
     assert captured == {'status': 'limit_exceeded', 'complete': False, 'forms': []}
 
 
@@ -64,8 +65,8 @@ def test_superseded_paper_is_separate_from_current_scope(client):
     first = client.post('/api/evidence', files={'file': ('first.txt', b'An incident at the vault', 'text/plain')}).json()
     client.post(f"/api/incidents/{first['id']}/confirm", json={'scope': 'batch', 'target_id': 'batch-prk'}).raise_for_status()
     reserve = next(form for form in initial['forms'] if form['is_reserve'])
-    plan = client.post(f"/api/incidents/{first['id']}/plan", json={'independently_protected_reserve_ids': [reserve['id']]}).json()
-    client.post(f"/api/recovery-plans/{plan['id']}/apply", json={}).raise_for_status()
+    plan = client.post(f"/api/incidents/{first['id']}/plan", json={'reserve_ids': [reserve['id']]}).json()
+    client.post(f"/api/recovery-plans/{plan['id']}/apply", json=RESERVE).raise_for_status()
     second = client.post('/api/evidence', files={'file': ('old.txt', item['stem']['en'].encode(), 'text/plain')}).json()
     request = {'threadId': 't', 'runId': 'r', 'state': {}, 'messages': [], 'tools': [], 'context': [], 'forwardedProps': {'incident_id': second['id']}}
     events = [json.loads(line[6:]) for line in client.post('/api/agents/forensics/run', json=request).text.splitlines() if line.startswith('data: ')]

@@ -10,17 +10,18 @@ import pytest
 from hypothesis import given, settings, strategies as st
 from pydantic import ValidationError
 
-from antibocor.compiler.fixtures import demo_families, demo_request
+from antibocor.compiler.blueprints import blueprint_satisfied
+from antibocor.compiler.fixtures import OBJECTIVES, demo_blueprint, demo_families, demo_request
 import pypdfium2 as pdfium
 import zxingcpp
 from antibocor.compiler.pdf import _payload, render_pdf
 from antibocor.compiler.reports import replay_report
 from antibocor.compiler.service import (
-    CompilationError, _build, answer_text, compile_exam, family_report, generate_instances, siblings, validate_instance, with_unit,
+    CompilationError, _build, answer_text, check_blueprint, compile_exam, family_report, generate_instances, siblings, validate_instance, with_unit,
 )
 from antibocor.domain.expressions import evaluate, names, parse_relation
 from antibocor.compiler.fairness import fairness_report
-from antibocor.domain.models import OPTION_LABELS, ExamForm, FairnessTolerances, MultipleChoiceFamily, MultipleChoiceInstance, NumericFamily, parse_family
+from antibocor.domain.models import OPTION_LABELS, Blueprint, ExamForm, FairnessTolerances, MultipleChoiceFamily, MultipleChoiceInstance, NumericFamily, parse_family
 from antibocor.recovery.service import impact
 
 
@@ -254,7 +255,7 @@ def test_exclusions_and_shortages_fail_closed():
     with pytest.raises(CompilationError) as exc:
         compile_exam(request)
     assert exc.value.code == "infeasible"
-    assert exc.value.shortages == [{"objective_id": "algebra.linear", "marks": 3, "needed": 5, "available": 4}]
+    assert exc.value.shortages == [{"section_id": "A", "objective_id": "algebra.linear", "marks": 3, "kind": None, "cognitive_level": None, "needed": 5, "available": 4}]
     request.excluded_family_ids = request.excluded_family_ids[:1]
     assert request.excluded_family_ids[0] not in {i.family_id for f in compile_exam(request).forms for i in f.instances}
 
@@ -426,3 +427,105 @@ def test_primary_batch_name_cannot_collide_with_reserve_form_id():
     assert len({form.id for form in result.forms}) == len(result.forms)
     assert next(f for f in result.forms if f.batch_id == "reserve-1").id.endswith("-primary-reserve-1")
     assert next(f for f in result.forms if f.is_reserve).id.endswith("-reserve-1")
+
+
+# Instance IDs per paper that compile_exam gave before blueprints had sections and slot constraints.
+QUICK_PAPERS = [
+    ["item-2c2097b50b5c5674db8e", "item-ea0b280f3377f3d0b4be", "item-bf38b9f8f2c4af4c8670", "item-1c77a434f277154af0a7"],
+    ["item-0f30c002a01f36813af2", "item-42c67cf2fe85a73270d8", "item-4a1511b5570a4934b186", "item-7d299adf1c58b4c2a346"],
+    ["item-75ce0c67945b8f982dd2", "item-d30dca6db6f0beacd02f", "item-0814754633255222caf0", "item-537f857178051c2445af"],
+    ["item-bc11d8a71ce078c44489", "item-8fb51a6cf41b6a3c691f", "item-1ec368767de0d766338d", "item-c67420c912ec958e6589"],
+    ["item-3920ef3d6e26017f77a6", "item-458953a9780bfad1b1cc", "item-3131af367b73d26a2dda", "item-3f6953e866ae52985fb1"],
+]
+STOPPED_SCARCE_PAPERS = [
+    ["item-ad1d6d66a12ef96976c4", "item-821fa4093c69a490e68a", "item-9ab1f31b70418cb00d8d", "item-1549c4ecdf3fd323f904"],
+    ["item-b3a26c56d573436d9aa0", "item-17d6538512ef503dcd3b", "item-79b88d55aad8ea366f3b", "item-2c15825ab658a670681d"],
+    ["item-0f30c002a01f36813af2", "item-9edc24841574f307296b", "item-3475b97dd11af953a679", "item-2bca1f72b66de331f72a"],
+    ["item-eedc67ddb851a6c78adb", "item-ba8aec33ec3d59361a92", "item-3b3917f2b67b4c55bb3f", "item-71f31c0cc121e12db220"],
+    ["item-f608988f403e690d76ed", "item-4849029f5cbb34caea5b", "item-551cfcefbe11d4e85f94", "item-4dfbdf0b8192ff282f8c"],
+]
+LINEAR = "algebra.linear"
+REST = [{"objective_id": "relations.variation", "marks": 3}, {"objective_id": "consumer.money", "marks": 3}, {"objective_id": "measurement.motion", "marks": 2}]
+
+
+def paper_ids(compilation) -> list[list[str]]:
+    return [[item.id for item in form.instances] for form in compilation.forms]
+
+
+def sectioned(*sections: list[dict], **policy) -> Blueprint:
+    """The demo blueprint with these sections of slots, named A, B, ..."""
+    total = sum(slot["marks"] * slot.get("count", 1) for section in sections for slot in section)
+    return Blueprint.model_validate({**demo_blueprint().model_dump(), "total_marks": total, **policy, "sections": [
+        {"id": chr(65 + n), "title": {"ms": f"Bahagian {chr(65 + n)}", "en": f"Section {chr(65 + n)}"}, "slots": slots} for n, slots in enumerate(sections)]})
+
+
+def two_papers(blueprint: Blueprint):
+    request = demo_request()
+    request.blueprint, request.batches, request.reserve_count = blueprint, request.batches[:1], 1
+    return request
+
+
+def test_the_quick_blueprint_compiles_to_the_same_papers(compiled):
+    assert paper_ids(compiled) == QUICK_PAPERS
+    assert all(blueprint_satisfied(form, compiled.blueprint) for form in compiled.forms)
+    request = scarce_request()
+    request.deterministic_time_limit = 0.5
+    stopped = compile_exam(request)
+    assert (stopped.solver_status, stopped.solver_objective) == ("FEASIBLE", 57200) and paper_ids(stopped) == STOPPED_SCARCE_PAPERS
+
+
+def test_slot_kinds_hold_on_every_paper():
+    blueprint = sectioned([{"objective_id": LINEAR, "marks": 3, "kind": "multiple_choice"}], [{"objective_id": LINEAR, "marks": 3, "kind": "numeric"}, *REST])
+    compiled = compile_exam(two_papers(blueprint))
+    assert len(compiled.forms) == 2 and all(form.total_marks == 14 for form in compiled.forms)
+    for form in compiled.forms:
+        assert blueprint_satisfied(form, blueprint)
+        assert [(item.objective_id, item.kind) for item in form.instances[:2]] == [(LINEAR, "multiple_choice"), (LINEAR, "numeric")]
+    form = compiled.forms[0]
+    used = {item.family_id for item in form.instances}
+    other = next(f for f in demo_families() if f.objective_id == LINEAR and isinstance(f, NumericFamily) and f.family_id not in used)
+    two_numeric = form.model_copy(update={"instances": [generate_instances(other, limit=1)[0], *form.instances[1:]]})
+    assert not blueprint_satisfied(two_numeric, blueprint)
+
+
+def test_slot_cognitive_levels_hold_on_every_paper():
+    request = demo_request()
+    knowledge = {f.family_id for f in request.families if f.objective_id == LINEAR}
+    knowledge = set(sorted(knowledge)[::2])
+    request.families = [f.model_copy(update={"cognitive_level": "knowledge"}) if f.family_id in knowledge else f for f in request.families]
+    request.mode = "shared"
+    request.blueprint = sectioned([{"objective_id": LINEAR, "marks": 3, "cognitive_level": "knowledge"}],
+                                  [{"objective_id": LINEAR, "marks": 3, "cognitive_level": "application"}, *REST])
+    compiled = compile_exam(request)
+    assert len(compiled.forms) == 5
+    for form in compiled.forms:
+        assert blueprint_satisfied(form, request.blueprint)
+        first, second = form.instances[:2]
+        assert (first.family_id in knowledge, first.cognitive_level, second.family_id in knowledge, second.cognitive_level) == (True, "knowledge", False, "application")
+
+
+def test_slot_shortages_are_reported_before_solving():
+    def check(blueprint, batches=3):
+        return check_blueprint(blueprint, demo_families(), OBJECTIVES, batches=batches, mode="isolated", excluded_family_ids=[], excluded_instance_ids=[], seed=42)
+
+    choice = sectioned([{"objective_id": LINEAR, "marks": 3, "count": 3, "kind": "multiple_choice"}])
+    result = check(choice)
+    assert (result.feasible, result.papers, result.question_count, result.total_marks) == (False, 5, 3, 9)
+    assert [(i.code, i.section_id, i.kind, i.needed, i.available) for i in result.issues] == [("shortage", "A", "multiple_choice", 15, 2)]
+    assert "multiple choice" in result.issues[0].message
+    with pytest.raises(CompilationError) as exc:
+        compile_exam(two_papers(choice))
+    assert exc.value.code == "infeasible" and exc.value.shortages[0]["kind"] == "multiple_choice"
+    # Each slot alone has enough families for four papers; together they need eight of the six.
+    together = sectioned([{"objective_id": LINEAR, "marks": 3}], [{"objective_id": LINEAR, "marks": 3, "kind": "numeric"}])
+    assert [(i.section_id, i.needed, i.available) for i in check(together, batches=2).issues] == [(None, 8, 6)]
+    # Each slot alone and the whole group fit; the two numeric slots together need five of the four numeric families.
+    subset = sectioned([{"objective_id": LINEAR, "marks": 3, "count": 3, "kind": "numeric"}],
+                       [{"objective_id": LINEAR, "marks": 3, "count": 2, "kind": "numeric"}, {"objective_id": LINEAR, "marks": 3}], max_shared_families=1)
+    assert [(i.section_id, i.kind, i.needed, i.available) for i in check(subset).issues] == [(None, "numeric", 5, 4)]
+    with pytest.raises(CompilationError) as exc:
+        compile_exam(two_papers(subset))
+    assert exc.value.code == "infeasible" and exc.value.shortages[0]["needed"] == 5
+    assert check(demo_blueprint()).feasible
+    unknown = sectioned([{"objective_id": "geometry.area", "marks": 3}])
+    assert [(i.code, i.objective_id) for i in check(unknown).issues] == [("unknown_objective", "geometry.area")]

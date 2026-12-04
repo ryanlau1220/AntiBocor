@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "audit:routes": "node scripts/screenshots.mjs",
     "generate:api": "openapi-ts -i ../api/openapi.json -o src/client"
   },
   "dependencies": {

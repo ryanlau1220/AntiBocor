@@ -8,6 +8,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.exc import OperationalError  # noqa: E402
 
+from antibocor.api import state  # noqa: E402
 from antibocor.api.main import app  # noqa: E402
 from antibocor.persistence import db  # noqa: E402
 
@@ -36,8 +37,9 @@ def clean():
 
 @pytest.fixture
 def client(monkeypatch):
-    """The API on the seeded scenario, with Ollama unreachable."""
+    """The API on a freshly seeded database with the quick scenario active, with Ollama unreachable."""
     monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:1")
+    with db.lock, db.Session() as session:
+        state.reset_database(session)
     with TestClient(app) as c:
-        c.post("/api/reset")
         yield c

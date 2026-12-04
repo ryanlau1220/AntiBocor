@@ -177,8 +177,10 @@ def test_reimport_returns_stored_attribution_and_preserves_original(client):
     second = client.post('/api/sources/import', files={'file': ('second.txt', data, 'text/plain')}, data={'attribution': 'Second attribution'}).json()
     assert first == second
     assert artifacts.read(first['sha256']) == data
+    # Sources are a shared catalog: resetting a scenario keeps them and their originals.
     client.post('/api/reset').raise_for_status()
-    assert not artifacts.path(first['sha256']).exists()
+    assert artifacts.read(first['sha256']) == data
+    assert first['id'] in {s['id'] for s in client.get('/api/scenario').json()['sources']}
 
 
 def test_reset_during_authoring_cannot_save_stale_draft(client, monkeypatch):
@@ -190,7 +192,7 @@ def test_reset_during_authoring_cannot_save_stale_draft(client, monkeypatch):
 
     async def reset_during_run(*args, **kwargs):
         with lock, Session() as session:
-            state.reset(session)
+            state.reset_scenario(session, 'quick')
         yield {'type': 'result', 'draft': draft}
 
     monkeypatch.setattr('antibocor.api.studio.author', reset_during_run)

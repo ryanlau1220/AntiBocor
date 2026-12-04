@@ -25,7 +25,7 @@ export function A2uiSurface({ messages }: { messages: unknown[] | null }) {
         if (!surface) throw new Error('No surface')
         setView(<MarkdownComponentContext.Provider value={PlainText}><Surface surface={surface as unknown as ComponentProps<typeof Surface>['surface']} /></MarkdownComponentContext.Provider>)
       } catch {
-        if (!cancelled) setView(<p role="alert" className="text-sm text-oxblood">The review surface failed validation and was not rendered.</p>)
+        if (!cancelled) setView(<p role="alert" className="text-sm text-compromise">The review surface failed validation and was not rendered.</p>)
       }
     })()
     return () => {

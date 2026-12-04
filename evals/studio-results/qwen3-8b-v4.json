@@ -1,0 +1,4137 @@
+{
+ "complete": false,
+ "model": "qwen3:8b",
+ "rows": [
+  {
+   "id": "dev-linear-numeric-1",
+   "split": "dev",
+   "objective_id": "algebra.linear",
+   "format": "numeric",
+   "brief": "A school canteen sells set lunches at one fixed price; from the money collected on one day, the candidate finds how many lunches were sold.",
+   "status": "failed",
+   "seconds": 197.6,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 0.834,
+     "semantic": 0.853,
+     "score": 0.843
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1909551369,
+     "latency_ms": 98322,
+     "prompt_tokens": 1152,
+     "output_tokens": 436,
+     "proposal": {
+      "answer": {
+       "name": "n",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": "percent",
+       "label_ms": "jumlah nasi lemak yang dijual",
+       "label_en": "number of rice noodles sold"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": "RM",
+        "label_ms": "jumlah wang yang diterima",
+        "label_en": "total money received"
+       },
+       {
+        "name": "h",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga satu nasi lemak",
+        "label_en": "price of one rice noodle"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "p / h",
+        "unit": null,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold",
+        "shown": true
+       }
+      ],
+      "relation": "p / h = t",
+      "show_relation": false,
+      "context_ms": "Sebuah kantin sekolah menjual nasi lemak dengan harga {h} RM setiap satu. Dari jumlah wang yang diterima pada satu hari, {p} RM, kira jumlah nasi lemak yang dijual.",
+      "context_en": "A school canteen sells rice noodles at a price of {h} RM each. From the total money received on one day, {p} RM, calculate the number of rice noodles sold.",
+      "steps": [
+       {
+        "expression": "p / h",
+        "marks": 3,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer n. Copy the computed value whose expression uses n, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "n",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": "percent",
+       "label_ms": "jumlah nasi lemak yang dijual",
+       "label_en": "number of rice noodles sold"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": "RM",
+        "label_ms": "jumlah wang yang diterima",
+        "label_en": "total money received"
+       },
+       {
+        "name": "h",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga satu nasi lemak",
+        "label_en": "price of one rice noodle"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "p / h",
+        "unit": null,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold",
+        "shown": true
+       }
+      ],
+      "relation": "t = p / h",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1909551370,
+     "latency_ms": 46373,
+     "prompt_tokens": 645,
+     "output_tokens": 176,
+     "proposal": {
+      "answer": {
+       "name": "n",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": "percent",
+       "label_ms": "jumlah nasi lemak yang dijual",
+       "label_en": "number of rice noodles sold"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": "RM",
+        "label_ms": "jumlah wang yang diterima",
+        "label_en": "total money received"
+       },
+       {
+        "name": "h",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga satu nasi lemak",
+        "label_en": "price of one rice noodle"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "p / h",
+        "unit": null,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold",
+        "shown": true
+       }
+      ],
+      "relation": "t = p / h",
+      "show_relation": false,
+      "context_ms": "Sebuah kantin sekolah menjual nasi lemak dengan harga {h} RM setiap satu. Dari jumlah wang yang diterima pada satu hari, {p} RM, kira jumlah nasi lemak yang dijual.",
+      "context_en": "A school canteen sells rice noodles at a price of {h} RM each. From the total money received on one day, {p} RM, calculate the number of rice noodles sold.",
+      "steps": [
+       {
+        "expression": "p / h",
+        "marks": 3,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "target",
+       "detail": "An earlier sentence already asks a question; let the final sentence ask for the target."
+      },
+      {
+       "check": "units",
+       "detail": "The expression for n is not dimensionally consistent with its unit."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah nasi lemak yang dijual",
+       "label_en": "number of rice noodles sold"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah wang yang diterima",
+        "label_en": "total money received"
+       },
+       {
+        "name": "h",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga satu nasi lemak",
+        "label_en": "price of one rice noodle"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "p / h",
+        "unit": null,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold",
+        "shown": true
+       }
+      ],
+      "relation": "t = p / h",
+      "show_relation": false,
+      "context_ms": "Sebuah kantin sekolah menjual nasi lemak dengan harga {h} RM setiap satu. Dari jumlah wang yang diterima pada satu hari, {p} RM, kira jumlah nasi lemak yang dijual.",
+      "context_en": "A school canteen sells rice noodles at a price of {h} RM each. From the total money received on one day, {p} RM, calculate the number of rice noodles sold."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1909551371,
+     "latency_ms": 51942,
+     "prompt_tokens": 719,
+     "output_tokens": 258,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah nasi lemak yang dijual",
+       "label_en": "number of rice noodles sold"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah wang yang diterima",
+        "label_en": "total money received"
+       },
+       {
+        "name": "h",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga satu nasi lemak",
+        "label_en": "price of one rice noodle"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "p / h",
+        "unit": null,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold",
+        "shown": true
+       }
+      ],
+      "relation": "t = p / h",
+      "show_relation": false,
+      "context_ms": "Sebuah kantin sekolah menjual nasi lemak dengan harga {h} RM setiap satu. Dari jumlah wang yang diterima pada satu hari, {p} RM, kira jumlah nasi lemak yang dijual.",
+      "context_en": "A school canteen sells rice noodles at a price of {h} RM each. From the total money received on one day, {p} RM, calculate the number of rice noodles sold.",
+      "steps": [
+       {
+        "expression": "p / h",
+        "marks": 3,
+        "label_ms": "jumlah nasi lemak yang dijual",
+        "label_en": "number of rice noodles sold"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": [
+      {
+       "check": "target",
+       "detail": "An earlier sentence already asks a question; let the final sentence ask for the target."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "205 of 205 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "41 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 3 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    {
+     "name": "target",
+     "passed": false,
+     "detail": "An earlier sentence already asks a question; let the final sentence ask for the target."
+    },
+    {
+     "name": "leakage",
+     "passed": true,
+     "detail": "The target symbol and placeholder appear only where the question asks for the target"
+    },
+    {
+     "name": "units",
+     "passed": true,
+     "detail": "Every expression is dimensionally consistent and the asked unit matches the target"
+    },
+    {
+     "name": "consistency",
+     "passed": true,
+     "detail": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    {
+     "name": "working",
+     "passed": true,
+     "detail": "The last marking step equals the answer in 3 of 3 samples"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code removed a computed value that repeated the answer t.",
+    "Code coarsened the sampled ranges to stay within the limits: p 100 to 500 in steps of 10.",
+    "Code computes p = h*t from the relation instead of sampling it."
+   ],
+   "family": {
+    "schema_version": "4.0",
+    "family_id": "eval.dev-linear-numeric-1",
+    "version": 1,
+    "subject": "Mathematics",
+    "objective_id": "algebra.linear",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Sebuah kantin sekolah menjual nasi lemak dengan harga {h} RM setiap satu. Dari jumlah wang yang diterima pada satu hari, {p} RM, kira jumlah nasi lemak yang dijual. Hitung jumlah nasi lemak yang dijual.",
+     "en": "A school canteen sells rice noodles at a price of {h} RM each. From the total money received on one day, {p} RM, calculate the number of rice noodles sold. Calculate the number of rice noodles sold."
+    },
+    "parameters": [
+     {
+      "name": "t",
+      "min": 10,
+      "max": 50,
+      "step": 1
+     },
+     {
+      "name": "h",
+      "min": 1,
+      "max": 5,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "p",
+      "expression": "h*t"
+     }
+    ],
+    "quantities": [
+     {
+      "name": "t",
+      "role": "target",
+      "unit": null,
+      "label": {
+       "ms": "jumlah nasi lemak yang dijual",
+       "en": "number of rice noodles sold"
+      }
+     },
+     {
+      "name": "h",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "harga satu nasi lemak",
+       "en": "price of one rice noodle"
+      }
+     },
+     {
+      "name": "p",
+      "role": "intermediate",
+      "unit": null,
+      "label": {
+       "ms": "jumlah wang yang diterima",
+       "en": "total money received"
+      }
+     }
+    ],
+    "unknown": "t",
+    "relation": "t = p / h",
+    "show_relation": false,
+    "steps": [
+     {
+      "expression": "p / h",
+      "marks": 3,
+      "label": {
+       "ms": "jumlah nasi lemak yang dijual",
+       "en": "number of rice noodles sold"
+      }
+     }
+    ],
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-1-linear"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft",
+    "kind": "numeric"
+   }
+  },
+  {
+   "id": "dev-linear-numeric-2",
+   "split": "dev",
+   "objective_id": "algebra.linear",
+   "format": "numeric",
+   "brief": "A school trip: the bus hire is shared equally after a fixed subsidy from the PTA; the candidate finds each pupil's share.",
+   "status": "validated",
+   "seconds": 121.3,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 0.834,
+     "semantic": 0.853,
+     "score": 0.843
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 242072082,
+     "latency_ms": 120726,
+     "prompt_tokens": 1149,
+     "output_tokens": 538,
+     "proposal": {
+      "answer": {
+       "name": "s",
+       "min": 5,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah wang setiap murid",
+       "label_en": "amount of money each student"
+      },
+      "givens": [
+       {
+        "name": "t",
+        "min": 100,
+        "max": 300,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah wang yang diberi oleh sekolah",
+        "label_en": "total amount given by the school"
+       },
+       {
+        "name": "f",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bantuan tetap dari PTA",
+        "label_en": "fixed subsidy from PTA"
+       },
+       {
+        "name": "m",
+        "min": 20,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah murid",
+        "label_en": "number of students"
+       }
+      ],
+      "computed": [
+       {
+        "name": "h",
+        "expression": "t - f",
+        "unit": null,
+        "label_ms": "jumlah wang yang perlu dibahagikan",
+        "label_en": "total amount to be shared",
+        "shown": true
+       }
+      ],
+      "relation": "h = m*s",
+      "show_relation": false,
+      "context_ms": "Sekolah memberi {t} ringgit untuk penerbangan sekolah. PTA memberi bantuan tetap sebanyak {f} ringgit. Jumlah wang yang perlu dibahagikan kepada {m} murid ialah {h} ringgit.",
+      "context_en": "The school gives {t} ringgit for the school trip. PTA provides a fixed subsidy of {f} ringgit. The total amount to be shared among {m} students is {h} ringgit.",
+      "steps": [
+       {
+        "expression": "h / m",
+        "marks": 1,
+        "label_ms": "bahagikan jumlah wang kepada bilangan murid",
+        "label_en": "divide the total amount by the number of students"
+       },
+       {
+        "expression": "h / m",
+        "marks": 2,
+        "label_ms": "jumlah wang setiap murid",
+        "label_en": "amount of money each student"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "76 of 400 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "16 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 3 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    {
+     "name": "target",
+     "passed": true,
+     "detail": "Both stems ask for amount of money each student"
+    },
+    {
+     "name": "leakage",
+     "passed": true,
+     "detail": "The target symbol and placeholder appear only where the question asks for the target"
+    },
+    {
+     "name": "units",
+     "passed": true,
+     "detail": "Every expression is dimensionally consistent and the asked unit matches the target"
+    },
+    {
+     "name": "consistency",
+     "passed": true,
+     "detail": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    {
+     "name": "working",
+     "passed": true,
+     "detail": "The last marking step equals the answer in 3 of 3 samples"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code coarsened the sampled ranges to stay within the limits: t 100 to 300 in steps of 20, f 10 to 50 in steps of 5, m 20 to 50 in steps of 5.",
+    "Code computes m = (-f + t)/s from the relation instead of sampling it."
+   ],
+   "family": {
+    "schema_version": "4.0",
+    "family_id": "eval.dev-linear-numeric-2",
+    "version": 1,
+    "subject": "Mathematics",
+    "objective_id": "algebra.linear",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Sekolah memberi {t} ringgit untuk penerbangan sekolah. PTA memberi bantuan tetap sebanyak {f} ringgit. Jumlah wang yang perlu dibahagikan kepada {m} murid ialah {h} ringgit. Hitung jumlah wang setiap murid.",
+     "en": "The school gives {t} ringgit for the school trip. PTA provides a fixed subsidy of {f} ringgit. The total amount to be shared among {m} students is {h} ringgit. Calculate the amount of money each student."
+    },
+    "parameters": [
+     {
+      "name": "s",
+      "min": 5,
+      "max": 20,
+      "step": 1
+     },
+     {
+      "name": "t",
+      "min": 100,
+      "max": 300,
+      "step": 20
+     },
+     {
+      "name": "f",
+      "min": 10,
+      "max": 50,
+      "step": 5
+     }
+    ],
+    "derived": [
+     {
+      "name": "m",
+      "expression": "(-f + t)/s"
+     },
+     {
+      "name": "h",
+      "expression": "t - f"
+     }
+    ],
+    "quantities": [
+     {
+      "name": "s",
+      "role": "target",
+      "unit": null,
+      "label": {
+       "ms": "jumlah wang setiap murid",
+       "en": "amount of money each student"
+      }
+     },
+     {
+      "name": "t",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "jumlah wang yang diberi oleh sekolah",
+       "en": "total amount given by the school"
+      }
+     },
+     {
+      "name": "f",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "jumlah bantuan tetap dari PTA",
+       "en": "fixed subsidy from PTA"
+      }
+     },
+     {
+      "name": "m",
+      "role": "intermediate",
+      "unit": null,
+      "label": {
+       "ms": "jumlah murid",
+       "en": "number of students"
+      }
+     },
+     {
+      "name": "h",
+      "role": "intermediate",
+      "unit": null,
+      "label": {
+       "ms": "jumlah wang yang perlu dibahagikan",
+       "en": "total amount to be shared"
+      }
+     }
+    ],
+    "unknown": "s",
+    "relation": "h = m*s",
+    "show_relation": false,
+    "steps": [
+     {
+      "expression": "h / m",
+      "marks": 1,
+      "label": {
+       "ms": "bahagikan jumlah wang kepada bilangan murid",
+       "en": "divide the total amount by the number of students"
+      }
+     },
+     {
+      "expression": "h / m",
+      "marks": 2,
+      "label": {
+       "ms": "jumlah wang setiap murid",
+       "en": "amount of money each student"
+      }
+     }
+    ],
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-1-linear"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft",
+    "kind": "numeric"
+   }
+  },
+  {
+   "id": "dev-linear-mcq-1",
+   "split": "dev",
+   "objective_id": "algebra.linear",
+   "format": "multiple_choice",
+   "brief": "A mobile plan charges a monthly fee plus a rate per gigabyte; from the monthly bill the candidate finds the gigabytes used.",
+   "status": "failed",
+   "seconds": 253.4,
+   "retrieved": [
+    {
+     "chunk_id": "sec-1-linear",
+     "lexical": 0.834,
+     "semantic": 0.853,
+     "score": 0.843
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps",
+      "distractors"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1776761247,
+     "latency_ms": 149554,
+     "prompt_tokens": 1323,
+     "output_tokens": 634,
+     "proposal": {
+      "answer": {
+       "name": "x",
+       "min": 5,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah MB yang digunakan",
+       "label_en": "amount of MB used"
+      },
+      "givens": [
+       {
+        "name": "f",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "cukai bulanan",
+        "label_en": "monthly fee"
+       },
+       {
+        "name": "r",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "tarif per MB",
+        "label_en": "rate per MB"
+       },
+       {
+        "name": "b",
+        "min": 100,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil bulanan",
+        "label_en": "monthly bill"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "b - f",
+        "unit": null,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB",
+        "shown": true
+       }
+      ],
+      "relation": "t = r*x",
+      "show_relation": false,
+      "context_ms": "Seorang pengguna telefon bimbit membayar {f} ringgit sebagai cukai bulanan dan {r} sen untuk setiap MB yang digunakan. Jumlah bil bulanan beliau ialah {b} ringgit.",
+      "context_en": "A mobile phone user pays {f} ringgit as a monthly fee and {r} sen for each MB used. His monthly bill is {b} ringgit.",
+      "steps": [
+       {
+        "expression": "b - f",
+        "marks": 1,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB"
+       },
+       {
+        "expression": "(b - f) / r",
+        "marks": 2,
+        "label_ms": "jumlah MB yang digunakan",
+        "label_en": "amount of MB used"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ],
+      "distractors": [
+       {
+        "expression": "(b + f) / r",
+        "why_ms": "menambahkan cukai bulanan bukannya menolak",
+        "why_en": "added the monthly fee instead of subtracting it"
+       },
+       {
+        "expression": "(b - f) * r",
+        "why_ms": "mengalikan bukannya membahagi",
+        "why_en": "multiplied instead of dividing"
+       },
+       {
+        "expression": "b / r",
+        "why_ms": "tidak mengambil kira cukai bulanan",
+        "why_en": "did not consider the monthly fee"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "x",
+       "min": 5,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah MB yang digunakan",
+       "label_en": "amount of MB used"
+      },
+      "givens": [
+       {
+        "name": "f",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "cukai bulanan",
+        "label_en": "monthly fee"
+       },
+       {
+        "name": "r",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "tarif per MB",
+        "label_en": "rate per MB"
+       },
+       {
+        "name": "b",
+        "min": 100,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil bulanan",
+        "label_en": "monthly bill"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "b - f",
+        "unit": null,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB",
+        "shown": true
+       }
+      ],
+      "relation": "t = r*x",
+      "show_relation": false,
+      "context_ms": "Seorang pengguna telefon bimbit membayar {f} ringgit sebagai cukai bulanan dan {r} sen untuk setiap MB yang digunakan. Jumlah bil bulanan beliau ialah {b} ringgit.",
+      "context_en": "A mobile phone user pays {f} ringgit as a monthly fee and {r} sen for each MB used. His monthly bill is {b} ringgit."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1776761248,
+     "latency_ms": 71932,
+     "prompt_tokens": 844,
+     "output_tokens": 263,
+     "proposal": {
+      "answer": {
+       "name": "x",
+       "min": 5,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah MB yang digunakan",
+       "label_en": "amount of MB used"
+      },
+      "givens": [
+       {
+        "name": "f",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "cukai bulanan",
+        "label_en": "monthly fee"
+       },
+       {
+        "name": "r",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "tarif per MB",
+        "label_en": "rate per MB"
+       },
+       {
+        "name": "b",
+        "min": 100,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil bulanan",
+        "label_en": "monthly bill"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "b - f",
+        "unit": null,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB",
+        "shown": true
+       }
+      ],
+      "relation": "t = r*x",
+      "show_relation": false,
+      "context_ms": "Seorang pengguna telefon bimbit membayar {f} ringgit sebagai cukai bulanan dan {r} sen untuk setiap MB yang digunakan. Jumlah bil bulanan beliau ialah {b} ringgit.",
+      "context_en": "A mobile phone user pays {f} ringgit as a monthly fee and {r} sen for each MB used. His monthly bill is {b} ringgit.",
+      "steps": [
+       {
+        "expression": "b - f",
+        "marks": 1,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB"
+       },
+       {
+        "expression": "(b - f) / r",
+        "marks": 2,
+        "label_ms": "jumlah MB yang digunakan",
+        "label_en": "amount of MB used"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ],
+      "distractors": [
+       {
+        "expression": "(b + f) / r",
+        "why_ms": "menambahkan cukai bulanan bukannya menolak",
+        "why_en": "added the monthly fee instead of subtracting it"
+       },
+       {
+        "expression": "(b - f) * r",
+        "why_ms": "mengalikan bukannya membahagi",
+        "why_en": "multiplied instead of dividing"
+       },
+       {
+        "expression": "b / r",
+        "why_ms": "tidak mengambil kira cukai bulanan",
+        "why_en": "did not consider the monthly fee"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "x",
+       "min": 5,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah MB yang digunakan",
+       "label_en": "amount of MB used"
+      },
+      "givens": [
+       {
+        "name": "f",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "cukai bulanan",
+        "label_en": "monthly fee"
+       },
+       {
+        "name": "r",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "tarif per MB",
+        "label_en": "rate per MB"
+       },
+       {
+        "name": "b",
+        "min": 100,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil bulanan",
+        "label_en": "monthly bill"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "b - f",
+        "unit": null,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB",
+        "shown": true
+       }
+      ],
+      "relation": "t = r*x",
+      "show_relation": false,
+      "context_ms": "Seorang pengguna telefon bimbit membayar {f} ringgit sebagai cukai bulanan dan {r} sen untuk setiap MB yang digunakan. Jumlah bil bulanan beliau ialah {b} ringgit.",
+      "context_en": "A mobile phone user pays {f} ringgit as a monthly fee and {r} sen for each MB used. His monthly bill is {b} ringgit."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1776761249,
+     "latency_ms": 31494,
+     "prompt_tokens": 844,
+     "output_tokens": 263,
+     "proposal": {
+      "answer": {
+       "name": "x",
+       "min": 5,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah MB yang digunakan",
+       "label_en": "amount of MB used"
+      },
+      "givens": [
+       {
+        "name": "f",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "cukai bulanan",
+        "label_en": "monthly fee"
+       },
+       {
+        "name": "r",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "tarif per MB",
+        "label_en": "rate per MB"
+       },
+       {
+        "name": "b",
+        "min": 100,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil bulanan",
+        "label_en": "monthly bill"
+       }
+      ],
+      "computed": [
+       {
+        "name": "t",
+        "expression": "b - f",
+        "unit": null,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB",
+        "shown": true
+       }
+      ],
+      "relation": "t = r*x",
+      "show_relation": false,
+      "context_ms": "Seorang pengguna telefon bimbit membayar {f} ringgit sebagai cukai bulanan dan {r} sen untuk setiap MB yang digunakan. Jumlah bil bulanan beliau ialah {b} ringgit.",
+      "context_en": "A mobile phone user pays {f} ringgit as a monthly fee and {r} sen for each MB used. His monthly bill is {b} ringgit.",
+      "steps": [
+       {
+        "expression": "b - f",
+        "marks": 1,
+        "label_ms": "jumlah bayaran untuk MB",
+        "label_en": "amount paid for MB"
+       },
+       {
+        "expression": "(b - f) / r",
+        "marks": 2,
+        "label_ms": "jumlah MB yang digunakan",
+        "label_en": "amount of MB used"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-1-linear"
+      ],
+      "distractors": [
+       {
+        "expression": "(b + f) / r",
+        "why_ms": "menambahkan cukai bulanan bukannya menolak",
+        "why_en": "added the monthly fee instead of subtracting it"
+       },
+       {
+        "expression": "(b - f) * r",
+        "why_ms": "mengalikan bukannya membahagi",
+        "why_en": "multiplied instead of dividing"
+       },
+       {
+        "expression": "b / r",
+        "why_ms": "tidak mengambil kira cukai bulanan",
+        "why_en": "did not consider the monthly fee"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The stems never state t. Add {t} to both stems where the question gives that value."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-1-linear"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code coarsened the sampled ranges to stay within the limits: b 100 to 200 in steps of 20, f 10 to 50 in steps of 5."
+   ],
+   "family": null
+  },
+  {
+   "id": "dev-linear-mcq-2",
+   "split": "dev",
+   "objective_id": "algebra.linear",
+   "format": "multiple_choice",
+   "brief": "A rope is cut into equal pieces with a short length left over; the candidate finds the length of each piece.",
+   "status": "error",
+   "seconds": 180.5,
+   "error": {
+    "code": "model_request_failed",
+    "message": "The local model request failed (ModelTimeoutError)"
+   }
+  },
+  {
+   "id": "dev-variation-numeric-1",
+   "split": "dev",
+   "objective_id": "relations.variation",
+   "format": "numeric",
+   "brief": "The cost of floor tiles varies directly as the floor area; from one room's cost the candidate finds the cost for a bigger room.",
+   "status": "error",
+   "seconds": 180.8,
+   "error": {
+    "code": "model_request_failed",
+    "message": "The local model request failed (ModelTimeoutError)"
+   }
+  },
+  {
+   "id": "dev-variation-numeric-2",
+   "split": "dev",
+   "objective_id": "relations.variation",
+   "format": "numeric",
+   "brief": "The time to fill a water tank varies inversely as the number of identical pipes used.",
+   "status": "failed",
+   "seconds": 215.0,
+   "retrieved": [
+    {
+     "chunk_id": "sec-2-variation",
+     "lexical": 0.654,
+     "semantic": 0.808,
+     "score": 0.731
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 2103954444,
+     "latency_ms": 99552,
+     "prompt_tokens": 1178,
+     "output_tokens": 464,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 60,
+       "step": 1,
+       "unit": null,
+       "label_ms": "masa yang diambil",
+       "label_en": "time taken"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan paip",
+        "label_en": "number of pipes"
+       },
+       {
+        "name": "f",
+        "min": 10,
+        "max": 60,
+        "step": 1,
+        "unit": null,
+        "label_ms": "masa yang diambil apabila 1 paip digunakan",
+        "label_en": "time taken when 1 pipe is used"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "f / p",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "f = k * p",
+      "show_relation": false,
+      "context_ms": "Masa yang diambil untuk mengisi tangki air berubah songsang dengan bilangan paip yang digunakan. Apabila {p} paip digunakan, masa yang diambil ialah {f} minit.",
+      "context_en": "The time taken to fill a water tank varies inversely with the number of pipes used. When {p} pipes are used, the time taken is {f} minutes.",
+      "steps": [
+       {
+        "expression": "f / p",
+        "marks": 1,
+        "label_ms": "hitung pemalar ubahan",
+        "label_en": "calculate the constant of variation"
+       },
+       {
+        "expression": "k * p",
+        "marks": 2,
+        "label_ms": "masa yang diambil apabila {p} paip digunakan",
+        "label_en": "time taken when {p} pipes are used"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 60,
+       "step": 1,
+       "unit": null,
+       "label_ms": "masa yang diambil",
+       "label_en": "time taken"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan paip",
+        "label_en": "number of pipes"
+       },
+       {
+        "name": "f",
+        "min": 10,
+        "max": 60,
+        "step": 1,
+        "unit": null,
+        "label_ms": "masa yang diambil apabila 1 paip digunakan",
+        "label_en": "time taken when 1 pipe is used"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "f / p",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "t = k * p",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 2103954445,
+     "latency_ms": 53329,
+     "prompt_tokens": 670,
+     "output_tokens": 156,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 60,
+       "step": 1,
+       "unit": null,
+       "label_ms": "masa yang diambil",
+       "label_en": "time taken"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan paip",
+        "label_en": "number of pipes"
+       },
+       {
+        "name": "f",
+        "min": 10,
+        "max": 60,
+        "step": 1,
+        "unit": null,
+        "label_ms": "masa yang diambil apabila 1 paip digunakan",
+        "label_en": "time taken when 1 pipe is used"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "f / p",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "t = k * p",
+      "show_relation": false,
+      "context_ms": "Masa yang diambil untuk mengisi tangki air berubah songsang dengan bilangan paip yang digunakan. Apabila {p} paip digunakan, masa yang diambil ialah {f} minit.",
+      "context_en": "The time taken to fill a water tank varies inversely with the number of pipes used. When {p} pipes are used, the time taken is {f} minutes.",
+      "steps": [
+       {
+        "expression": "f / p",
+        "marks": 1,
+        "label_ms": "hitung pemalar ubahan",
+        "label_en": "calculate the constant of variation"
+       },
+       {
+        "expression": "k * p",
+        "marks": 2,
+        "label_ms": "masa yang diambil apabila {p} paip digunakan",
+        "label_en": "time taken when {p} pipes are used"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state k. Add {k} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 60,
+       "step": 1,
+       "unit": null,
+       "label_ms": "masa yang diambil",
+       "label_en": "time taken"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan paip",
+        "label_en": "number of pipes"
+       },
+       {
+        "name": "f",
+        "min": 10,
+        "max": 60,
+        "step": 1,
+        "unit": null,
+        "label_ms": "masa yang diambil apabila 1 paip digunakan",
+        "label_en": "time taken when 1 pipe is used"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "f / p",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "t = k * p",
+      "show_relation": false,
+      "context_ms": "Masa yang diambil untuk mengisi tangki air berubah songsang dengan bilangan paip yang digunakan. Apabila {p} paip digunakan, masa yang diambil ialah {f} minit dan pemalar ubahan ialah {k}.",
+      "context_en": "The time taken to fill a water tank varies inversely with the number of pipes used. When {p} pipes are used, the time taken is {f} minutes and the constant of variation is {k}."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 2103954446,
+     "latency_ms": 60168,
+     "prompt_tokens": 721,
+     "output_tokens": 266,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 60,
+       "step": 1,
+       "unit": null,
+       "label_ms": "masa yang diambil",
+       "label_en": "time taken"
+      },
+      "givens": [
+       {
+        "name": "p",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan paip",
+        "label_en": "number of pipes"
+       },
+       {
+        "name": "f",
+        "min": 10,
+        "max": 60,
+        "step": 1,
+        "unit": null,
+        "label_ms": "masa yang diambil apabila 1 paip digunakan",
+        "label_en": "time taken when 1 pipe is used"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "f / p",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "t = k * p",
+      "show_relation": false,
+      "context_ms": "Masa yang diambil untuk mengisi tangki air berubah songsang dengan bilangan paip yang digunakan. Apabila {p} paip digunakan, masa yang diambil ialah {f} minit dan pemalar ubahan ialah {k}.",
+      "context_en": "The time taken to fill a water tank varies inversely with the number of pipes used. When {p} pipes are used, the time taken is {f} minutes and the constant of variation is {k}.",
+      "steps": [
+       {
+        "expression": "f / p",
+        "marks": 1,
+        "label_ms": "hitung pemalar ubahan",
+        "label_en": "calculate the constant of variation"
+       },
+       {
+        "expression": "k * p",
+        "marks": 2,
+        "label_ms": "masa yang diambil apabila {p} paip digunakan",
+        "label_en": "time taken when {p} pipes are used"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ]
+     },
+     "failed": [
+      {
+       "check": "instances",
+       "detail": "Only 3 of 400 sampled combinations give one positive whole-number answer; compute the shown values from the answer instead of sampling them."
+      },
+      {
+       "check": "answers",
+       "detail": "Fewer than 5 different answers occur; widen the parameter ranges."
+      },
+      {
+       "check": "concealment",
+       "detail": "The answer appears among the shown numbers in 3 of 3 samples; review the quantities and question wording."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-2-variation"
+    },
+    {
+     "name": "instances",
+     "passed": false,
+     "detail": "Only 3 of 400 sampled combinations give one positive whole-number answer; compute the shown values from the answer instead of sampling them."
+    },
+    {
+     "name": "answers",
+     "passed": false,
+     "detail": "Fewer than 5 different answers occur; widen the parameter ranges."
+    },
+    {
+     "name": "concealment",
+     "passed": false,
+     "detail": "The answer appears among the shown numbers in 3 of 3 samples; review the quantities and question wording."
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    {
+     "name": "target",
+     "passed": true,
+     "detail": "Both stems ask for time taken"
+    },
+    {
+     "name": "leakage",
+     "passed": true,
+     "detail": "The target symbol and placeholder appear only where the question asks for the target"
+    },
+    {
+     "name": "units",
+     "passed": true,
+     "detail": "Every expression is dimensionally consistent and the asked unit matches the target"
+    },
+    {
+     "name": "consistency",
+     "passed": true,
+     "detail": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    {
+     "name": "working",
+     "passed": true,
+     "detail": "The last marking step equals the answer in 3 of 3 samples"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code coarsened the sampled ranges to stay within the limits: t 10 to 60 in steps of 5."
+   ],
+   "family": {
+    "schema_version": "4.0",
+    "family_id": "eval.dev-variation-numeric-2",
+    "version": 1,
+    "subject": "Mathematics",
+    "objective_id": "relations.variation",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Masa yang diambil untuk mengisi tangki air berubah songsang dengan bilangan paip yang digunakan. Apabila {p} paip digunakan, masa yang diambil ialah {f} minit dan pemalar ubahan ialah {k}. Hitung masa yang diambil.",
+     "en": "The time taken to fill a water tank varies inversely with the number of pipes used. When {p} pipes are used, the time taken is {f} minutes and the constant of variation is {k}. Calculate the time taken."
+    },
+    "parameters": [
+     {
+      "name": "t",
+      "min": 10,
+      "max": 60,
+      "step": 5
+     },
+     {
+      "name": "p",
+      "min": 2,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "name": "f",
+      "min": 10,
+      "max": 60,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "k",
+      "expression": "f / p"
+     }
+    ],
+    "quantities": [
+     {
+      "name": "t",
+      "role": "target",
+      "unit": null,
+      "label": {
+       "ms": "masa yang diambil",
+       "en": "time taken"
+      }
+     },
+     {
+      "name": "p",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "bilangan paip",
+       "en": "number of pipes"
+      }
+     },
+     {
+      "name": "f",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "masa yang diambil apabila 1 paip digunakan",
+       "en": "time taken when 1 pipe is used"
+      }
+     },
+     {
+      "name": "k",
+      "role": "intermediate",
+      "unit": null,
+      "label": {
+       "ms": "pemalar ubahan",
+       "en": "constant of variation"
+      }
+     }
+    ],
+    "unknown": "t",
+    "relation": "t = k * p",
+    "show_relation": false,
+    "steps": [
+     {
+      "expression": "f / p",
+      "marks": 1,
+      "label": {
+       "ms": "hitung pemalar ubahan",
+       "en": "calculate the constant of variation"
+      }
+     },
+     {
+      "expression": "k * p",
+      "marks": 2,
+      "label": {
+       "ms": "masa yang diambil apabila {p} paip digunakan",
+       "en": "time taken when {p} pipes are used"
+      }
+     }
+    ],
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-2-variation"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft",
+    "kind": "numeric"
+   }
+  },
+  {
+   "id": "dev-variation-mcq-1",
+   "split": "dev",
+   "objective_id": "relations.variation",
+   "format": "multiple_choice",
+   "brief": "The extension of a spring varies directly as the load hung on it; the candidate finds the extension for a new load.",
+   "status": "failed",
+   "seconds": 248.0,
+   "retrieved": [
+    {
+     "chunk_id": "sec-2-variation",
+     "lexical": 0.654,
+     "semantic": 0.808,
+     "score": 0.731
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps",
+      "distractors"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1960045721,
+     "latency_ms": 161628,
+     "prompt_tokens": 1359,
+     "output_tokens": 583,
+     "proposal": {
+      "answer": {
+       "name": "e",
+       "min": 5,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "pemanjangan spring",
+       "label_en": "spring extension"
+      },
+      "givens": [
+       {
+        "name": "l",
+        "min": 10,
+        "max": 30,
+        "step": 1,
+        "unit": null,
+        "label_ms": "beban",
+        "label_en": "load"
+       },
+       {
+        "name": "m",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "pemanjangan spring",
+        "label_en": "spring extension"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "m / l",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "e = k * l",
+      "show_relation": false,
+      "context_ms": "Sebuah spring memanjang sebanyak {m} cm apabila diberi beban {l} N. Cari pemanjangan spring apabila beban ialah {l} N.",
+      "context_en": "A spring stretches by {m} cm when a load of {l} N is applied. Find the extension of the spring when the load is {l} N.",
+      "steps": [
+       {
+        "expression": "m / l",
+        "marks": 1,
+        "label_ms": "hitung pemalar ubahan",
+        "label_en": "calculate the constant of variation"
+       },
+       {
+        "expression": "k * l",
+        "marks": 2,
+        "label_ms": "guna pemalar untuk cari pemanjangan",
+        "label_en": "use the constant to find the extension"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ],
+      "distractors": [
+       {
+        "expression": "m + l",
+        "why_ms": "menambahkan beban dan pemanjangan secara salah",
+        "why_en": "incorrectly added the load and extension"
+       },
+       {
+        "expression": "m - l",
+        "why_ms": "menolak beban dan pemanjangan secara salah",
+        "why_en": "incorrectly subtracted the load and extension"
+       },
+       {
+        "expression": "m * l",
+        "why_ms": "mengalikan beban dan pemanjangan secara salah",
+        "why_en": "incorrectly multiplied the load and extension"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state k. Add {k} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "e",
+       "min": 5,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "pemanjangan spring",
+       "label_en": "spring extension"
+      },
+      "givens": [
+       {
+        "name": "l",
+        "min": 10,
+        "max": 30,
+        "step": 1,
+        "unit": null,
+        "label_ms": "beban",
+        "label_en": "load"
+       },
+       {
+        "name": "m",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "pemanjangan spring",
+        "label_en": "spring extension"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "m / l",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "e = k * l",
+      "show_relation": false,
+      "context_ms": "Sebuah spring memanjang sebanyak {m} cm apabila diberi beban {l} N. Cari pemanjangan spring apabila beban ialah {l} N.",
+      "context_en": "A spring stretches by {m} cm when a load of {l} N is applied. Find the extension of the spring when the load is {l} N."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1960045722,
+     "latency_ms": 60962,
+     "prompt_tokens": 797,
+     "output_tokens": 223,
+     "proposal": {
+      "answer": {
+       "name": "e",
+       "min": 5,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "pemanjangan spring",
+       "label_en": "spring extension"
+      },
+      "givens": [
+       {
+        "name": "l",
+        "min": 10,
+        "max": 30,
+        "step": 1,
+        "unit": null,
+        "label_ms": "beban",
+        "label_en": "load"
+       },
+       {
+        "name": "m",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "pemanjangan spring",
+        "label_en": "spring extension"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "m / l",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "e = k * l",
+      "show_relation": false,
+      "context_ms": "Sebuah spring memanjang sebanyak {m} cm apabila diberi beban {l} N. Cari pemanjangan spring apabila beban ialah {l} N.",
+      "context_en": "A spring stretches by {m} cm when a load of {l} N is applied. Find the extension of the spring when the load is {l} N.",
+      "steps": [
+       {
+        "expression": "m / l",
+        "marks": 1,
+        "label_ms": "hitung pemalar ubahan",
+        "label_en": "calculate the constant of variation"
+       },
+       {
+        "expression": "k * l",
+        "marks": 2,
+        "label_ms": "guna pemalar untuk cari pemanjangan",
+        "label_en": "use the constant to find the extension"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ],
+      "distractors": [
+       {
+        "expression": "m + l",
+        "why_ms": "menambahkan beban dan pemanjangan secara salah",
+        "why_en": "incorrectly added the load and extension"
+       },
+       {
+        "expression": "m - l",
+        "why_ms": "menolak beban dan pemanjangan secara salah",
+        "why_en": "incorrectly subtracted the load and extension"
+       },
+       {
+        "expression": "m * l",
+        "why_ms": "mengalikan beban dan pemanjangan secara salah",
+        "why_en": "incorrectly multiplied the load and extension"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state k. Add {k} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "e",
+       "min": 5,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "pemanjangan spring",
+       "label_en": "spring extension"
+      },
+      "givens": [
+       {
+        "name": "l",
+        "min": 10,
+        "max": 30,
+        "step": 1,
+        "unit": null,
+        "label_ms": "beban",
+        "label_en": "load"
+       },
+       {
+        "name": "m",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "pemanjangan spring",
+        "label_en": "spring extension"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "m / l",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "e = k * l",
+      "show_relation": false,
+      "context_ms": "Sebuah spring memanjang sebanyak {m} cm apabila diberi beban {l} N. Cari pemanjangan spring apabila beban ialah {l} N.",
+      "context_en": "A spring stretches by {m} cm when a load of {l} N is applied. Find the extension of the spring when the load is {l} N."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 1960045723,
+     "latency_ms": 24925,
+     "prompt_tokens": 797,
+     "output_tokens": 223,
+     "proposal": {
+      "answer": {
+       "name": "e",
+       "min": 5,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "pemanjangan spring",
+       "label_en": "spring extension"
+      },
+      "givens": [
+       {
+        "name": "l",
+        "min": 10,
+        "max": 30,
+        "step": 1,
+        "unit": null,
+        "label_ms": "beban",
+        "label_en": "load"
+       },
+       {
+        "name": "m",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "pemanjangan spring",
+        "label_en": "spring extension"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "m / l",
+        "unit": null,
+        "label_ms": "pemalar ubahan",
+        "label_en": "constant of variation",
+        "shown": true
+       }
+      ],
+      "relation": "e = k * l",
+      "show_relation": false,
+      "context_ms": "Sebuah spring memanjang sebanyak {m} cm apabila diberi beban {l} N. Cari pemanjangan spring apabila beban ialah {l} N.",
+      "context_en": "A spring stretches by {m} cm when a load of {l} N is applied. Find the extension of the spring when the load is {l} N.",
+      "steps": [
+       {
+        "expression": "m / l",
+        "marks": 1,
+        "label_ms": "hitung pemalar ubahan",
+        "label_en": "calculate the constant of variation"
+       },
+       {
+        "expression": "k * l",
+        "marks": 2,
+        "label_ms": "guna pemalar untuk cari pemanjangan",
+        "label_en": "use the constant to find the extension"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-2-variation"
+      ],
+      "distractors": [
+       {
+        "expression": "m + l",
+        "why_ms": "menambahkan beban dan pemanjangan secara salah",
+        "why_en": "incorrectly added the load and extension"
+       },
+       {
+        "expression": "m - l",
+        "why_ms": "menolak beban dan pemanjangan secara salah",
+        "why_en": "incorrectly subtracted the load and extension"
+       },
+       {
+        "expression": "m * l",
+        "why_ms": "mengalikan beban dan pemanjangan secara salah",
+        "why_en": "incorrectly multiplied the load and extension"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state k. Add {k} to both stems where the question gives that value."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The stems never state k. Add {k} to both stems where the question gives that value."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-2-variation"
+    }
+   ],
+   "flags": [],
+   "notes": [],
+   "family": null
+  },
+  {
+   "id": "dev-variation-mcq-2",
+   "split": "dev",
+   "objective_id": "relations.variation",
+   "format": "multiple_choice",
+   "brief": "A camp's food supply lasts fewer days when more campers share it (inverse variation).",
+   "status": "error",
+   "seconds": 180.7,
+   "error": {
+    "code": "model_request_failed",
+    "message": "The local model request failed (ModelTimeoutError)"
+   }
+  },
+  {
+   "id": "dev-money-numeric-1",
+   "split": "dev",
+   "objective_id": "consumer.money",
+   "format": "numeric",
+   "brief": "A hire-purchase plan: a deposit and equal monthly instalments; the candidate finds the total amount paid for a motorcycle.",
+   "status": "validated",
+   "seconds": 191.8,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 0.634,
+     "semantic": 0.786,
+     "score": 0.71
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 411721153,
+     "latency_ms": 114491,
+     "prompt_tokens": 1111,
+     "output_tokens": 423,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 100,
+       "max": 500,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah bayaran",
+       "label_en": "total payment"
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 50,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "deposit",
+        "label_en": "deposit"
+       },
+       {
+        "name": "m",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bayaran bulanan",
+        "label_en": "monthly payment"
+       },
+       {
+        "name": "n",
+        "min": 6,
+        "max": 24,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan bulan",
+        "label_en": "number of months"
+       }
+      ],
+      "computed": [
+       {
+        "name": "b",
+        "expression": "d + m*n",
+        "unit": null,
+        "label_ms": "jumlah bayaran",
+        "label_en": "total payment",
+        "shown": true
+       }
+      ],
+      "relation": "d + m*n = t",
+      "show_relation": false,
+      "context_ms": "Seorang pelanggan membeli sebuah motosikal dengan bayaran deposit {d} ringgit dan {n} bulan bayaran bulanan sebanyak {m} ringgit setiap bulan.",
+      "context_en": "A customer buys a motorcycle with a deposit of {d} ringgit and {n} months of monthly payments of {m} ringgit each.",
+      "steps": [
+       {
+        "expression": "d + m*n",
+        "marks": 3,
+        "label_ms": "jumlah bayaran keseluruhan",
+        "label_en": "total payment"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "concealment",
+       "detail": "The answer appears among the shown numbers in 3 of 3 samples; review the quantities and question wording."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "t",
+       "min": 100,
+       "max": 500,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah bayaran",
+       "label_en": "total payment"
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 50,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "deposit",
+        "label_en": "deposit"
+       },
+       {
+        "name": "m",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bayaran bulanan",
+        "label_en": "monthly payment"
+       },
+       {
+        "name": "n",
+        "min": 6,
+        "max": 24,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan bulan",
+        "label_en": "number of months"
+       }
+      ],
+      "computed": [
+       {
+        "name": "b",
+        "expression": "d + m*n",
+        "unit": null,
+        "label_ms": "jumlah bayaran",
+        "label_en": "total payment",
+        "shown": true
+       }
+      ],
+      "relation": "b = d + m*n",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 411721154,
+     "latency_ms": 73785,
+     "prompt_tokens": 646,
+     "output_tokens": 165,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 100,
+       "max": 500,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah bayaran",
+       "label_en": "total payment"
+      },
+      "givens": [
+       {
+        "name": "d",
+        "min": 50,
+        "max": 200,
+        "step": 1,
+        "unit": null,
+        "label_ms": "deposit",
+        "label_en": "deposit"
+       },
+       {
+        "name": "m",
+        "min": 10,
+        "max": 50,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bayaran bulanan",
+        "label_en": "monthly payment"
+       },
+       {
+        "name": "n",
+        "min": 6,
+        "max": 24,
+        "step": 1,
+        "unit": null,
+        "label_ms": "bilangan bulan",
+        "label_en": "number of months"
+       }
+      ],
+      "computed": [
+       {
+        "name": "b",
+        "expression": "d + m*n",
+        "unit": null,
+        "label_ms": "jumlah bayaran",
+        "label_en": "total payment",
+        "shown": true
+       }
+      ],
+      "relation": "b = d + m*n",
+      "show_relation": false,
+      "context_ms": "Seorang pelanggan membeli sebuah motosikal dengan bayaran deposit {d} ringgit dan {n} bulan bayaran bulanan sebanyak {m} ringgit setiap bulan.",
+      "context_en": "A customer buys a motorcycle with a deposit of {d} ringgit and {n} months of monthly payments of {m} ringgit each.",
+      "steps": [
+       {
+        "expression": "d + m*n",
+        "marks": 3,
+        "label_ms": "jumlah bayaran keseluruhan",
+        "label_en": "total payment"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "400 of 400 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "156 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 3 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    {
+     "name": "target",
+     "passed": true,
+     "detail": "Both stems ask for total payment"
+    },
+    {
+     "name": "leakage",
+     "passed": true,
+     "detail": "The target symbol and placeholder appear only where the question asks for the target"
+    },
+    {
+     "name": "units",
+     "passed": true,
+     "detail": "Every expression is dimensionally consistent and the asked unit matches the target"
+    },
+    {
+     "name": "consistency",
+     "passed": true,
+     "detail": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    {
+     "name": "working",
+     "passed": true,
+     "detail": "The last marking step equals the answer in 3 of 3 samples"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code coarsened the sampled ranges to stay within the limits: t 100 to 500 in steps of 50, d 60 to 200 in steps of 20, m 10 to 50 in steps of 5.",
+    "Code made the answer t the value the model computed as b = d + m*n."
+   ],
+   "family": {
+    "schema_version": "4.0",
+    "family_id": "eval.dev-money-numeric-1",
+    "version": 1,
+    "subject": "Mathematics",
+    "objective_id": "consumer.money",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Seorang pelanggan membeli sebuah motosikal dengan bayaran deposit {d} ringgit dan {n} bulan bayaran bulanan sebanyak {m} ringgit setiap bulan. Hitung jumlah bayaran.",
+     "en": "A customer buys a motorcycle with a deposit of {d} ringgit and {n} months of monthly payments of {m} ringgit each. Calculate the total payment."
+    },
+    "parameters": [
+     {
+      "name": "d",
+      "min": 60,
+      "max": 200,
+      "step": 20
+     },
+     {
+      "name": "m",
+      "min": 10,
+      "max": 50,
+      "step": 5
+     },
+     {
+      "name": "n",
+      "min": 6,
+      "max": 24,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "t",
+      "expression": "d + m*n"
+     }
+    ],
+    "quantities": [
+     {
+      "name": "d",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "deposit",
+       "en": "deposit"
+      }
+     },
+     {
+      "name": "m",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "jumlah bayaran bulanan",
+       "en": "monthly payment"
+      }
+     },
+     {
+      "name": "n",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "bilangan bulan",
+       "en": "number of months"
+      }
+     },
+     {
+      "name": "t",
+      "role": "target",
+      "unit": null,
+      "label": {
+       "ms": "jumlah bayaran",
+       "en": "total payment"
+      }
+     }
+    ],
+    "unknown": "t",
+    "relation": "t = d + m*n",
+    "show_relation": false,
+    "steps": [
+     {
+      "expression": "d + m*n",
+      "marks": 3,
+      "label": {
+       "ms": "jumlah bayaran keseluruhan",
+       "en": "total payment"
+      }
+     }
+    ],
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-3-consumer"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft",
+    "kind": "numeric"
+   }
+  },
+  {
+   "id": "dev-money-numeric-2",
+   "split": "dev",
+   "objective_id": "consumer.money",
+   "format": "numeric",
+   "brief": "A household electricity bill with a fixed monthly charge and a rate per kWh used.",
+   "status": "failed",
+   "seconds": 198.1,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 0.634,
+     "semantic": 0.786,
+     "score": 0.71
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 2117221615,
+     "latency_ms": 102432,
+     "prompt_tokens": 1102,
+     "output_tokens": 457,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 50,
+       "max": 200,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah komisen",
+       "label_en": "total commission"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah jualan",
+        "label_en": "total sales"
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 20,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus komisen",
+        "label_en": "commission percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "s * r / 100",
+        "unit": null,
+        "label_ms": "jumlah komisen",
+        "label_en": "total commission",
+        "shown": true
+       }
+      ],
+      "relation": "s * r / 100 = k",
+      "show_relation": false,
+      "context_ms": "Seorang penjual menerima {r}% komisen daripada jumlah jualan {s} ringgit. Jumlah komisen yang diterima ialah {k} ringgit.",
+      "context_en": "A salesperson receives {r}% commission from total sales of {s} ringgit. The total commission received is {k} ringgit.",
+      "steps": [
+       {
+        "expression": "s * r",
+        "marks": 1,
+        "label_ms": "darabkan jumlah jualan dengan peratus komisen",
+        "label_en": "multiply the total sales by the commission percentage"
+       },
+       {
+        "expression": "s * r / 100",
+        "marks": 2,
+        "label_ms": "bahagikan dengan 100 untuk dapatkan komisen",
+        "label_en": "divide by 100 to get the commission"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "c",
+       "min": 50,
+       "max": 200,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah komisen",
+       "label_en": "total commission"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah jualan",
+        "label_en": "total sales"
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 20,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus komisen",
+        "label_en": "commission percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "s * r / 100",
+        "unit": null,
+        "label_ms": "jumlah komisen",
+        "label_en": "total commission",
+        "shown": true
+       }
+      ],
+      "relation": "k = s * r / 100",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 2117221616,
+     "latency_ms": 46779,
+     "prompt_tokens": 664,
+     "output_tokens": 149,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 50,
+       "max": 200,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah komisen",
+       "label_en": "total commission"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah jualan",
+        "label_en": "total sales"
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 20,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus komisen",
+        "label_en": "commission percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "s * r / 100",
+        "unit": null,
+        "label_ms": "jumlah komisen",
+        "label_en": "total commission",
+        "shown": true
+       }
+      ],
+      "relation": "k = s * r / 100",
+      "show_relation": false,
+      "context_ms": "Seorang penjual menerima {r}% komisen daripada jumlah jualan {s} ringgit. Jumlah komisen yang diterima ialah {k} ringgit.",
+      "context_en": "A salesperson receives {r}% commission from total sales of {s} ringgit. The total commission received is {k} ringgit.",
+      "steps": [
+       {
+        "expression": "s * r",
+        "marks": 1,
+        "label_ms": "darabkan jumlah jualan dengan peratus komisen",
+        "label_en": "multiply the total sales by the commission percentage"
+       },
+       {
+        "expression": "s * r / 100",
+        "marks": 2,
+        "label_ms": "bahagikan dengan 100 untuk dapatkan komisen",
+        "label_en": "divide by 100 to get the commission"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "c",
+       "min": 50,
+       "max": 200,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah komisen",
+       "label_en": "total commission"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah jualan",
+        "label_en": "total sales"
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 20,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus komisen",
+        "label_en": "commission percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "s * r / 100",
+        "unit": null,
+        "label_ms": "jumlah komisen",
+        "label_en": "total commission",
+        "shown": true
+       }
+      ],
+      "relation": "k = s * r / 100",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 2117221617,
+     "latency_ms": 48590,
+     "prompt_tokens": 664,
+     "output_tokens": 149,
+     "proposal": {
+      "answer": {
+       "name": "c",
+       "min": 50,
+       "max": 200,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah komisen",
+       "label_en": "total commission"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah jualan",
+        "label_en": "total sales"
+       },
+       {
+        "name": "r",
+        "min": 5,
+        "max": 20,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus komisen",
+        "label_en": "commission percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "k",
+        "expression": "s * r / 100",
+        "unit": null,
+        "label_ms": "jumlah komisen",
+        "label_en": "total commission",
+        "shown": true
+       }
+      ],
+      "relation": "k = s * r / 100",
+      "show_relation": false,
+      "context_ms": "Seorang penjual menerima {r}% komisen daripada jumlah jualan {s} ringgit. Jumlah komisen yang diterima ialah {k} ringgit.",
+      "context_en": "A salesperson receives {r}% commission from total sales of {s} ringgit. The total commission received is {k} ringgit.",
+      "steps": [
+       {
+        "expression": "s * r",
+        "marks": 1,
+        "label_ms": "darabkan jumlah jualan dengan peratus komisen",
+        "label_en": "multiply the total sales by the commission percentage"
+       },
+       {
+        "expression": "s * r / 100",
+        "marks": 2,
+        "label_ms": "bahagikan dengan 100 untuk dapatkan komisen",
+        "label_en": "divide by 100 to get the commission"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": false,
+     "detail": "The relation does not contain the answer c. Copy the computed value whose expression uses c, as '<name> = <its expression>'."
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code coarsened the sampled ranges to stay within the limits: s 1000 to 5000 in steps of 500, c 50 to 200 in steps of 5."
+   ],
+   "family": null
+  },
+  {
+   "id": "dev-money-mcq-1",
+   "split": "dev",
+   "objective_id": "consumer.money",
+   "format": "multiple_choice",
+   "brief": "A restaurant adds a service charge as a percentage of the bill; the candidate finds the amount paid.",
+   "status": "failed",
+   "seconds": 258.0,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 0.634,
+     "semantic": 0.786,
+     "score": 0.71
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps",
+      "distractors"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 640634147,
+     "latency_ms": 142424,
+     "prompt_tokens": 1281,
+     "output_tokens": 635,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah yang dibayar",
+       "label_en": "total amount paid"
+      },
+      "givens": [
+       {
+        "name": "b",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil",
+        "label_en": "bill amount"
+       },
+       {
+        "name": "s",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus caj perkhidmatan",
+        "label_en": "service charge percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "b * s / 100",
+        "unit": null,
+        "label_ms": "jumlah caj perkhidmatan",
+        "label_en": "service charge amount",
+        "shown": true
+       },
+       {
+        "name": "a",
+        "expression": "b + c",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       }
+      ],
+      "relation": "b + (b * s / 100) = a",
+      "show_relation": false,
+      "context_ms": "Sebuah restoran menambahkan caj perkhidmatan sebanyak {s}% daripada jumlah bil. Jumlah bil ialah RM{b}.",
+      "context_en": "A restaurant adds a service charge of {s}% of the bill amount. The bill amount is RM{b}.",
+      "steps": [
+       {
+        "expression": "b * s / 100",
+        "marks": 1,
+        "label_ms": "hitung caj perkhidmatan",
+        "label_en": "calculate the service charge"
+       },
+       {
+        "expression": "b + (b * s / 100)",
+        "marks": 2,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ],
+      "distractors": [
+       {
+        "expression": "b * s",
+        "why_ms": "tidak membahagi dengan 100",
+        "why_en": "did not divide by 100"
+       },
+       {
+        "expression": "b + b",
+        "why_ms": "menambahkan bil dua kali",
+        "why_en": "added the bill twice"
+       },
+       {
+        "expression": "b - (b * s / 100)",
+        "why_ms": "mengurangkan caj perkhidmatan",
+        "why_en": "subtracted the service charge"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer t. Copy the computed value whose expression uses t, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah yang dibayar",
+       "label_en": "total amount paid"
+      },
+      "givens": [
+       {
+        "name": "b",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil",
+        "label_en": "bill amount"
+       },
+       {
+        "name": "s",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus caj perkhidmatan",
+        "label_en": "service charge percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "b * s / 100",
+        "unit": null,
+        "label_ms": "jumlah caj perkhidmatan",
+        "label_en": "service charge amount",
+        "shown": true
+       },
+       {
+        "name": "a",
+        "expression": "b + c",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       }
+      ],
+      "relation": "a = b + (b * s / 100)",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 640634148,
+     "latency_ms": 53450,
+     "prompt_tokens": 785,
+     "output_tokens": 190,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah yang dibayar",
+       "label_en": "total amount paid"
+      },
+      "givens": [
+       {
+        "name": "b",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil",
+        "label_en": "bill amount"
+       },
+       {
+        "name": "s",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus caj perkhidmatan",
+        "label_en": "service charge percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "b * s / 100",
+        "unit": null,
+        "label_ms": "jumlah caj perkhidmatan",
+        "label_en": "service charge amount",
+        "shown": true
+       },
+       {
+        "name": "a",
+        "expression": "b + c",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       }
+      ],
+      "relation": "a = b + (b * s / 100)",
+      "show_relation": false,
+      "context_ms": "Sebuah restoran menambahkan caj perkhidmatan sebanyak {s}% daripada jumlah bil. Jumlah bil ialah RM{b}.",
+      "context_en": "A restaurant adds a service charge of {s}% of the bill amount. The bill amount is RM{b}.",
+      "steps": [
+       {
+        "expression": "b * s / 100",
+        "marks": 1,
+        "label_ms": "hitung caj perkhidmatan",
+        "label_en": "calculate the service charge"
+       },
+       {
+        "expression": "b + (b * s / 100)",
+        "marks": 2,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ],
+      "distractors": [
+       {
+        "expression": "b * s",
+        "why_ms": "tidak membahagi dengan 100",
+        "why_en": "did not divide by 100"
+       },
+       {
+        "expression": "b + b",
+        "why_ms": "menambahkan bil dua kali",
+        "why_en": "added the bill twice"
+       },
+       {
+        "expression": "b - (b * s / 100)",
+        "why_ms": "mengurangkan caj perkhidmatan",
+        "why_en": "subtracted the service charge"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The stems never state c. Add {c} to both stems where the question gives that value."
+      }
+     ]
+    },
+    {
+     "attempt": 3,
+     "kind": "repair",
+     "fields": [
+      "quantities",
+      "context"
+     ],
+     "patch": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah yang dibayar",
+       "label_en": "total amount paid"
+      },
+      "givens": [
+       {
+        "name": "b",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil",
+        "label_en": "bill amount"
+       },
+       {
+        "name": "s",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus caj perkhidmatan",
+        "label_en": "service charge percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "b * s / 100",
+        "unit": null,
+        "label_ms": "jumlah caj perkhidmatan",
+        "label_en": "service charge amount",
+        "shown": true
+       },
+       {
+        "name": "a",
+        "expression": "b + c",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       },
+       {
+        "name": "t",
+        "expression": "b + (b * s / 100)",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       }
+      ],
+      "relation": "t = b + (b * s / 100)",
+      "show_relation": false,
+      "context_ms": "Sebuah restoran menambahkan caj perkhidmatan sebanyak {s}% daripada jumlah bil. Jumlah bil ialah RM{b}.",
+      "context_en": "A restaurant adds a service charge of {s}% of the bill amount. The bill amount is RM{b}."
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 640634149,
+     "latency_ms": 59143,
+     "prompt_tokens": 835,
+     "output_tokens": 294,
+     "proposal": {
+      "answer": {
+       "name": "t",
+       "min": 10,
+       "max": 50,
+       "step": 1,
+       "unit": null,
+       "label_ms": "jumlah yang dibayar",
+       "label_en": "total amount paid"
+      },
+      "givens": [
+       {
+        "name": "b",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah bil",
+        "label_en": "bill amount"
+       },
+       {
+        "name": "s",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "unit": null,
+        "label_ms": "peratus caj perkhidmatan",
+        "label_en": "service charge percentage"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "b * s / 100",
+        "unit": null,
+        "label_ms": "jumlah caj perkhidmatan",
+        "label_en": "service charge amount",
+        "shown": true
+       },
+       {
+        "name": "a",
+        "expression": "b + c",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       },
+       {
+        "name": "t",
+        "expression": "b + (b * s / 100)",
+        "unit": null,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid",
+        "shown": false
+       }
+      ],
+      "relation": "t = b + (b * s / 100)",
+      "show_relation": false,
+      "context_ms": "Sebuah restoran menambahkan caj perkhidmatan sebanyak {s}% daripada jumlah bil. Jumlah bil ialah RM{b}.",
+      "context_en": "A restaurant adds a service charge of {s}% of the bill amount. The bill amount is RM{b}.",
+      "steps": [
+       {
+        "expression": "b * s / 100",
+        "marks": 1,
+        "label_ms": "hitung caj perkhidmatan",
+        "label_en": "calculate the service charge"
+       },
+       {
+        "expression": "b + (b * s / 100)",
+        "marks": 2,
+        "label_ms": "jumlah yang dibayar",
+        "label_en": "total amount paid"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ],
+      "distractors": [
+       {
+        "expression": "b * s",
+        "why_ms": "tidak membahagi dengan 100",
+        "why_en": "did not divide by 100"
+       },
+       {
+        "expression": "b + b",
+        "why_ms": "menambahkan bil dua kali",
+        "why_en": "added the bill twice"
+       },
+       {
+        "expression": "b - (b * s / 100)",
+        "why_ms": "mengurangkan caj perkhidmatan",
+        "why_en": "subtracted the service charge"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "instances",
+       "detail": "Only 0 of 400 sampled combinations give one positive whole-number answer; compute the shown values from the answer instead of sampling them."
+      },
+      {
+       "check": "answers",
+       "detail": "Fewer than 5 different answers occur; widen the parameter ranges."
+      },
+      {
+       "check": "concealment",
+       "detail": "No valid instance was generated, so the shown numbers could not be checked."
+      },
+      {
+       "check": "working",
+       "detail": "No valid instance was generated, so the marking steps could not be checked."
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    },
+    {
+     "name": "instances",
+     "passed": false,
+     "detail": "Only 0 of 400 sampled combinations give one positive whole-number answer; compute the shown values from the answer instead of sampling them."
+    },
+    {
+     "name": "answers",
+     "passed": false,
+     "detail": "Fewer than 5 different answers occur; widen the parameter ranges."
+    },
+    {
+     "name": "concealment",
+     "passed": false,
+     "detail": "No valid instance was generated, so the shown numbers could not be checked."
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "Shares its arithmetic structure with demo.money.002, but the wording differs"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    {
+     "name": "target",
+     "passed": true,
+     "detail": "Both stems ask for total amount paid"
+    },
+    {
+     "name": "leakage",
+     "passed": true,
+     "detail": "The target symbol and placeholder appear only where the question asks for the target"
+    },
+    {
+     "name": "units",
+     "passed": true,
+     "detail": "Every expression is dimensionally consistent and the asked unit matches the target"
+    },
+    {
+     "name": "consistency",
+     "passed": true,
+     "detail": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    {
+     "name": "distractors",
+     "passed": true,
+     "detail": "Each distractor differs from the answer and from the others"
+    },
+    {
+     "name": "working",
+     "passed": false,
+     "detail": "No valid instance was generated, so the marking steps could not be checked."
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code removed a computed value that repeated the answer t.",
+    "Code coarsened the sampled ranges to stay within the limits: b 100 to 500 in steps of 10."
+   ],
+   "family": {
+    "schema_version": "4.0",
+    "family_id": "eval.dev-money-mcq-1",
+    "version": 1,
+    "subject": "Mathematics",
+    "objective_id": "consumer.money",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Sebuah restoran menambahkan caj perkhidmatan sebanyak {s}% daripada jumlah bil. Jumlah bil ialah RM{b}. Hitung jumlah yang dibayar.",
+     "en": "A restaurant adds a service charge of {s}% of the bill amount. The bill amount is RM{b}. Calculate the total amount paid."
+    },
+    "parameters": [
+     {
+      "name": "t",
+      "min": 10,
+      "max": 50,
+      "step": 1
+     },
+     {
+      "name": "b",
+      "min": 100,
+      "max": 500,
+      "step": 10
+     },
+     {
+      "name": "s",
+      "min": 5,
+      "max": 15,
+      "step": 1
+     }
+    ],
+    "derived": [
+     {
+      "name": "c",
+      "expression": "b * s / 100"
+     },
+     {
+      "name": "a",
+      "expression": "b + c"
+     }
+    ],
+    "quantities": [
+     {
+      "name": "t",
+      "role": "target",
+      "unit": null,
+      "label": {
+       "ms": "jumlah yang dibayar",
+       "en": "total amount paid"
+      }
+     },
+     {
+      "name": "b",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "jumlah bil",
+       "en": "bill amount"
+      }
+     },
+     {
+      "name": "s",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "peratus caj perkhidmatan",
+       "en": "service charge percentage"
+      }
+     },
+     {
+      "name": "c",
+      "role": "intermediate",
+      "unit": null,
+      "label": {
+       "ms": "jumlah caj perkhidmatan",
+       "en": "service charge amount"
+      }
+     },
+     {
+      "name": "a",
+      "role": "intermediate",
+      "unit": null,
+      "label": {
+       "ms": "jumlah yang dibayar",
+       "en": "total amount paid"
+      }
+     }
+    ],
+    "unknown": "t",
+    "relation": "t = b + (b * s / 100)",
+    "show_relation": false,
+    "steps": [
+     {
+      "expression": "b * s / 100",
+      "marks": 1,
+      "label": {
+       "ms": "hitung caj perkhidmatan",
+       "en": "calculate the service charge"
+      }
+     },
+     {
+      "expression": "b + (b * s / 100)",
+      "marks": 2,
+      "label": {
+       "ms": "jumlah yang dibayar",
+       "en": "total amount paid"
+      }
+     }
+    ],
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-3-consumer"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft",
+    "kind": "multiple_choice",
+    "distractors": [
+     {
+      "expression": "b * s",
+      "rationale": {
+       "ms": "tidak membahagi dengan 100",
+       "en": "did not divide by 100"
+      }
+     },
+     {
+      "expression": "b + b",
+      "rationale": {
+       "ms": "menambahkan bil dua kali",
+       "en": "added the bill twice"
+      }
+     },
+     {
+      "expression": "b - (b * s / 100)",
+      "rationale": {
+       "ms": "mengurangkan caj perkhidmatan",
+       "en": "subtracted the service charge"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "dev-money-mcq-2",
+   "split": "dev",
+   "objective_id": "consumer.money",
+   "format": "multiple_choice",
+   "brief": "A pupil saves the same amount each month towards a laptop; the candidate finds how many months it takes.",
+   "status": "validated",
+   "seconds": 184.1,
+   "retrieved": [
+    {
+     "chunk_id": "sec-3-consumer",
+     "lexical": 0.634,
+     "semantic": 0.786,
+     "score": 0.71
+    }
+   ],
+   "attempts": [
+    {
+     "attempt": 1,
+     "kind": "draft",
+     "fields": [
+      "quantities",
+      "context",
+      "source_chunk_ids",
+      "steps",
+      "distractors"
+     ],
+     "patch": null,
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 745781102,
+     "latency_ms": 126951,
+     "prompt_tokens": 1282,
+     "output_tokens": 512,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan bulan",
+       "label_en": "number of months"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah simpanan bulanan",
+        "label_en": "monthly savings"
+       },
+       {
+        "name": "t",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga laptop",
+        "label_en": "price of the laptop"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "t / s",
+        "unit": null,
+        "label_ms": "jumlah bulan untuk menabung",
+        "label_en": "number of months to save",
+        "shown": true
+       }
+      ],
+      "relation": "t / s = c",
+      "show_relation": false,
+      "context_ms": "Seorang murid menyimpan jumlah {s} ringgit setiap bulan untuk membeli sebuah laptop yang berharga {t} ringgit.",
+      "context_en": "A student saves {s} ringgit each month to buy a laptop that costs {t} ringgit.",
+      "steps": [
+       {
+        "expression": "t / s",
+        "marks": 3,
+        "label_ms": "hitung jumlah bulan",
+        "label_en": "calculate the number of months"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ],
+      "distractors": [
+       {
+        "expression": "t - s",
+        "why_ms": "mengira beza antara harga dan simpanan",
+        "why_en": "calculated the difference between the price and savings"
+       },
+       {
+        "expression": "t * s",
+        "why_ms": "mengira jumlah simpanan keseluruhan",
+        "why_en": "calculated the total savings"
+       },
+       {
+        "expression": "t + s",
+        "why_ms": "menambahkan harga dan simpanan",
+        "why_en": "added the price and savings"
+       }
+      ]
+     },
+     "failed": [
+      {
+       "check": "language",
+       "detail": "The relation does not contain the answer m. Copy the computed value whose expression uses m, as '<name> = <its expression>'."
+      }
+     ]
+    },
+    {
+     "attempt": 2,
+     "kind": "repair",
+     "fields": [
+      "quantities"
+     ],
+     "patch": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan bulan",
+       "label_en": "number of months"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah simpanan bulanan",
+        "label_en": "monthly savings"
+       },
+       {
+        "name": "t",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga laptop",
+        "label_en": "price of the laptop"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "t / s",
+        "unit": null,
+        "label_ms": "jumlah bulan untuk menabung",
+        "label_en": "number of months to save",
+        "shown": true
+       }
+      ],
+      "relation": "c = t / s",
+      "show_relation": false
+     },
+     "model_digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+     "seed": 745781103,
+     "latency_ms": 56574,
+     "prompt_tokens": 690,
+     "output_tokens": 151,
+     "proposal": {
+      "answer": {
+       "name": "m",
+       "min": 3,
+       "max": 15,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan bulan",
+       "label_en": "number of months"
+      },
+      "givens": [
+       {
+        "name": "s",
+        "min": 100,
+        "max": 500,
+        "step": 1,
+        "unit": null,
+        "label_ms": "jumlah simpanan bulanan",
+        "label_en": "monthly savings"
+       },
+       {
+        "name": "t",
+        "min": 1000,
+        "max": 5000,
+        "step": 1,
+        "unit": null,
+        "label_ms": "harga laptop",
+        "label_en": "price of the laptop"
+       }
+      ],
+      "computed": [
+       {
+        "name": "c",
+        "expression": "t / s",
+        "unit": null,
+        "label_ms": "jumlah bulan untuk menabung",
+        "label_en": "number of months to save",
+        "shown": true
+       }
+      ],
+      "relation": "c = t / s",
+      "show_relation": false,
+      "context_ms": "Seorang murid menyimpan jumlah {s} ringgit setiap bulan untuk membeli sebuah laptop yang berharga {t} ringgit.",
+      "context_en": "A student saves {s} ringgit each month to buy a laptop that costs {t} ringgit.",
+      "steps": [
+       {
+        "expression": "t / s",
+        "marks": 3,
+        "label_ms": "hitung jumlah bulan",
+        "label_en": "calculate the number of months"
+       }
+      ],
+      "source_chunk_ids": [
+       "sec-3-consumer"
+      ],
+      "distractors": [
+       {
+        "expression": "t - s",
+        "why_ms": "mengira beza antara harga dan simpanan",
+        "why_en": "calculated the difference between the price and savings"
+       },
+       {
+        "expression": "t * s",
+        "why_ms": "mengira jumlah simpanan keseluruhan",
+        "why_en": "calculated the total savings"
+       },
+       {
+        "expression": "t + s",
+        "why_ms": "menambahkan harga dan simpanan",
+        "why_en": "added the price and savings"
+       }
+      ]
+     },
+     "failed": []
+    }
+   ],
+   "checks": [
+    {
+     "name": "language",
+     "passed": true,
+     "detail": "The relation, values and both stems follow every rule"
+    },
+    {
+     "name": "citations",
+     "passed": true,
+     "detail": "Cites sec-3-consumer"
+    },
+    {
+     "name": "instances",
+     "passed": true,
+     "detail": "101 of 369 sampled combinations give one positive whole-number answer"
+    },
+    {
+     "name": "answers",
+     "passed": true,
+     "detail": "49 different answers occur"
+    },
+    {
+     "name": "concealment",
+     "passed": true,
+     "detail": "The answer differs from every shown number in 3 of 3 samples"
+    },
+    {
+     "name": "siblings",
+     "passed": true,
+     "detail": "No family in the inventory has the same structure and wording"
+    },
+    {
+     "name": "novelty",
+     "passed": true,
+     "detail": "No existing family or the prompt example combines this structure with similar wording"
+    },
+    {
+     "name": "target",
+     "passed": true,
+     "detail": "Both stems ask for number of months"
+    },
+    {
+     "name": "leakage",
+     "passed": true,
+     "detail": "The target symbol and placeholder appear only where the question asks for the target"
+    },
+    {
+     "name": "units",
+     "passed": true,
+     "detail": "Every expression is dimensionally consistent and the asked unit matches the target"
+    },
+    {
+     "name": "consistency",
+     "passed": true,
+     "detail": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    {
+     "name": "distractors",
+     "passed": true,
+     "detail": "Each distractor differs from the answer and from the others"
+    },
+    {
+     "name": "working",
+     "passed": true,
+     "detail": "The last marking step equals the answer in 3 of 3 samples"
+    }
+   ],
+   "flags": [],
+   "notes": [
+    "Code coarsened the sampled ranges to stay within the limits: s 100 to 500 in steps of 50, t 1000 to 5000 in steps of 100.",
+    "Code made the answer m the value the model computed as c = t / s."
+   ],
+   "family": {
+    "schema_version": "4.0",
+    "family_id": "eval.dev-money-mcq-2",
+    "version": 1,
+    "subject": "Mathematics",
+    "objective_id": "consumer.money",
+    "cognitive_level": "application",
+    "marks": 3,
+    "stem": {
+     "ms": "Seorang murid menyimpan jumlah {s} ringgit setiap bulan untuk membeli sebuah laptop yang berharga {t} ringgit. Hitung bilangan bulan.",
+     "en": "A student saves {s} ringgit each month to buy a laptop that costs {t} ringgit. Calculate the number of months."
+    },
+    "parameters": [
+     {
+      "name": "s",
+      "min": 100,
+      "max": 500,
+      "step": 50
+     },
+     {
+      "name": "t",
+      "min": 1000,
+      "max": 5000,
+      "step": 100
+     }
+    ],
+    "derived": [
+     {
+      "name": "m",
+      "expression": "t / s"
+     }
+    ],
+    "quantities": [
+     {
+      "name": "s",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "jumlah simpanan bulanan",
+       "en": "monthly savings"
+      }
+     },
+     {
+      "name": "t",
+      "role": "given",
+      "unit": null,
+      "label": {
+       "ms": "harga laptop",
+       "en": "price of the laptop"
+      }
+     },
+     {
+      "name": "m",
+      "role": "target",
+      "unit": null,
+      "label": {
+       "ms": "bilangan bulan",
+       "en": "number of months"
+      }
+     }
+    ],
+    "unknown": "m",
+    "relation": "m = t / s",
+    "show_relation": false,
+    "steps": [
+     {
+      "expression": "t / s",
+      "marks": 3,
+      "label": {
+       "ms": "hitung jumlah bulan",
+       "en": "calculate the number of months"
+      }
+     }
+    ],
+    "source_refs": [
+     {
+      "document_version_id": "synthetic-curriculum-v2",
+      "page": null,
+      "chunk_id": "sec-3-consumer"
+     }
+    ],
+    "calibration_status": "uncalibrated",
+    "approval_status": "draft",
+    "kind": "multiple_choice",
+    "distractors": [
+     {
+      "expression": "t - s",
+      "rationale": {
+       "ms": "mengira beza antara harga dan simpanan",
+       "en": "calculated the difference between the price and savings"
+      }
+     },
+     {
+      "expression": "t * s",
+      "rationale": {
+       "ms": "mengira jumlah simpanan keseluruhan",
+       "en": "calculated the total savings"
+      }
+     },
+     {
+      "expression": "t + s",
+      "rationale": {
+       "ms": "menambahkan harga dan simpanan",
+       "en": "added the price and savings"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

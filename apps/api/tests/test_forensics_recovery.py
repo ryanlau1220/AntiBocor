@@ -18,6 +18,7 @@ from antibocor.forensics.fusion import _align, _level, _operator_conflict, readi
 from antibocor.forensics.preprocess import derive, page_outline
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
 from antibocor.recovery.service import exposure, impact, plan
+from tests.test_api import REPLACEMENT, RESERVE
 from tests.test_studio import fake_embed
 
 SKIPPED = {"status": "skipped", "candidates": []}
@@ -263,9 +264,9 @@ def test_impact_by_scope(compiled):
         exposure(compiled, "centre", "x")
 
 
-def test_reserves_need_protection_independence_and_capacity(compiled):
+def test_reserves_need_selection_independence_and_capacity(compiled):
     reserves = [f.id for f in compiled.forms if f.is_reserve]
-    assert plan(compiled, "storage_site", "vault-prk-01")["status"] == "intervention_required"
+    assert plan(compiled, "storage_site", "vault-prk-01")["status"] == "reserve_selection_required"
     ok = plan(compiled, "storage_site", "vault-prk-01", reserves[:1])
     assert ok["status"] == "reserve_available" and ok["assignments"][0]["reserve_form_id"] == reserves[0]
     assert plan(compiled, "storage_site", "store-reserve", reserves)["status"] == "no_primary_affected"
@@ -434,7 +435,7 @@ def test_including_related_exposure_makes_earlier_plans_stale(client):
     assert confirmed["included"] == [] and confirmed["decisions"][0]["action"] == "confirmed"
     [twin] = [e for e in confirmed["impact"]["related"] if e["reason"] == "same_structure"]
     assert (twin["id"], twin["reserve_ids"]) == ("demo.variation.002", [reserves[0]])
-    reserve_plan = client.post(f"{url}/plan", json={"independently_protected_reserve_ids": reserves}).json()
+    reserve_plan = client.post(f"{url}/plan", json={"reserve_ids": reserves}).json()
     replacement = client.post(f"{url}/recompile").json()
     assert reserve_plan["status"] == "reserve_available" and replacement["status"] == "recompilation_available"
     assert client.post(f"{url}/include", json={"items": [{"type": "family", "id": "demo.variation.003"}]}).status_code == 422
@@ -445,10 +446,10 @@ def test_including_related_exposure_makes_earlier_plans_stale(client):
     again = client.post(f"{url}/include", json={"items": [{"type": "family", "id": "demo.variation.002"}]}).json()
     assert again == included
     for stale in (reserve_plan, replacement):
-        response = client.post(f"/api/recovery-plans/{stale['id']}/apply", json={"printing_feasible": True})
+        response = client.post(f"/api/recovery-plans/{stale['id']}/apply", json=RESERVE if stale["kind"] == "reserve" else REPLACEMENT)
         assert response.status_code == 409 and response.json()["detail"] == "The confirmed scope changed; create a new plan"
     fresh = client.post(f"{url}/recompile").json()
     assert fresh["status"] == "recompilation_available" and fresh["included"] == included["included"]
     assert "demo.variation.002" not in {i["family_id"] for f in fresh["replacement_compilation"]["forms"] for i in f["instances"]}
-    assert client.post(f"/api/recovery-plans/{fresh['id']}/apply", json={"printing_feasible": True}).json()["applied"]
+    assert client.post(f"/api/recovery-plans/{fresh['id']}/apply", json=REPLACEMENT).json()["applied"]
     assert client.post(f"{url}/include", json={"items": [{"type": "family", "id": "demo.variation.002"}]}).status_code == 409

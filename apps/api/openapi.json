@@ -482,13 +482,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApplyRequest",
-                "default": {
-                  "printing_feasible": false
-                }
+                "$ref": "#/components/schemas/ApplyRequest"
               }
             }
           }
@@ -1288,6 +1286,200 @@
         }
       }
     },
+    "/api/scenarios/{scenario_id}/blueprint": {
+      "get": {
+        "summary": "Scenario Blueprint",
+        "operationId": "scenario_blueprint_api_scenarios__scenario_id__blueprint_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Blueprint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Blueprint",
+        "description": "Store a new version of the scenario's blueprint; the next compilation uses it.",
+        "operationId": "save_blueprint_api_scenarios__scenario_id__blueprint_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintContent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Blueprint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/blueprint/versions": {
+      "get": {
+        "summary": "Scenario Blueprint Versions",
+        "operationId": "scenario_blueprint_versions_api_scenarios__scenario_id__blueprint_versions_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Blueprint"
+                  },
+                  "title": "Response Scenario Blueprint Versions Api Scenarios  Scenario Id  Blueprint Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/blueprint/check": {
+      "post": {
+        "summary": "Check Scenario Blueprint",
+        "description": "Whether the scenario's network and approved inventory can fill ``content``; nothing is saved.",
+        "operationId": "check_scenario_blueprint_api_scenarios__scenario_id__blueprint_check_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "isolated",
+                "shared"
+              ],
+              "type": "string",
+              "default": "isolated",
+              "title": "Mode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintContent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compile": {
       "post": {
         "summary": "Compile Forms",
@@ -1517,6 +1709,329 @@
         }
       }
     },
+    "/api/presets": {
+      "get": {
+        "summary": "Presets",
+        "operationId": "presets_api_presets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PresetSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Presets Api Presets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "summary": "Scenarios",
+        "operationId": "scenarios_api_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScenarioSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Scenarios Api Scenarios Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Scenario",
+        "description": "Create a scenario from a preset or from generator parameters; the active scenario does not change.",
+        "operationId": "create_scenario_api_scenarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewScenario"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/duplicate": {
+      "post": {
+        "summary": "Duplicate Scenario",
+        "description": "Copy the network, blueprint versions and families into a new, unissued scenario.",
+        "operationId": "duplicate_scenario_api_scenarios__scenario_id__duplicate_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/activate": {
+      "post": {
+        "summary": "Activate Scenario",
+        "operationId": "activate_scenario_api_scenarios__scenario_id__activate_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/network": {
+      "get": {
+        "summary": "Scenario Network",
+        "operationId": "scenario_network_api_scenarios__scenario_id__network_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace Network",
+        "description": "Replace the whole network. Issued papers name its batches and centres, so it is fixed after the first compilation.",
+        "operationId": "replace_network_api_scenarios__scenario_id__network_put",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Network"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/network/csv-preview": {
+      "post": {
+        "summary": "Preview Network Csv",
+        "description": "Parse a network CSV without saving it; commit the previewed network with PUT /network.",
+        "operationId": "preview_network_csv_api_scenarios__scenario_id__network_csv_preview_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_network_csv_api_scenarios__scenario_id__network_csv_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/network-csv/sample": {
+      "get": {
+        "summary": "Sample Network Csv",
+        "operationId": "sample_network_csv_api_network_csv_sample_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Health",
@@ -1537,6 +2052,7 @@
     "/api/scenario": {
       "get": {
         "summary": "Scenario",
+        "description": "The active scenario's workspace.",
         "operationId": "scenario_api_scenario_get",
         "responses": {
           "200": {
@@ -1552,9 +2068,37 @@
         }
       }
     },
+    "/api/active-deployments": {
+      "get": {
+        "summary": "Active Deployments",
+        "description": "The active scenario's papers in use per batch, reserve states and reach metrics; null before the first compilation.",
+        "operationId": "active_deployments_api_active_deployments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ActiveDeployments"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Active Deployments Api Active Deployments Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reset": {
       "post": {
         "summary": "Reset",
+        "description": "Return the active scenario to its preset.",
         "operationId": "reset_api_reset_post",
         "responses": {
           "200": {
@@ -1571,6 +2115,85 @@
   },
   "components": {
     "schemas": {
+      "ActiveDeployments": {
+        "properties": {
+          "compilation_id": {
+            "type": "string",
+            "title": "Compilation Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated",
+              "shared"
+            ],
+            "title": "Mode"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "total_candidate_count": {
+            "type": "integer",
+            "title": "Total Candidate Count"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/BatchDeployment"
+            },
+            "type": "array",
+            "title": "Batches"
+          },
+          "reserves": {
+            "items": {
+              "$ref": "#/components/schemas/ReserveState"
+            },
+            "type": "array",
+            "title": "Reserves"
+          },
+          "reach": {
+            "items": {
+              "$ref": "#/components/schemas/PaperReach"
+            },
+            "type": "array",
+            "title": "Reach"
+          },
+          "worst_reach_candidate_count": {
+            "type": "integer",
+            "title": "Worst Reach Candidate Count"
+          },
+          "shared_families_between_papers": {
+            "type": "integer",
+            "title": "Shared Families Between Papers"
+          },
+          "shared_baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedBaseline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "compilation_id",
+          "mode",
+          "version",
+          "total_candidate_count",
+          "batches",
+          "reserves",
+          "reach",
+          "worst_reach_candidate_count",
+          "shared_families_between_papers",
+          "shared_baseline"
+        ],
+        "title": "ActiveDeployments",
+        "description": "The papers each batch will sit now, the state of every reserve and how far one leaked paper in use reaches."
+      },
       "ActivityMessage": {
         "properties": {
           "metadata": {
@@ -1657,14 +2280,15 @@
       },
       "ApplyRequest": {
         "properties": {
-          "printing_feasible": {
-            "type": "boolean",
-            "title": "Printing Feasible",
-            "default": false
+          "assumptions": {
+            "$ref": "#/components/schemas/OperationalAssumptions"
           }
         },
         "additionalProperties": false,
         "type": "object",
+        "required": [
+          "assumptions"
+        ],
         "title": "ApplyRequest"
       },
       "Approval": {
@@ -2040,6 +2664,80 @@
         "title": "Batch",
         "description": "Examination centres that receive the same paper variant."
       },
+      "BatchDeployment": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "batch_name": {
+            "type": "string",
+            "title": "Batch Name"
+          },
+          "storage_site_id": {
+            "type": "string",
+            "title": "Storage Site Id"
+          },
+          "centres": {
+            "items": {
+              "$ref": "#/components/schemas/CentrePopulation"
+            },
+            "type": "array",
+            "title": "Centres"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          },
+          "original_form_id": {
+            "type": "string",
+            "title": "Original Form Id"
+          },
+          "active_form_id": {
+            "type": "string",
+            "title": "Active Form Id"
+          },
+          "active_form_source": {
+            "type": "string",
+            "enum": [
+              "original",
+              "reserve",
+              "replacement"
+            ],
+            "title": "Active Form Source"
+          },
+          "active_form_storage_site_id": {
+            "type": "string",
+            "title": "Active Form Storage Site Id"
+          },
+          "sitting": {
+            "$ref": "#/components/schemas/Sitting"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentChange"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "batch_name",
+          "storage_site_id",
+          "centres",
+          "candidate_count",
+          "original_form_id",
+          "active_form_id",
+          "active_form_source",
+          "active_form_storage_site_id",
+          "sitting",
+          "history"
+        ],
+        "title": "BatchDeployment"
+      },
       "BilingualText": {
         "properties": {
           "ms": {
@@ -2132,8 +2830,295 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id",
-            "default": "demo-mathematics-v2"
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Id"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Subject",
+            "default": "Mathematics"
+          },
+          "title": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "sitting": {
+            "$ref": "#/components/schemas/Sitting"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintSection"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Sections"
+          },
+          "total_marks": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Total Marks"
+          },
+          "max_shared_families": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Families",
+            "default": 0
+          },
+          "max_shared_instances": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Instances",
+            "default": 0
+          },
+          "reserve_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Reserve Count",
+            "default": 2
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "subject",
+          "title",
+          "sitting",
+          "sections",
+          "total_marks",
+          "max_shared_families",
+          "max_shared_instances",
+          "reserve_count",
+          "version"
+        ],
+        "title": "Blueprint",
+        "description": "One stored version of a scenario's blueprint."
+      },
+      "BlueprintCheck": {
+        "properties": {
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "total_marks": {
+            "type": "integer",
+            "title": "Total Marks"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "papers": {
+            "type": "integer",
+            "title": "Papers"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "feasible",
+          "total_marks",
+          "question_count",
+          "papers",
+          "issues"
+        ],
+        "title": "BlueprintCheck"
+      },
+      "BlueprintContent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Id"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Subject",
+            "default": "Mathematics"
+          },
+          "title": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "sitting": {
+            "$ref": "#/components/schemas/Sitting"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintSection"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Sections"
+          },
+          "total_marks": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Total Marks"
+          },
+          "max_shared_families": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Families",
+            "default": 0
+          },
+          "max_shared_instances": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Instances",
+            "default": 0
+          },
+          "reserve_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Reserve Count",
+            "default": 2
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "sitting",
+          "sections",
+          "total_marks"
+        ],
+        "title": "BlueprintContent"
+      },
+      "BlueprintIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "unknown_objective",
+              "shortage"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "section_id",
+          "objective_id",
+          "marks",
+          "kind",
+          "cognitive_level",
+          "needed",
+          "available"
+        ],
+        "title": "BlueprintIssue"
+      },
+      "BlueprintSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Id"
           },
           "title": {
             "$ref": "#/components/schemas/BilingualText"
@@ -2146,31 +3131,16 @@
             "maxItems": 20,
             "minItems": 1,
             "title": "Slots"
-          },
-          "sitting": {
-            "$ref": "#/components/schemas/Sitting"
-          },
-          "max_shared_families": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Max Shared Families",
-            "default": 0
-          },
-          "max_shared_instances": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Max Shared Instances",
-            "default": 0
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "id",
           "title",
-          "slots",
-          "sitting"
+          "slots"
         ],
-        "title": "Blueprint"
+        "title": "BlueprintSection"
       },
       "BlueprintSlot": {
         "properties": {
@@ -2190,6 +3160,37 @@
             "minimum": 1.0,
             "title": "Count",
             "default": 1
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
           }
         },
         "additionalProperties": false,
@@ -2198,7 +3199,8 @@
           "objective_id",
           "marks"
         ],
-        "title": "BlueprintSlot"
+        "title": "BlueprintSlot",
+        "description": "``count`` questions on one objective and mark value; a kind or cognitive level, when set, is required of each."
       },
       "Body_evidence_api_evidence_post": {
         "properties": {
@@ -2248,6 +3250,21 @@
         ],
         "title": "Body_import_source_api_sources_import_post"
       },
+      "Body_preview_network_csv_api_scenarios__scenario_id__network_csv_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_network_csv_api_scenarios__scenario_id__network_csv_preview_post"
+      },
       "Centre": {
         "properties": {
           "id": {
@@ -2276,6 +3293,30 @@
           "candidate_count"
         ],
         "title": "Centre"
+      },
+      "CentrePopulation": {
+        "properties": {
+          "centre_id": {
+            "type": "string",
+            "title": "Centre Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "centre_id",
+          "name",
+          "candidate_count"
+        ],
+        "title": "CentrePopulation"
       },
       "Channels": {
         "properties": {
@@ -2532,27 +3573,6 @@
             "title": "Mode",
             "default": "isolated"
           },
-          "max_shared_families": {
-            "type": "integer",
-            "maximum": 20.0,
-            "minimum": 0.0,
-            "title": "Max Shared Families",
-            "default": 0
-          },
-          "max_shared_instances": {
-            "type": "integer",
-            "maximum": 20.0,
-            "minimum": 0.0,
-            "title": "Max Shared Instances",
-            "default": 0
-          },
-          "reserve_count": {
-            "type": "integer",
-            "maximum": 5.0,
-            "minimum": 0.0,
-            "title": "Reserve Count",
-            "default": 2
-          },
           "seed": {
             "type": "integer",
             "maximum": 2147483647.0,
@@ -2610,6 +3630,40 @@
         ],
         "title": "Confirmation"
       },
+      "ConfirmedAssumptions": {
+        "properties": {
+          "printing_feasible": {
+            "type": "boolean",
+            "title": "Printing Feasible"
+          },
+          "delivery_feasible": {
+            "type": "boolean",
+            "title": "Delivery Feasible"
+          },
+          "reserve_available": {
+            "type": "boolean",
+            "title": "Reserve Available"
+          },
+          "reserve_separately_protected": {
+            "type": "boolean",
+            "title": "Reserve Separately Protected"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "printing_feasible",
+          "delivery_feasible",
+          "reserve_available",
+          "reserve_separately_protected",
+          "at"
+        ],
+        "title": "ConfirmedAssumptions"
+      },
       "ConfirmedScope": {
         "properties": {
           "type": {
@@ -2655,6 +3709,44 @@
         ],
         "title": "Context",
         "description": "Additional context for the agent."
+      },
+      "CsvError": {
+        "properties": {
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "row",
+          "field",
+          "message"
+        ],
+        "title": "CsvError"
       },
       "Decision": {
         "properties": {
@@ -4828,6 +5920,8 @@
               "$ref": "#/components/schemas/StorageSite"
             },
             "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
             "title": "Storage Sites"
           },
           "batches": {
@@ -4835,21 +5929,162 @@
               "$ref": "#/components/schemas/Batch"
             },
             "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
             "title": "Batches"
-          },
-          "reserve_storage_site_id": {
-            "type": "string",
-            "title": "Reserve Storage Site Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "storage_sites",
-          "batches",
-          "reserve_storage_site_id"
+          "batches"
         ],
         "title": "Network"
+      },
+      "NetworkGenerator": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "storage_sites": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Storage Sites"
+          },
+          "batches_per_site": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Batches Per Site"
+          },
+          "centres_per_batch": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Centres Per Batch"
+          },
+          "min_candidates": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Min Candidates"
+          },
+          "max_candidates": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Max Candidates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed",
+          "storage_sites",
+          "batches_per_site",
+          "centres_per_batch",
+          "min_candidates",
+          "max_candidates"
+        ],
+        "title": "NetworkGenerator"
+      },
+      "NetworkPreview": {
+        "properties": {
+          "network": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Network"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/CsvError"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "storage_sites": {
+            "type": "integer",
+            "title": "Storage Sites"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "centres": {
+            "type": "integer",
+            "title": "Centres"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "network",
+          "errors",
+          "storage_sites",
+          "batches",
+          "centres",
+          "candidates"
+        ],
+        "title": "NetworkPreview"
+      },
+      "NewScenario": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "quick",
+                  "school",
+                  "state",
+                  "national"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "generated"
+              }
+            ],
+            "title": "Preset"
+          },
+          "generator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NetworkGenerator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "preset"
+        ],
+        "title": "NewScenario"
       },
       "Numbers": {
         "properties": {
@@ -5431,6 +6666,34 @@
         ],
         "title": "OcrTransform"
       },
+      "OperationalAssumptions": {
+        "properties": {
+          "printing_feasible": {
+            "type": "boolean",
+            "title": "Printing Feasible",
+            "default": false
+          },
+          "delivery_feasible": {
+            "type": "boolean",
+            "title": "Delivery Feasible",
+            "default": false
+          },
+          "reserve_available": {
+            "type": "boolean",
+            "title": "Reserve Available",
+            "default": false
+          },
+          "reserve_separately_protected": {
+            "type": "boolean",
+            "title": "Reserve Separately Protected",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OperationalAssumptions",
+        "description": "Facts only the operator can establish; the software never infers them, not even from a successful compile."
+      },
       "Overlap": {
         "properties": {
           "form_id": {
@@ -5551,6 +6814,46 @@
           "questions"
         ],
         "title": "PaperProfile"
+      },
+      "PaperReach": {
+        "properties": {
+          "form_id": {
+            "type": "string",
+            "title": "Form Id"
+          },
+          "batch_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Batch Ids"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          },
+          "reach_batch_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reach Batch Ids"
+          },
+          "reach_candidate_count": {
+            "type": "integer",
+            "title": "Reach Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "form_id",
+          "batch_ids",
+          "candidate_count",
+          "reach_batch_ids",
+          "reach_candidate_count"
+        ],
+        "title": "PaperReach"
       },
       "Parameter": {
         "properties": {
@@ -5731,6 +7034,7 @@
             "type": "string",
             "enum": [
               "reserve_available",
+              "reserve_selection_required",
               "recompilation_available",
               "intervention_required",
               "no_primary_affected",
@@ -5748,6 +7052,43 @@
             },
             "type": "array",
             "title": "Assignments"
+          },
+          "required_assumptions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "printing_feasible",
+                "delivery_feasible",
+                "reserve_available",
+                "reserve_separately_protected"
+              ]
+            },
+            "type": "array",
+            "title": "Required Assumptions"
+          },
+          "confirmed_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmedAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reserve_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Ids"
           },
           "eligible_reserve_ids": {
             "anyOf": [
@@ -5811,24 +7152,55 @@
           "created_at",
           "status",
           "reason",
-          "assignments"
+          "assignments",
+          "required_assumptions"
         ],
         "title": "Plan"
       },
       "PlanRequest": {
         "properties": {
-          "independently_protected_reserve_ids": {
+          "reserve_ids": {
             "items": {
               "type": "string"
             },
             "type": "array",
             "maxItems": 10,
-            "title": "Independently Protected Reserve Ids"
+            "title": "Reserve Ids"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "PlanRequest"
+      },
+      "PresetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "school",
+              "state",
+              "national"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "PresetSummary"
       },
       "Preview": {
         "properties": {
@@ -6444,6 +7816,47 @@
         ],
         "title": "Report"
       },
+      "ReserveState": {
+        "properties": {
+          "form_id": {
+            "type": "string",
+            "title": "Form Id"
+          },
+          "storage_site_id": {
+            "type": "string",
+            "title": "Storage Site Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sealed",
+              "assigned",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "form_id",
+          "storage_site_id",
+          "status",
+          "batch_id"
+        ],
+        "title": "ReserveState"
+      },
       "ResitSitting": {
         "properties": {
           "paper_code": {
@@ -6969,8 +8382,30 @@
         "title": "RunAgentInput",
         "description": "Input for running an agent."
       },
+      "ScenarioName": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ScenarioName"
+      },
       "ScenarioResponse": {
         "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/ScenarioSummary"
+          },
+          "blueprint": {
+            "$ref": "#/components/schemas/Blueprint"
+          },
           "objectives": {
             "items": {
               "$ref": "#/components/schemas/Objective"
@@ -6979,7 +8414,7 @@
             "title": "Objectives"
           },
           "network": {
-            "$ref": "#/components/schemas/Network"
+            "$ref": "#/components/schemas/WorkspaceNetwork"
           },
           "sources": {
             "items": {
@@ -7046,6 +8481,16 @@
             "type": "array",
             "title": "Deployments"
           },
+          "active_deployments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveDeployments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "incidents": {
             "items": {
               "$ref": "#/components/schemas/Incident"
@@ -7072,6 +8517,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "scenario",
+          "blueprint",
           "objectives",
           "network",
           "sources",
@@ -7082,6 +8529,7 @@
           "active_sittings",
           "state",
           "deployments",
+          "active_deployments",
           "incidents",
           "recovery_plans",
           "artifacts"
@@ -7114,6 +8562,45 @@
           "replacement_ids"
         ],
         "title": "ScenarioState"
+      },
+      "ScenarioSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "preset": {
+            "type": "string",
+            "title": "Preset"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "issued": {
+            "type": "boolean",
+            "title": "Issued"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "preset",
+          "created_at",
+          "issued",
+          "active"
+        ],
+        "title": "ScenarioSummary"
       },
       "ScopeItem-Input": {
         "properties": {
@@ -7259,8 +8746,43 @@
         ],
         "title": "SemanticCandidate"
       },
+      "SharedBaseline": {
+        "properties": {
+          "compilation_id": {
+            "type": "string",
+            "title": "Compilation Id"
+          },
+          "reach_candidate_count": {
+            "type": "integer",
+            "title": "Reach Candidate Count"
+          },
+          "total_candidate_count": {
+            "type": "integer",
+            "title": "Total Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "compilation_id",
+          "reach_candidate_count",
+          "total_candidate_count"
+        ],
+        "title": "SharedBaseline"
+      },
       "Shortage": {
         "properties": {
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
           "objective_id": {
             "type": "string",
             "title": "Objective Id"
@@ -7268,6 +8790,37 @@
           "marks": {
             "type": "integer",
             "title": "Marks"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "numeric",
+                  "multiple_choice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "cognitive_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "knowledge",
+                  "application",
+                  "reasoning"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cognitive Level"
           },
           "needed": {
             "type": "integer",
@@ -7281,8 +8834,11 @@
         "additionalProperties": true,
         "type": "object",
         "required": [
+          "section_id",
           "objective_id",
           "marks",
+          "kind",
+          "cognitive_level",
           "needed",
           "available"
         ],
@@ -7314,7 +8870,8 @@
           "starts_at",
           "ends_at"
         ],
-        "title": "Sitting"
+        "title": "Sitting",
+        "description": "A paper's sitting window, held in Malaysia time; times without an offset are rejected."
       },
       "SolverSettings": {
         "properties": {
@@ -8371,6 +9928,36 @@
         ],
         "title": "WorkingStep",
         "description": "A rendered marking-scheme step for one instance."
+      },
+      "WorkspaceNetwork": {
+        "properties": {
+          "storage_sites": {
+            "items": {
+              "$ref": "#/components/schemas/StorageSite"
+            },
+            "type": "array",
+            "title": "Storage Sites"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/Batch"
+            },
+            "type": "array",
+            "title": "Batches"
+          },
+          "reserve_storage_site_id": {
+            "type": "string",
+            "title": "Reserve Storage Site Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "storage_sites",
+          "batches",
+          "reserve_storage_site_id"
+        ],
+        "title": "WorkspaceNetwork"
       }
     }
   }

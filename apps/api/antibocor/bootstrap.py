@@ -1,4 +1,4 @@
-"""Create the configured database if needed, apply the migrations and seed the synthetic scenario. Run from apps/api: uv run python -m antibocor.bootstrap [--recreate]"""
+"""Create the configured database if needed, apply the migrations, delete every record and seed the quick synthetic scenario. Run from apps/api: uv run python -m antibocor.bootstrap [--recreate]"""
 import argparse
 
 from antibocor.api import state
@@ -12,8 +12,8 @@ def main() -> None:
     db.create_database(recreate=args.recreate)
     db.migrate()
     with db.lock, db.Session() as session:
-        state.reset(session)
-    print(f"Database {db.engine.url.database} is at revision {db.head()} and holds the seeded synthetic scenario")
+        state.reset_database(session)
+    print(f"Database {db.engine.url.database} is at revision {db.head()} and holds the seeded quick scenario")
 
 
 if __name__ == "__main__":
