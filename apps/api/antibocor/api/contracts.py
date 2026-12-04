@@ -312,7 +312,7 @@ class AssignmentPreview(Document):
 class Plan(Impact):
     id: str
     incident_id: str
-    kind: Literal["reserve", "replacement", "resit"]
+    kind: Literal["reserve", "replacement", "resit", "reschedule"]
     applied: bool
     created_at: str
     status: Literal["reserve_available", "reserve_selection_required", "recompilation_available", "intervention_required", "no_primary_affected", "resit_scope"]
@@ -411,3 +411,39 @@ class ScenarioState(Document):
     compilation_id: str
     version: int
     replacement_ids: list[str]
+
+
+class OptionTiming(Document):
+    label: str
+    at: str | None
+    hours: float | None
+    source: Literal["recorded", "computed", "user_entered", "not_entered", "undetermined"]
+
+
+class OptionExposure(Document):
+    candidates_switched: int
+    candidates_delayed: int
+    uncertain_related_candidates: int
+    reserves_with_uncertain_overlap: int
+    excluded_family_count: int
+
+
+class RecoveryOption(Document):
+    kind: Literal["reserve", "replacement", "reschedule"]
+    available: bool
+    recommended: bool
+    disabled_reason: str | None
+    required_assumptions: list[AssumptionName]
+    timings: list[OptionTiming]
+    exposure: OptionExposure
+    eligible_reserve_ids: list[str]
+    shortages: list[Shortage]
+
+
+class RecoveryOptions(Document):
+    """A comparison for the operator; it never chooses or applies anything."""
+    sitting_starts_at: str | None
+    hours_until_sitting: float | None
+    options: list[RecoveryOption]
+    recommendation: Literal["reserve", "replacement", "reschedule"] | None
+    recommendation_reason: str

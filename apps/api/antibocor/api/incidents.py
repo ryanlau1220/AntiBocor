@@ -14,7 +14,7 @@ from sqlalchemy import select
 from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
-from antibocor.api.contracts import AssumptionName, Impact, Incident, Plan
+from antibocor.api.contracts import Impact, Incident, Plan, RecoveryOptions
 from antibocor.compiler.pdf import render_pdf
 from antibocor.domain.models import MYT, Compilation, Sitting
 from antibocor.forensics import synthetic
@@ -24,6 +24,7 @@ from antibocor.forensics.preprocess import derive
 from antibocor.persistence import artifacts, repository, schema
 from antibocor.persistence.artifacts import ArtifactError
 from antibocor.persistence.db import Session
+from antibocor.recovery.options import REQUIRED, compare
 from antibocor.recovery.preview import assignment_preview
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
 from antibocor.recovery.service import impact, plan
@@ -70,13 +71,6 @@ class ApplyRequest(Strict):
     assumptions: OperationalAssumptions
 
 
-REQUIRED: dict[str, list[AssumptionName]] = {
-    "reserve": ["reserve_available", "reserve_separately_protected", "delivery_feasible"],
-    "replacement": ["printing_feasible", "delivery_feasible"],
-    "resit": ["printing_feasible", "delivery_feasible"],
-}
-
-
 class ResitSitting(Strict):
     paper_code: str = Field(min_length=1, max_length=40)
     starts_at: AwareDatetime
@@ -91,6 +85,11 @@ class ResitSitting(Strict):
 
 class RecompileRequest(Strict):
     sitting: ResitSitting | None = None
+
+
+class OptionsRequest(Strict):
+    reserve_lead_hours: float | None = Field(default=None, ge=0, le=720)
+    replacement_lead_hours: float | None = Field(default=None, ge=0, le=720)
 
 
 def _timing(first_seen: datetime, submitted: datetime, sitting) -> dict:
@@ -348,6 +347,23 @@ def make_plan(incident_id: str, request: PlanRequest):
         return saved
 
 
+@router.post("/incidents/{incident_id}/options", response_model=RecoveryOptions)
+def recovery_options(incident_id: str, request: OptionsRequest):
+    """Reserve, fresh compilation and reschedule side by side; nothing is saved."""
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        incident = _open_incident(session, scenario_id, incident_id)
+        if incident["sitting_status"] == "sat":
+            raise HTTPException(409, "This paper has already been sat; plan a resit instead")
+        view = require(state.active_view(session, scenario_id), 409, "No papers are in use")
+        reserve = _reserve_plan(session, scenario_id, incident, [])
+        replacement = plan_recompilation(view, incident["scope"]["type"], incident["scope"]["id"], state.compile_inputs(session, scenario_id, view), also=_also(incident))
+        sittings = state.active_sittings(session, scenario_id)
+        windows = {sittings[form.id].model_dump_json(): sittings[form.id] for form in view.forms if form.id in replacement["affected_form_ids"] and not form.is_reserve}
+        sitting = next(iter(windows.values())) if len(windows) == 1 else view.blueprint.sitting if not windows else None
+    return compare(reserve, replacement, sitting.starts_at if sitting else None, now(), request.reserve_lead_hours, request.replacement_lead_hours)
+
+
 @router.post("/incidents/{incident_id}/recompile", response_model=Plan, response_model_exclude_unset=True)
 def recompile_plan(incident_id: str, options: RecompileRequest = RecompileRequest()):
     with lock, Session() as session:
@@ -357,14 +373,17 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
         is_resit = incident["sitting_status"] == "sat"
         if is_resit and options.sitting is None:
             raise HTTPException(422, "Provide the resit paper code, start and end with time zone")
-        if not is_resit and options.sitting is not None:
-            raise HTTPException(422, "A new sitting may only be set for a resit")
         affected = _impact(view, incident["scope"]["type"], incident["scope"]["id"], _also(incident))
         sittings = state.active_sittings(session, scenario_id)
         affected_sittings = [sittings[form.id] for form in view.forms if form.id in affected["affected_form_ids"] and not form.is_reserve]
         if is_resit:
             if affected_sittings and options.sitting.starts_at <= max(sitting.ends_at for sitting in affected_sittings):
                 raise HTTPException(422, "The resit must start after every affected sitting ends")
+            target_sitting = Sitting.model_validate(options.sitting.model_dump())
+        elif options.sitting is not None:
+            start = options.sitting.starts_at
+            if start <= now() or (affected_sittings and start <= max(sitting.starts_at for sitting in affected_sittings)):
+                raise HTTPException(422, "A rescheduled sitting must start after the original start and in the future")
             target_sitting = Sitting.model_validate(options.sitting.model_dump())
         else:
             if len({sitting.model_dump_json() for sitting in affected_sittings}) > 1:
@@ -377,7 +396,7 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
             blueprint = replacement.blueprint.model_copy(update={"sitting": target_sitting})
             result["replacement_compilation"] = replacement.model_copy(update={"blueprint": blueprint}).model_dump(mode="json")
             result["preview"] = assignment_preview(view, result["assignments"], replacement, result["excluded_instance_ids"], result["excluded_family_ids"])
-        plan_id, kind = f"plan-{uuid4().hex[:12]}", "resit" if is_resit else "replacement"
+        plan_id, kind = f"plan-{uuid4().hex[:12]}", "resit" if is_resit else "reschedule" if options.sitting else "replacement"
         saved = {"id": plan_id, "incident_id": incident_id, "kind": kind, **result, "required_assumptions": REQUIRED[kind],
                  "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
         repository.save_plan(session, scenario_id, saved)
