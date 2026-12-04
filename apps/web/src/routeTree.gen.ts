@@ -15,6 +15,7 @@ import { Route as ForensicsRouteImport } from './routes/forensics'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as RecoveryRouteImport } from './routes/recovery'
 import { Route as StudioRouteImport } from './routes/studio'
+import { Route as DevLocalAiRouteImport } from './routes/dev.local-ai'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const StudioRoute = StudioRouteImport.update({
   path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevLocalAiRoute = DevLocalAiRouteImport.update({
+  id: '/dev/local-ai',
+  path: '/dev/local-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/network': typeof NetworkRoute
   '/recovery': typeof RecoveryRoute
   '/studio': typeof StudioRoute
+  '/dev/local-ai': typeof DevLocalAiRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/network': typeof NetworkRoute
   '/recovery': typeof RecoveryRoute
   '/studio': typeof StudioRoute
+  '/dev/local-ai': typeof DevLocalAiRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +79,27 @@ export interface FileRoutesById {
   '/network': typeof NetworkRoute
   '/recovery': typeof RecoveryRoute
   '/studio': typeof StudioRoute
+  '/dev/local-ai': typeof DevLocalAiRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/compile' | '/forensics' | '/network' | '/recovery' | '/studio'
+    | '/'
+    | '/compile'
+    | '/forensics'
+    | '/network'
+    | '/recovery'
+    | '/studio'
+    | '/dev/local-ai'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/compile' | '/forensics' | '/network' | '/recovery' | '/studio'
+  to:
+    | '/'
+    | '/compile'
+    | '/forensics'
+    | '/network'
+    | '/recovery'
+    | '/studio'
+    | '/dev/local-ai'
   id:
     | '__root__'
     | '/'
@@ -86,6 +108,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/recovery'
     | '/studio'
+    | '/dev/local-ai'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +118,7 @@ export interface RootRouteChildren {
   NetworkRoute: typeof NetworkRoute
   RecoveryRoute: typeof RecoveryRoute
   StudioRoute: typeof StudioRoute
+  DevLocalAiRoute: typeof DevLocalAiRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dev/local-ai': {
+      id: '/dev/local-ai'
+      path: '/dev/local-ai'
+      fullPath: '/dev/local-ai'
+      preLoaderRoute: typeof DevLocalAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -151,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   NetworkRoute: NetworkRoute,
   RecoveryRoute: RecoveryRoute,
   StudioRoute: StudioRoute,
+  DevLocalAiRoute: DevLocalAiRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

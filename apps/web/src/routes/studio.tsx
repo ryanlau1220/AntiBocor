@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { A2uiSurface } from '@/components/a2ui-surface'
+import { LocalAiPanel } from '@/components/local-ai'
 import { DraftEditor, editOf, formOf } from '@/components/draft-editor'
 import { objectiveCount, FamilyLibrary, ObjectiveCard, SourcePanel } from '@/components/studio-left'
 import { ApprovalActions, RevisionHistory, SourceCitations, ValidationEvidence } from '@/components/studio-evidence'
@@ -86,6 +87,7 @@ function Studio() {
           ) },
           { id: 'draft', title: 'Authoring desk', content: (
             <section className="space-y-4" aria-label="Authoring desk">
+              <LocalAiPanel />
               <div className="paper-sheet p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
                   <div><p className="eyebrow">Draft with the local model</p><p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p></div>

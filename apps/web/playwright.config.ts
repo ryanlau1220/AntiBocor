@@ -24,7 +24,7 @@ export default defineConfig({
     },
     {
       // The production build has no on-demand compilation or dependency optimiser, so every page is ready on its first visit.
-      command: `pnpm exec vite build && API_PROXY_TARGET=http://127.0.0.1:${API_PORT} pnpm exec vite preview --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
+      command: `VITE_LOCAL_AI_HOST=mock pnpm exec vite build && API_PROXY_TARGET=http://127.0.0.1:${API_PORT} pnpm exec vite preview --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       wait: { stdout: /Local:/ },
       reuseExistingServer: false,
       timeout: 120000,

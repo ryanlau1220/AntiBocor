@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLinkProps, useRouterState } from '@tanstack/react-router'
-import { CircleAlert, CircleCheck, RotateCcw } from 'lucide-react'
+import { CircleCheck, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { LocalAiStatus } from '@/components/local-ai'
 import { ErrorState } from '@/components/page'
 import { StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
@@ -87,23 +88,16 @@ function ScenarioContext({ scenario }: { scenario?: Scenario }) {
   )
 }
 type Health = { ollama: { reachable: boolean; models: Record<string, { name: string; available: boolean }> } }
+/** Local AI is the product's model; Ollama appears only when the administrator has configured it. */
 function ModelReadiness() {
   const t = useT()
   const health = useQuery({ queryKey: ['health'], queryFn: () => fetch('/api/health').then((r) => r.json() as Promise<Health>), refetchInterval: 30000 })
-  if (!health.data) {
-    return health.isError
-      ? <StatusStamp tone="compromise" icon={CircleAlert}>{t.ai.unavailable}</StatusStamp>
-      : <StatusStamp tone="neutral">{t.ai.checking}</StatusStamp>
-  }
-  const models = Object.values(health.data.ollama.models)
-  const ready = health.data.ollama.reachable && models.every((m) => m.available)
+  const models = Object.values(health.data?.ollama.models ?? {})
+  const ollama = Boolean(health.data?.ollama.reachable) && models.length > 0 && models.every((m) => m.available)
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      {ready
-        ? <StatusStamp tone="verified" icon={CircleCheck}>{t.ai.ready}</StatusStamp>
-        : <StatusStamp tone="compromise" icon={CircleAlert}>{t.ai.unavailable}</StatusStamp>}
-      <span aria-hidden="true" className="hidden truncate font-mono text-[11px] text-ink-soft xl:inline">{models.map((m) => m.name).join(' + ')}</span>
-      <span className="sr-only">{models.map((m) => `${m.name}: ${m.available ? t.ai.modelReady : t.ai.modelMissing}`).join(', ')}</span>
+    <span className="flex min-w-0 items-center gap-3">
+      <LocalAiStatus />
+      {ollama && <StatusStamp tone="verified" icon={CircleCheck}>{t.ai.ollamaReady}</StatusStamp>}
     </span>
   )
 }
