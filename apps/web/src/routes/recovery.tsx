@@ -138,6 +138,7 @@ function useRefresh() {
 function ReserveOption({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const refresh = useRefresh()
   const [check, setCheck] = useState<Plan | null>(null)
+  const [affirmed, setAffirmed] = useState<string | null>(null)
   const [chosen, setChosen] = useState<Plan | null>(null)
   const [assumptions, setAssumptions] = useState<Assumptions>(unconfirmed)
   const [busy, setBusy] = useState(false)
@@ -145,11 +146,12 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
     setBusy(true)
     try { return await fn() } catch (error) { toast.error(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }
   }
-  const choose = (id: string) => void run(async () => {
+  const choose = (id: string) => {
+    setAffirmed(id)
+    setChosen(null)
     setAssumptions(unconfirmed)
-    setChosen(await api<Plan>(`/incidents/${incident.id}/plan`, { reserve_ids: [id] }))
-  })
-  const affirmed = chosen?.reserve_ids?.[0]
+    void run(async () => setChosen(await api<Plan>(`/incidents/${incident.id}/plan`, { reserve_ids: [id] })))
+  }
   return (
     <div className="rounded-lg border bg-card p-5">
       <p className="eyebrow mb-1 flex items-center gap-1.5"><LockKeyhole className="size-3.5" /> Option A · fastest</p>
