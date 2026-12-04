@@ -57,6 +57,7 @@ export function scenario(overrides: Partial<Scenario> = {}): Scenario {
     incidents: [],
     recovery_plans: [],
     deployments: [],
+    active_deployments: null,
     ...overrides,
   } as unknown as Scenario
 }

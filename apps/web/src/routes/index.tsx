@@ -3,7 +3,7 @@ import { ArrowRight, FileSearch, Layers3 } from 'lucide-react'
 import { Containment, NetworkMap } from '@/components/network'
 import { Loading, PageTitle } from '@/components/page'
 import { Button } from '@/components/ui/button'
-import { batchOf, candidates, nf, scopeLabel, shortId, timeAgo, totalCandidates, useAction, useScenario, type ExamForm, type Incident, type Scenario } from '@/lib/api'
+import { nf, scopeLabel, shortId, timeAgo, useAction, useScenario, type Incident } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 
 export const Route = createFileRoute('/')({ component: ControlRoom })
@@ -19,9 +19,8 @@ function ControlRoom() {
   const busy = compileIsolated.isPending || compileShared.isPending
   const showBaseline = <Button variant="outline" size="sm" disabled={busy} onClick={() => compileShared.mutate({ path: '/compile', body: { mode: 'shared' } })}>{compileShared.isPending ? 'Compiling…' : 'Show shared-paper baseline'}</Button>
   const latest = [...data.incidents].reverse().find((i) => i.impact && i.compilation_id === data.compilation?.id)
-  const sharedFamilies = data.compilation ? pairwiseShared(data.compilation.forms.map((f) => f.instances.map((i) => i.family_id))) : null
-  const total = totalCandidates(data)
-  const worst = Math.max(0, ...(data.compilation?.forms ?? []).filter((f) => !f.is_reserve).map((f) => reach(data, f)))
+  const deployed = data.active_deployments
+  const total = deployed?.total_candidate_count ?? 0
   return (
     <>
       <PageTitle title={t.pages.controlRoom} />
@@ -54,11 +53,11 @@ function ControlRoom() {
             <div className="paper-sheet p-5">
               <p className="eyebrow mb-3">Isolation</p>
               <div className="grid grid-cols-3 gap-3 text-center">
-                <Metric value={data.compilation.forms.length} label="papers" />
-                <Metric value={sharedFamilies ?? 0} label="shared families" />
+                <Metric value={data.active?.forms.length ?? 0} label="papers" />
+                <Metric value={deployed?.shared_families_between_papers ?? 0} label="shared families" />
                 <Metric value={nf.format(total)} label="candidates" />
               </div>
-              <p className="mt-4 text-sm text-ink-soft">A leaked paper reaches at most {nf.format(worst)} of {nf.format(total)} candidates.</p>
+              <p className="mt-4 text-sm text-ink-soft">A leaked paper reaches at most {nf.format(deployed?.worst_reach_candidate_count ?? 0)} of {nf.format(total)} candidates.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button asChild size="sm"><Link to="/forensics" search={{ incident: undefined }}><FileSearch /> Investigate evidence</Link></Button>
                 {showBaseline}
@@ -97,18 +96,4 @@ function ControlRoom() {
 
 function Metric({ value, label }: { value: number | string; label: string }) {
   return <div><p className="numeral text-3xl text-ink">{value}</p><p className="text-[11px] text-muted-foreground">{label}</p></div>
-}
-
-/** Candidates of every batch whose primary paper shares a question family with `form`. */
-function reach(scenario: Scenario, form: ExamForm) {
-  const families = new Set(form.instances.map((i) => i.family_id))
-  return (scenario.compilation?.forms ?? [])
-    .filter((f) => !f.is_reserve && f.instances.some((i) => families.has(i.family_id)))
-    .reduce((sum, f) => { const batch = batchOf(scenario, f.batch_id); return sum + (batch ? candidates(batch) : 0) }, 0)
-}
-
-function pairwiseShared(papers: string[][]) {
-  let shared = 0
-  papers.forEach((a, i) => papers.slice(i + 1).forEach((b) => { shared += a.filter((f) => b.includes(f)).length }))
-  return shared
 }
