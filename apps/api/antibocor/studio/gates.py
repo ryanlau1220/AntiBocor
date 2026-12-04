@@ -12,9 +12,12 @@ from typing import Literal
 from pydantic import Field
 from rapidfuzz import fuzz
 
+import sympy as sp
+
 from antibocor.compiler.service import family_report, generate_instances, siblings, structure
-from antibocor.domain.expressions import PLACEHOLDER
-from antibocor.domain.models import NumericFamily, QuestionFamily, QuestionInstance
+from antibocor.domain.expressions import PLACEHOLDER, parse_expression, parse_relation, to_sympy
+from antibocor.domain.models import MultipleChoiceFamily, NumericFamily, QuestionFamily, QuestionInstance
+from antibocor.domain.semantics import assess_semantics
 from antibocor.studio.sources import StrictModel
 
 MIN_VALID = 20  # distinct valid instances needed; invalid combinations are skipped at generation
@@ -24,19 +27,26 @@ CLOSE_WORDING = 70  # RapidFuzz token set ratio between English stems with place
 # A deliberately off-topic example (rectangle perimeter): it shows the format
 # without offering a question the model could re-skin for any objective.
 PROMPT_EXAMPLE = {
-    "answer": {"name": "w", "min": 2, "max": 15, "step": 1},
-    "givens": [{"name": "l", "min": 16, "max": 40, "step": 1}],
-    "computed": [{"name": "p", "expression": "2*(l + w)"}],
+    "answer": {"name": "w", "min": 2, "max": 15, "step": 1, "unit": "cm", "label_ms": "lebar segi empat", "label_en": "width of the rectangle"},
+    "givens": [{"name": "l", "min": 16, "max": 40, "step": 1, "unit": "cm", "label_ms": "panjang segi empat", "label_en": "length of the rectangle"}],
+    "computed": [{"name": "p", "expression": "2*(l + w)", "unit": "cm", "label_ms": "perimeter", "label_en": "perimeter", "shown": True}],
     "relation": "2*(l + w) = p", "show_relation": False,
-    "stem_ms": "Sebuah segi empat tepat mempunyai panjang {l} cm dan perimeter {p} cm. Hitung lebar, dalam cm, segi empat tepat itu.",
-    "stem_en": "A rectangle has a length of {l} cm and a perimeter of {p} cm. Calculate its width, in cm.",
-    "answer_unit": "cm", "source_chunk_ids": ["sec-0"],
+    "context_ms": "Sebuah segi empat tepat mempunyai panjang {l} cm dan perimeter {p} cm.",
+    "context_en": "A rectangle has a length of {l} cm and a perimeter of {p} cm.",
+    "source_chunk_ids": ["sec-0"],
 }
-EXAMPLE_FAMILY = NumericFamily.model_validate({"family_id": "example", "objective_id": "example", "marks": 1, "stem": {"ms": PROMPT_EXAMPLE["stem_ms"], "en": PROMPT_EXAMPLE["stem_en"]},
-                                                "parameters": [PROMPT_EXAMPLE["answer"], *PROMPT_EXAMPLE["givens"]], "derived": PROMPT_EXAMPLE["computed"], "unknown": "w",
-                                                "relation": PROMPT_EXAMPLE["relation"], "source_refs": [{"document_version_id": "example", "chunk_id": "sec-0"}]})
+EXAMPLE_FAMILY = NumericFamily.model_validate({
+    "family_id": "example", "objective_id": "example", "marks": 1,
+    "stem": {"ms": PROMPT_EXAMPLE["context_ms"] + " Hitung lebar segi empat, dalam cm.", "en": PROMPT_EXAMPLE["context_en"] + " Calculate the width of the rectangle, in cm."},
+    "parameters": [{"name": "w", "min": 2, "max": 15, "step": 1}, {"name": "l", "min": 16, "max": 40, "step": 1}],
+    "derived": [{"name": "p", "expression": "2*(l + w)"}], "unknown": "w", "relation": PROMPT_EXAMPLE["relation"],
+    "quantities": [{"name": "w", "role": "target", "unit": "cm", "label": {"ms": "lebar segi empat", "en": "width of the rectangle"}},
+                   {"name": "l", "role": "given", "unit": "cm", "label": {"ms": "panjang segi empat", "en": "length of the rectangle"}},
+                   {"name": "p", "role": "intermediate", "unit": "cm", "label": {"ms": "perimeter", "en": "perimeter"}}],
+    "source_refs": [{"document_version_id": "example", "chunk_id": "sec-0"}]})
 
-CheckName = Literal["schema", "language", "citations", "instances", "answers", "concealment", "siblings", "novelty"]
+CheckName = Literal["schema", "language", "citations", "instances", "answers", "concealment", "siblings", "novelty",
+                    "target", "leakage", "units", "consistency", "distractors", "working"]
 CHECK_LABELS: dict[str, str] = {
     "schema": "Output matches the proposal schema",
     "language": "Family language rules",
@@ -46,6 +56,12 @@ CHECK_LABELS: dict[str, str] = {
     "concealment": "Answer hidden from the candidate",
     "siblings": "No structural sibling in the inventory",
     "novelty": "Different from existing families and the prompt example",
+    "target": "Both stems ask for the target quantity",
+    "leakage": "The target symbol and placeholder do not leak",
+    "units": "Dimensions and the asked unit are consistent",
+    "consistency": "The two stems are consistent",
+    "distractors": "Distractors differ from the answer and each other",
+    "working": "Marking steps reach the answer",
 }
 
 
@@ -55,11 +71,18 @@ class Check(StrictModel):
     detail: str
 
 
+class ReviewFlag(StrictModel):
+    """A non-blocking observation for the examiner to review."""
+    name: str
+    detail: str
+
+
 class Validation(StrictModel):
     """One run of the gates over one family; the samples are the instances the concealment check inspected."""
     at: datetime
     passed: bool
     checks: list[Check] = Field(min_length=1)
+    flags: list[ReviewFlag] = Field(default_factory=list)
     combinations: int | None
     checked: int | None
     valid: int | None
@@ -130,6 +153,34 @@ def _novelty(family: QuestionFamily, existing: Sequence[QuestionFamily]) -> Chec
     return Check(name="novelty", passed=True, detail="No existing family or the prompt example combines this structure with similar wording")
 
 
+def _distractors(family: MultipleChoiceFamily) -> Check:
+    """The distractors must differ from the symbolic solution and from one another."""
+    symbols = {q.name: sp.Symbol(q.name, positive=True) for q in family.quantities}
+    relation = parse_relation(family.relation)
+    unknown = symbols[family.unknown]
+    try:
+        solutions = sp.solve(sp.Eq(to_sympy(relation.left, symbols), to_sympy(relation.right, symbols)), unknown)
+    except (ValueError, NotImplementedError):
+        solutions = []
+    solution = solutions[0] if len(solutions) == 1 else None
+    trees = [to_sympy(parse_expression(d.expression), symbols) for d in family.distractors]
+    if solution is not None:
+        for distractor, tree in zip(family.distractors, trees):
+            if sp.simplify(tree - solution) == 0:
+                return Check(name="distractors", passed=False, detail=f"The distractor {distractor.expression} equals the answer; it would be a second correct option.")
+    for (da, ta), (db, tb) in [((family.distractors[i], trees[i]), (family.distractors[j], trees[j])) for i in range(len(trees)) for j in range(i + 1, len(trees))]:
+        if sp.simplify(ta - tb) == 0:
+            return Check(name="distractors", passed=False, detail=f"The distractors {da.expression} and {db.expression} are the same value; make them distinct.")
+    return Check(name="distractors", passed=True, detail="Each distractor differs from the answer and from the others")
+
+
+def _working(family: QuestionFamily) -> Check:
+    """Report how many of three samples' last marking step reaches the answer."""
+    items = generate_instances(family, seed=0, limit=3)
+    reached = sum(1 for item in items if item.working and item.working[-1].value == item.answer)
+    return Check(name="working", passed=reached == len(items) and bool(items), detail=f"{reached} of {len(items)} samples' last step equals the answer")
+
+
 def validate(family: QuestionFamily, *, retrieved_ids: Collection[str], existing: Sequence[QuestionFamily]) -> Validation:
     """Run every gate on a family that was built; ``existing`` is the approved inventory."""
     report = family_report(family)
@@ -145,7 +196,14 @@ def validate(family: QuestionFamily, *, retrieved_ids: Collection[str], existing
         _siblings(family, existing),
         _novelty(family, existing),
     ]
-    return Validation(at=_now(), passed=all(c.passed for c in checks), checks=checks, combinations=report["combinations"], checked=report["checked"],
+    report_semantics = assess_semantics(family)
+    checks.extend(Check(name=name, passed=passed, detail=detail) for name, passed, detail in report_semantics.checks)
+    if isinstance(family, MultipleChoiceFamily):
+        checks.append(_distractors(family))
+    if family.steps:
+        checks.append(_working(family))
+    flags = [ReviewFlag(name=name, detail=detail) for name, detail in report_semantics.flags]
+    return Validation(at=_now(), passed=all(c.passed for c in checks), checks=checks, flags=flags, combinations=report["combinations"], checked=report["checked"],
                       valid=report["valid"], distinct_answers=distinct, samples=shown)
 
 

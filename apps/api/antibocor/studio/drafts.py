@@ -15,7 +15,7 @@ from pydantic import Field, ValidationError
 
 from antibocor.compiler.service import family_report
 from antibocor.domain.expressions import ExpressionError
-from antibocor.domain.models import NumericFamily, Parameter, QuestionFamily, QuestionInstance
+from antibocor.domain.models import MultipleChoiceFamily, Parameter, QuestionFamily, QuestionInstance, parse_family
 from antibocor.studio.gates import Validation, samples, validate
 from antibocor.studio.retrieval import RetrievedChunk
 from antibocor.studio.sources import SourceSummary, StrictModel
@@ -75,6 +75,19 @@ class DerivedEdit(StrictModel):
     expression: str
 
 
+class QuantityEdit(StrictModel):
+    name: str
+    unit: str | None = None
+    label_ms: str = Field(max_length=80)
+    label_en: str = Field(max_length=80)
+
+
+class DistractorEdit(StrictModel):
+    expression: str = Field(max_length=120)
+    rationale_ms: str = Field(max_length=200)
+    rationale_en: str = Field(max_length=200)
+
+
 class FamilyEdit(StrictModel):
     """What an examiner may change. Plain field types: the family language, not the request schema, phrases errors."""
     stem_ms: str = Field(max_length=600)
@@ -82,6 +95,8 @@ class FamilyEdit(StrictModel):
     relation: str = Field(max_length=120)
     parameters: list[ParameterEdit] = Field(min_length=1, max_length=5)
     derived: list[DerivedEdit] = Field(max_length=4)
+    quantities: list[QuantityEdit] | None = None
+    distractors: list[DistractorEdit] | None = None
 
 
 class RevisionRequest(FamilyEdit):
@@ -124,6 +139,9 @@ def _open(draft: Draft) -> None:
 
 
 def _where(loc: tuple, edit: FamilyEdit) -> str:
+    # parse_family is a discriminated union, so the error location may start with the variant tag.
+    if loc and loc[0] in {"numeric", "multiple_choice"}:
+        loc = loc[1:]
     if len(loc) == 3 and loc[0] in {"parameters", "derived"} and isinstance(loc[1], int):
         name = getattr(edit, loc[0])[loc[1]].name
         return f"{name} {loc[2]}" if loc[0] == "parameters" else name
@@ -139,16 +157,25 @@ def _messages(exc: ValidationError, edit: FamilyEdit) -> str:
 
 
 def candidate(draft: Draft, edit: FamilyEdit) -> QuestionFamily:
-    """The current family with the edited wording, ranges, derived expressions and relation."""
+    """The current family with the edited wording, ranges, derived expressions, relation, labels and distractors."""
     family = draft.current.family
     if family is None:
         raise DraftError(409, "This draft has no family to edit; draft a new family instead.")
     if [p.name for p in edit.parameters] != [p.name for p in family.parameters] or [d.name for d in edit.derived] != [d.name for d in family.derived]:
         raise DraftError(422, "Parameter and derived names cannot change.")
-    data = {**family.model_dump(), "stem": {"ms": edit.stem_ms, "en": edit.stem_en}, "relation": edit.relation,
+    quantities = [q.model_dump() for q in family.quantities]
+    if edit.quantities is not None:
+        if [q.name for q in edit.quantities] != [q["name"] for q in quantities]:
+            raise DraftError(422, "Quantity names cannot change.")
+        quantities = [{**current, "unit": new.unit, "label": {"ms": new.label_ms, "en": new.label_en}} for current, new in zip(quantities, edit.quantities)]
+    data = {**family.model_dump(), "stem": {"ms": edit.stem_ms, "en": edit.stem_en}, "relation": edit.relation, "quantities": quantities,
             "parameters": [p.model_dump() for p in edit.parameters], "derived": [d.model_dump() for d in edit.derived], "approval_status": "draft"}
+    if edit.distractors is not None:
+        if not isinstance(family, MultipleChoiceFamily):
+            raise DraftError(422, "This family has no distractors to edit.")
+        data["distractors"] = [{"expression": d.expression, "rationale": {"ms": d.rationale_ms, "en": d.rationale_en}} for d in edit.distractors]
     try:
-        return NumericFamily.model_validate(data)  # Studio drafts are numeric
+        return parse_family(data)
     except ValidationError as exc:
         raise DraftError(422, _messages(exc, edit)) from exc
     except ExpressionError as exc:
@@ -165,6 +192,15 @@ def _changes(old: QuestionFamily, new: QuestionFamily) -> list[str]:
     notes += [f"{a.name} = {a.expression} → {b.expression}" for a, b in zip(old.derived, new.derived) if a != b]
     if old.relation != new.relation:
         notes.append(f"relation {old.relation} → {new.relation}")
+    for a, b in zip(old.quantities, new.quantities):
+        if a.unit != b.unit:
+            notes.append(f"{a.name} unit {a.unit or '—'} → {b.unit or '—'}")
+        if a.label != b.label:
+            notes.append(f"{a.name} label “{a.label.en}” → “{b.label.en}”")
+    if isinstance(old, MultipleChoiceFamily) and isinstance(new, MultipleChoiceFamily):
+        for a, b in zip(old.distractors, new.distractors):
+            if a != b:
+                notes.append(f"distractor {a.expression} → {b.expression}")
     return notes
 
 

@@ -18,6 +18,7 @@ from jsonschema import Draft202012Validator, ValidationError
 from referencing import Registry, Resource
 
 from antibocor.compiler.service import answer_text
+from antibocor.domain.models import MultipleChoiceFamily
 from antibocor.studio.drafts import Draft
 from antibocor.studio.gates import CHECK_LABELS
 
@@ -136,11 +137,23 @@ def review_messages(draft: Draft) -> list[dict]:
         languages = [s.group(f"wording_{lang}", "Column", [s.text(f"wording_{lang}_head", label, caption=True), s.text(f"wording_{lang}_stem", getattr(family.stem, lang), limit=600)], weight=1)
                      for lang, label in (("ms", "Bahasa Melayu"), ("en", "English"))]
         cards.append(s.card("wording", "Wording", [s.group("wording_row", "Row", languages)]))
+        cards.append(s.card("quantities", f"Quantities · target {family.target.name}", [
+            s.text(f"quantity_{i}", f"{q.name} · {q.role}" + (f" · {q.unit}" if q.unit else "") + f" · {q.label.ms} / {q.label.en}")
+            for i, q in enumerate(family.quantities)
+        ]))
         cards.append(s.card("structure", "Structure", [
             s.text("relation", f"Relation {family.relation} · unknown {family.unknown}"),
             *[s.text(f"param_{i}", f"{p.name} from {p.min} to {p.max}" + (f" in steps of {p.step}" if p.step != 1 else "")) for i, p in enumerate(family.parameters)],
             *[s.text(f"derived_{i}", f"{d.name} = {d.expression}") for i, d in enumerate(family.derived)],
         ]))
+        if isinstance(family, MultipleChoiceFamily):
+            cards.append(s.card("distractors", "Distractors", [
+                s.text(f"distractor_{i}", f"{d.expression} — {d.rationale.ms} / {d.rationale.en}") for i, d in enumerate(family.distractors)
+            ]))
+        if family.steps:
+            cards.append(s.card("working", "Marking steps", [
+                s.text(f"step_{i}", f"{step.label.ms} / {step.label.en}: {step.expression} ({step.marks})") for i, step in enumerate(family.steps)
+            ]))
         rows = [s.group(f"sample_{i}", "Row", [s.text(f"sample_{i}_ms", item.stem.ms, weight=1, limit=600), s.text(f"sample_{i}_en", item.stem.en, weight=1, limit=600),
                                                s.text(f"sample_{i}_answer", f"Answer {answer_text(item)}", caption=True)])
                 for i, item in enumerate(validation.samples)]
@@ -148,6 +161,8 @@ def review_messages(draft: Draft) -> list[dict]:
         cards.append(s.card("samples", f"{validation.valid} of {validation.checked} combinations valid · {answers}", rows or [s.text("sample_none", "No valid sample")]))
     checks = [s.text(f"check_{i}", f"{'Passed' if c.passed else 'Failed'} · {CHECK_LABELS[c.name]}: {c.detail}") for i, c in enumerate(validation.checks)]
     cards.append(s.card("checks", f"Version {revision.version} · {'passes every check' if validation.passed else 'fails a check'}", checks))
+    if validation.flags:
+        cards.append(s.card("flags", "Needs examiner review", [s.text(f"flag_{i}", f.detail) for i, f in enumerate(validation.flags)]))
     s.group("root", "Column", cards)
     result = [{"version": "1.0", "createSurface": {"surfaceId": surface, "catalogId": CATALOG}},
               {"version": "1.0", "updateComponents": {"surfaceId": surface, "components": s.components}}]
