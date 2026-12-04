@@ -604,6 +604,14 @@ def test_cloud_endpoint_is_rejected(monkeypatch):
         drain(author(VARIATION, DEFAULT_SOURCE, [], family_id="ai.variation.001", marks=3))
 
 
+def test_a_copy_with_the_relation_turned_round_is_still_a_sibling():
+    from antibocor.studio.gates import _novelty, _siblings
+    families = demo_families()
+    [commission] = [f for f in families if f.family_id == "demo.money.004"]
+    copy = commission.model_copy(update={"family_id": "ai.money.001", "relation": "c = s*r/100"})
+    assert not _siblings(copy, families).passed and not _novelty(copy, families).passed
+
+
 def test_concealment_rejects_even_one_sample_with_answer_among_shown_values():
     from antibocor.studio.gates import _concealment
     family, _, _ = assessed(GOOD)
