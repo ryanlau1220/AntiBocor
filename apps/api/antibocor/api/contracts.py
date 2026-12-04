@@ -272,15 +272,29 @@ class Assignment(Document):
     replacement_form_id: str | None = None
 
 
+AssumptionName = Literal["printing_feasible", "delivery_feasible", "reserve_available", "reserve_separately_protected"]
+
+
+class ConfirmedAssumptions(Document):
+    printing_feasible: bool
+    delivery_feasible: bool
+    reserve_available: bool
+    reserve_separately_protected: bool
+    at: str
+
+
 class Plan(Impact):
     id: str
     incident_id: str
     kind: Literal["reserve", "replacement", "resit"]
     applied: bool
     created_at: str
-    status: Literal["reserve_available", "recompilation_available", "intervention_required", "no_primary_affected", "resit_scope"]
+    status: Literal["reserve_available", "reserve_selection_required", "recompilation_available", "intervention_required", "no_primary_affected", "resit_scope"]
     reason: str
     assignments: list[Assignment]
+    required_assumptions: list[AssumptionName]
+    confirmed_assumptions: ConfirmedAssumptions | None = None
+    reserve_ids: list[str] | None = None
     eligible_reserve_ids: list[str] | None = None
     shortages: list[Shortage] | None = None
     replacement_compilation: Compilation | None = None

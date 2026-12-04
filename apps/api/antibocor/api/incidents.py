@@ -14,7 +14,7 @@ from sqlalchemy import select
 from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
-from antibocor.api.contracts import Impact, Incident, Plan
+from antibocor.api.contracts import AssumptionName, Impact, Incident, Plan
 from antibocor.compiler.fixtures import MYT
 from antibocor.domain.models import Compilation, Sitting
 from antibocor.forensics import synthetic
@@ -54,11 +54,26 @@ class IncludeRequest(Strict):
 
 
 class PlanRequest(Strict):
-    independently_protected_reserve_ids: list[str] = Field(default_factory=list, max_length=10)
+    reserve_ids: list[str] = Field(default_factory=list, max_length=10)
+
+
+class OperationalAssumptions(Strict):
+    """Facts only the operator can establish; the software never infers them, not even from a successful compile."""
+    printing_feasible: bool = False
+    delivery_feasible: bool = False
+    reserve_available: bool = False
+    reserve_separately_protected: bool = False
 
 
 class ApplyRequest(Strict):
-    printing_feasible: bool = False
+    assumptions: OperationalAssumptions
+
+
+REQUIRED: dict[str, list[AssumptionName]] = {
+    "reserve": ["reserve_available", "reserve_separately_protected", "delivery_feasible"],
+    "replacement": ["printing_feasible", "delivery_feasible"],
+    "resit": ["printing_feasible", "delivery_feasible"],
+}
 
 
 class ResitSitting(Strict):
@@ -298,7 +313,7 @@ def _open_incident(session, scenario_id: str, incident_id: str) -> dict:
     return incident
 
 
-def _reserve_plan(session, scenario_id: str, incident: dict, protected: list[str]) -> dict:
+def _reserve_plan(session, scenario_id: str, incident: dict, reserve_ids: list[str]) -> dict:
     view = state.active_view(session, scenario_id)
     if incident["sitting_status"] == "sat":
         result = impact(view, incident["scope"]["type"], incident["scope"]["id"], also=_also(incident))
@@ -310,7 +325,7 @@ def _reserve_plan(session, scenario_id: str, incident: dict, protected: list[str
     affected = [form for form in view.forms if form.id in result["affected_form_ids"] and not form.is_reserve]
     affected_windows = {sittings[form.id].model_dump_json() for form in affected}
     unavailable = [form.id for form in view.forms if form.is_reserve and any(sittings[form.id].model_dump_json() != window for window in affected_windows)]
-    return plan(view, incident["scope"]["type"], incident["scope"]["id"], protected, also=_also(incident), unavailable_form_ids=unavailable, extra_instances=instances, extra_families=families)
+    return plan(view, incident["scope"]["type"], incident["scope"]["id"], reserve_ids, also=_also(incident), unavailable_form_ids=unavailable, extra_instances=instances, extra_families=families)
 
 
 @router.post("/incidents/{incident_id}/plan", response_model=Plan, response_model_exclude_unset=True)
@@ -318,9 +333,9 @@ def make_plan(incident_id: str, request: PlanRequest):
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         incident = _open_incident(session, scenario_id, incident_id)
-        result = _reserve_plan(session, scenario_id, incident, request.independently_protected_reserve_ids)
+        result = _reserve_plan(session, scenario_id, incident, request.reserve_ids)
         plan_id = f"plan-{uuid4().hex[:12]}"
-        saved = {"id": plan_id, "incident_id": incident_id, "kind": "reserve", **result, "protected_reserve_ids": request.independently_protected_reserve_ids,
+        saved = {"id": plan_id, "incident_id": incident_id, "kind": "reserve", **result, "reserve_ids": request.reserve_ids, "required_assumptions": REQUIRED["reserve"],
                  "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
         repository.save_plan(session, scenario_id, saved)
         repository.save_incident(session, scenario_id, {**incident, "status": "planned"})
@@ -356,8 +371,8 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
             replacement = Compilation.model_validate(result["replacement_compilation"])
             blueprint = replacement.blueprint.model_copy(update={"sitting": target_sitting})
             result["replacement_compilation"] = replacement.model_copy(update={"blueprint": blueprint}).model_dump(mode="json")
-        plan_id = f"plan-{uuid4().hex[:12]}"
-        saved = {"id": plan_id, "incident_id": incident_id, "kind": "resit" if incident["sitting_status"] == "sat" else "replacement", **result,
+        plan_id, kind = f"plan-{uuid4().hex[:12]}", "resit" if is_resit else "replacement"
+        saved = {"id": plan_id, "incident_id": incident_id, "kind": kind, **result, "required_assumptions": REQUIRED[kind],
                  "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
         repository.save_plan(session, scenario_id, saved)
         repository.save_incident(session, scenario_id, {**incident, "status": "planned"})
@@ -374,12 +389,16 @@ def _assign(session, scenario_id: str, compilation_id: str, assignments: list[di
 
 
 @router.post("/recovery-plans/{plan_id}/apply", response_model=Plan, response_model_exclude_unset=True)
-def apply_plan(plan_id: str, request: ApplyRequest = ApplyRequest()):
+def apply_plan(plan_id: str, request: ApplyRequest):
     with lock, Session() as session:
         scenario_id = active_scenario(session)
         saved = require(repository.plan(session, scenario_id, plan_id), 404, "Plan not found")
         if saved["applied"]:
             return saved
+        assumptions = request.assumptions.model_dump()
+        missing = [name for name in saved["required_assumptions"] if not assumptions[name]]
+        if missing:
+            raise HTTPException(422, {"code": "assumptions_unconfirmed", "message": "Confirm every operational assumption before applying: " + ", ".join(missing), "missing": missing})
         incident = _open_incident(session, scenario_id, saved["incident_id"])
         if saved["included"] != incident["included"]:
             raise HTTPException(409, "The confirmed scope changed; create a new plan")
@@ -389,13 +408,11 @@ def apply_plan(plan_id: str, request: ApplyRequest = ApplyRequest()):
         if saved["kind"] == "reserve":
             if saved["status"] != "reserve_available":
                 raise HTTPException(409, "This plan has no reserve to activate")
-            fresh = _reserve_plan(session, scenario_id, incident, saved["protected_reserve_ids"])
+            fresh = _reserve_plan(session, scenario_id, incident, saved["reserve_ids"])
             if fresh["status"] != "reserve_available" or fresh["assignments"] != saved["assignments"]:
                 raise HTTPException(409, "The plan is no longer valid; review it again")
             _assign(session, scenario_id, current["compilation_id"], saved["assignments"], "reserve_form_id", plan_id)
         else:
-            if not request.printing_feasible:
-                raise HTTPException(422, "Confirm that printing and delivery are feasible before applying")
             if saved["status"] != "recompilation_available":
                 raise HTTPException(409, "This plan has no valid replacement")
             view = state.active_view(session, scenario_id)
@@ -407,7 +424,8 @@ def apply_plan(plan_id: str, request: ApplyRequest = ApplyRequest()):
             persist_artifacts(session, scenario_id, replacement)
             _assign(session, scenario_id, current["compilation_id"], saved["assignments"], "replacement_form_id", plan_id)
         repository.bump_version(session, scenario_id)
-        saved = {**saved, "applied": True, "applied_at": now().isoformat()}
+        at = now().isoformat()
+        saved = {**saved, "applied": True, "applied_at": at, "confirmed_assumptions": {**assumptions, "at": at}}
         repository.save_plan(session, scenario_id, saved)
         repository.save_incident(session, scenario_id, {**incident, "status": "resolved", "resolved_by": plan_id})
         session.commit()

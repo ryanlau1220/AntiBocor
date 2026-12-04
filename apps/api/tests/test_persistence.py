@@ -10,7 +10,7 @@ from antibocor.persistence import artifacts, db, schema
 from antibocor.persistence.dependencies import trace
 from antibocor.persistence.vectors import VectorCache, chunk_vectors
 from antibocor.recovery.service import impact
-from tests.test_api import active, analyse
+from tests.test_api import REPLACEMENT, RESERVE, active, analyse
 
 
 def test_migration_matches_the_models():
@@ -141,8 +141,8 @@ def test_sql_trace_equals_the_recovery_impact(client):
     url = f"/api/incidents/{incident['id']}"
     client.post(f"{url}/confirm", json={"scope": "storage_site", "target_id": "vault-prk-01"})
     reserves = client.post(f"{url}/plan", json={}).json()["eligible_reserve_ids"]
-    plan = client.post(f"{url}/plan", json={"independently_protected_reserve_ids": reserves}).json()
-    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json={}).json()["applied"]
+    plan = client.post(f"{url}/plan", json={"reserve_ids": reserves}).json()
+    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json=RESERVE).json()["applied"]
     counts.append(_compare_traces())
 
     sgr = active(client, "batch-sgr")
@@ -150,7 +150,7 @@ def test_sql_trace_equals_the_recovery_impact(client):
     url = f"/api/incidents/{incident['id']}"
     client.post(f"{url}/confirm", json={"scope": "family", "target_id": sgr["instances"][0]["family_id"]})
     plan = client.post(f"{url}/recompile").json()
-    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json={"printing_feasible": True}).json()["applied"]
+    assert client.post(f"/api/recovery-plans/{plan['id']}/apply", json=REPLACEMENT).json()["applied"]
     counts.append(_compare_traces())
 
     assert client.post("/api/compile", json={"mode": "shared"}).status_code == 200

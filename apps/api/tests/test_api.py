@@ -2,6 +2,8 @@ import json
 import pytest
 
 AGENT = {"state": {}, "messages": [], "tools": [], "context": []}
+RESERVE = {"assumptions": {"reserve_available": True, "reserve_separately_protected": True, "delivery_feasible": True}}
+REPLACEMENT = {"assumptions": {"printing_feasible": True, "delivery_feasible": True}}
 
 
 def test_forensic_report_rejected_when_deployment_changes(client, monkeypatch):
@@ -35,7 +37,7 @@ def test_forensic_report_rejected_when_reserve_is_activated(client, monkeypatch)
         return client.post("/api/evidence", files={"file": ("leak.txt", b"synthetic question", "text/plain")}).json()
     first, second = upload(), upload()
     client.post(f"/api/incidents/{first['id']}/confirm", json={"scope": "batch", "target_id": "batch-prk"}).raise_for_status()
-    plan = client.post(f"/api/incidents/{first['id']}/plan", json={"independently_protected_reserve_ids": [reserve["id"]]}).json()
+    plan = client.post(f"/api/incidents/{first['id']}/plan", json={"reserve_ids": [reserve["id"]]}).json()
     assert plan["status"] == "reserve_available"
     captured = {}
     async def capture_stream(data, mime, view, thread, run, save, **kwargs):
@@ -44,7 +46,7 @@ def test_forensic_report_rejected_when_reserve_is_activated(client, monkeypatch)
             yield ""
     monkeypatch.setattr(incidents, "stream_forensics", capture_stream)
     client.post("/api/agents/forensics/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"incident_id": second["id"]}}).raise_for_status()
-    client.post(f"/api/recovery-plans/{plan['id']}/apply", json={}).raise_for_status()
+    client.post(f"/api/recovery-plans/{plan['id']}/apply", json=RESERVE).raise_for_status()
     with pytest.raises(ValueError, match="changed during analysis"):
         captured["save"]({"fusion": {"lead": None}})
 
@@ -106,12 +108,12 @@ def test_compile_detect_confirm_and_activate_reserve(client):
     assert client.post(f"/api/incidents/{incident['id']}/confirm", json=confirm).json()["status"] == "confirmed"
     assert client.post(f"/api/incidents/{incident['id']}/confirm", json=confirm).status_code == 200
     assert client.post(f"/api/incidents/{incident['id']}/confirm", json={**confirm, "scope": "batch"}).status_code == 409
-    unprotected = client.post(f"/api/incidents/{incident['id']}/plan", json={}).json()
-    assert unprotected["status"] == "intervention_required" and len(unprotected["eligible_reserve_ids"]) == 2
-    reserve_plan = client.post(f"/api/incidents/{incident['id']}/plan", json={"independently_protected_reserve_ids": unprotected["eligible_reserve_ids"][:1]}).json()
+    unselected = client.post(f"/api/incidents/{incident['id']}/plan", json={}).json()
+    assert unselected["status"] == "reserve_selection_required" and len(unselected["eligible_reserve_ids"]) == 2
+    reserve_plan = client.post(f"/api/incidents/{incident['id']}/plan", json={"reserve_ids": unselected["eligible_reserve_ids"][:1]}).json()
     assert reserve_plan["status"] == "reserve_available"
-    applied = client.post(f"/api/recovery-plans/{reserve_plan['id']}/apply", json={}).json()
-    assert applied["applied"] and client.post(f"/api/recovery-plans/{reserve_plan['id']}/apply", json={}).json()["applied"]
+    applied = client.post(f"/api/recovery-plans/{reserve_plan['id']}/apply", json=RESERVE).json()
+    assert applied["applied"] and client.post(f"/api/recovery-plans/{reserve_plan['id']}/apply", json=RESERVE).json()["applied"]
     assert active(client, "batch-prk")["id"] == reserve_plan["assignments"][0]["reserve_form_id"]
     pdf = client.get(f"/api/forms/{reserve_plan['assignments'][0]['reserve_form_id']}/paper")
     assert pdf.content[:5] == b"%PDF-" and pdf.headers["x-artifact-sha256"]
@@ -126,7 +128,7 @@ def test_replacement_then_shortage_then_studio_family_restores_feasibility(clien
     replacement = client.post(f"/api/incidents/{first['id']}/recompile").json()
     assert replacement["status"] == "recompilation_available"
     assert client.post(f"/api/recovery-plans/{replacement['id']}/apply", json={}).status_code == 422
-    assert client.post(f"/api/recovery-plans/{replacement['id']}/apply", json={"printing_feasible": True}).json()["applied"]
+    assert client.post(f"/api/recovery-plans/{replacement['id']}/apply", json=REPLACEMENT).json()["applied"]
     sbh = active(client, "batch-sbh")
     family = next(i["family_id"] for i in sbh["instances"] if i["objective_id"] == objective)
     second = analyse(client, "Synthetic excerpt reported by a teacher.")
@@ -162,9 +164,9 @@ def test_after_sitting_recommends_resit_scope_and_rejects_stale_plans(client):
     other = analyse(client, active(client, "batch-prk")["instances"][0]["stem"]["en"])
     client.post(f"/api/incidents/{other['id']}/confirm", json={"scope": "batch", "target_id": "batch-prk"})
     reserves = client.post(f"/api/incidents/{other['id']}/plan", json={}).json()["eligible_reserve_ids"]
-    activation = client.post(f"/api/incidents/{other['id']}/plan", json={"independently_protected_reserve_ids": reserves[:1]}).json()
-    client.post(f"/api/recovery-plans/{activation['id']}/apply", json={})
-    assert client.post(f"/api/recovery-plans/{stale['id']}/apply", json={"printing_feasible": True}).status_code == 409
+    activation = client.post(f"/api/incidents/{other['id']}/plan", json={"reserve_ids": reserves[:1]}).json()
+    client.post(f"/api/recovery-plans/{activation['id']}/apply", json=RESERVE).raise_for_status()
+    assert client.post(f"/api/recovery-plans/{stale['id']}/apply", json=REPLACEMENT).status_code == 409
 
 
 def test_infeasible_compile_publishes_nothing_and_evidence_is_validated(client):
@@ -199,7 +201,7 @@ def test_resit_keeps_its_own_sitting_and_subsequent_timing_is_not_misreported(cl
     assert response.status_code == 200, response.text
     plan = response.json()
     assert plan["replacement_compilation"]["blueprint"]["sitting"] == schedule
-    client.post(f"/api/recovery-plans/{plan['id']}/apply", json={"printing_feasible": True}).raise_for_status()
+    client.post(f"/api/recovery-plans/{plan['id']}/apply", json=REPLACEMENT).raise_for_status()
     replacement_id = plan["assignments"][0]["replacement_form_id"]
     scenario = client.get("/api/scenario").json()
     assert scenario["active_sittings"][replacement_id] == schedule

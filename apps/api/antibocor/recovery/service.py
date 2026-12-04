@@ -150,12 +150,14 @@ def eligible_reserves(compilation, instances: set[str], families: set[str], *, e
             and satisfies_blueprint(form, compilation.blueprint) and not affected(form, instances, families)]
 
 
-def plan(compilation, scope_type: Scope, scope_id: str, independently_protected_reserve_ids: Sequence[str] = (), *, unavailable_form_ids: Sequence[str] = (),
+def plan(compilation, scope_type: Scope, scope_id: str, reserve_ids: Sequence[str] = (), *, unavailable_form_ids: Sequence[str] = (),
          also: Sequence[tuple[str, str]] = (), extra_instances: Sequence[str] = (), extra_families: Sequence[str] = ()) -> dict:
-    """Preview reserve activation for affected primaries; fail closed otherwise.
+    """Preview activation of the operator's chosen reserves for affected primaries; fail closed otherwise.
 
-    Independent protection is an operator-provided operational assumption that
-    this software cannot establish. Each reserve is used at most once.
+    Eligibility only means a reserve shares no exposed content and is held
+    elsewhere. Its physical availability and separate protection are
+    operator-confirmed assumptions checked when the plan is applied. Each
+    reserve is used at most once.
     """
     result = impact(compilation, scope_type, scope_id, also=also)
     if not result["matched"]:
@@ -164,15 +166,17 @@ def plan(compilation, scope_type: Scope, scope_id: str, independently_protected_
     families = set(result["excluded_family_ids"]) | set(extra_families)
     sites = [scope_id] if scope_type == "storage_site" else []
     candidates = eligible_reserves(compilation, instances, families, exclude_sites=sites, exclude_form_ids=unavailable_form_ids)
-    protected = set(independently_protected_reserve_ids)
-    available = [form for form in candidates if form.id in protected]
+    chosen = set(reserve_ids)
+    available = [form for form in candidates if form.id in chosen]
     primaries = [form for form in compilation.forms if form.id in result["affected_form_ids"] and not form.is_reserve]
     base = {**result, "eligible_reserve_ids": [form.id for form in candidates]}
     if not primaries:
         return {**base, "status": "no_primary_affected", "reason": "No primary paper holds the exposed content.", "assignments": []}
+    if len(candidates) < len(primaries):
+        return {**base, "status": "intervention_required", "reason": "Not enough independent reserves avoid the exposure; authority intervention is required.", "assignments": []}
+    if not chosen:
+        return {**base, "status": "reserve_selection_required", "reason": "Choose which eligible reserves to activate.", "assignments": []}
     if len(available) < len(primaries):
-        reason = ("Not enough independent reserves avoid the exposure; authority intervention is required." if len(candidates) < len(primaries)
-                  else "Confirm that the eligible reserves were protected separately before activating them.")
-        return {**base, "status": "intervention_required", "reason": reason, "assignments": []}
+        return {**base, "status": "reserve_selection_required", "reason": "Choose one eligible reserve for each affected paper.", "assignments": []}
     assignments = [{"batch_id": form.batch_id, "superseded_form_id": form.id, "reserve_form_id": reserve.id} for form, reserve in zip(primaries, available, strict=False)]
     return {**base, "status": "reserve_available", "reason": "Activate the preprinted reserve for the affected centres. Physical availability requires operator confirmation.", "assignments": assignments}
