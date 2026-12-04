@@ -114,6 +114,7 @@ def demo_batches() -> list[Batch]:
 
 def demo_blueprint() -> Blueprint:
     return Blueprint(
+        id="demo-mathematics", version=1, reserve_count=2,
         title=BilingualText(ms="Matematik: Kertas Demonstrasi", en="Mathematics: Demonstration Paper"),
         slots=[BlueprintSlot(objective_id=o.id, marks=MARKS[o.id]) for o in OBJECTIVES],
         sitting=Sitting(paper_code="MATH-DEMO-2", starts_at=datetime(2026, 12, 14, 8, 0, tzinfo=MYT), ends_at=datetime(2026, 12, 14, 10, 30, tzinfo=MYT)),

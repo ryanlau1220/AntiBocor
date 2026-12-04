@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from antibocor.agent_ui.studio import stream_review, stream_studio
 from antibocor.api import state
-from antibocor.api.common import lock, now, require
+from antibocor.api.common import active_scenario, lock, now, require
 from antibocor.compiler.fixtures import MARKS
 from antibocor.domain.models import QuestionFamily
 from antibocor.persistence import artifacts, repository
@@ -26,7 +26,8 @@ from antibocor.studio.pdf_worker import extract_pdf
 
 router = APIRouter()
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
-_inflight_family_ids: set[str] = set()
+# (scenario ID, family ID) reserved by authoring runs in progress.
+_inflight_family_ids: set[tuple[str, str]] = set()
 
 
 class StudioRunProps(BaseModel):
@@ -45,8 +46,8 @@ def _run_ids(input: RunAgentInput) -> None:
         raise HTTPException(422, "Thread and run IDs must contain 1 to 128 characters")
 
 
-def _draft(session, draft_id: str) -> Draft:
-    return Draft.model_validate(require(repository.draft(session, draft_id), 404, "Draft not found"))
+def _draft(session, scenario_id: str, draft_id: str) -> Draft:
+    return Draft.model_validate(require(repository.draft(session, scenario_id, draft_id), 404, "Draft not found"))
 
 
 @contextmanager
@@ -59,9 +60,6 @@ def _http_errors():
 
 @router.post("/api/sources/import", response_model=SourceSummary)
 async def import_source(file: UploadFile = File(...), attribution: str = Form(..., min_length=2, max_length=200)):
-    with lock, Session() as session:
-        epoch = state.epoch
-        scenario_source = repository.source(session, DEFAULT_SOURCE.id)
     data = await file.read(MAX_SOURCE_BYTES + 1)
     if not data or len(data) > MAX_SOURCE_BYTES:
         raise HTTPException(422, "Sources must contain 1 byte to 10 MiB")
@@ -78,8 +76,6 @@ async def import_source(file: UploadFile = File(...), attribution: str = Form(..
     except (UnicodeDecodeError, ValueError) as exc:
         raise HTTPException(422, f"Source could not be read: {exc}") from exc
     with lock, Session() as session:
-        if state.epoch != epoch or repository.source(session, DEFAULT_SOURCE.id) != scenario_source:
-            raise HTTPException(409, "The scenario was reset during source import; import it again")
         existing = repository.source(session, source.id)
         if existing is None:
             source = source.model_copy(update={"original_sha256": artifacts.write(data), "revision_id": uuid4().hex})
@@ -101,21 +97,23 @@ def studio_agent_run(input: RunAgentInput):
     _run_ids(input)
     objective = require(state.objective(props.objective_id), 422, "Choose a known objective")
     with lock, Session() as session:
+        scenario_id = active_scenario(session)
+        generation = repository.scenario(session, scenario_id)["generation"]
         source = require(repository.source(session, props.source_id), 404, "Source not found")
-        existing = repository.latest_families(session)
+        existing = repository.latest_families(session, scenario_id)
         prefix = objective.id.split(".")[1]
-        taken = repository.taken_family_ids(session) | _inflight_family_ids
+        taken = repository.taken_family_ids(session, scenario_id) | {family for scenario, family in _inflight_family_ids if scenario == scenario_id}
         family_id = next(f"ai.{prefix}.{n:03d}" for n in range(1, 1000) if f"ai.{prefix}.{n:03d}" not in taken)
-        _inflight_family_ids.add(family_id)
-        epoch = state.epoch
+        _inflight_family_ids.add((scenario_id, family_id))
 
     def save(draft: Draft):
         with lock, Session() as session:
-            if state.epoch != epoch or repository.source(session, source.id) != source:
+            scenario = repository.scenario(session, scenario_id)
+            if scenario is None or scenario["generation"] != generation or repository.source(session, source.id) != source:
                 raise StudioError("scenario_changed", "The scenario or source changed during authoring. Start a new draft.")
-            if repository.latest_families(session) != existing:
+            if repository.latest_families(session, scenario_id) != existing:
                 raise StudioError("inventory_changed", "The approved inventory changed during authoring. Start a new draft.")
-            repository.save_draft(session, draft)
+            repository.save_draft(session, scenario_id, draft)
             session.commit()
 
     run = lambda: author(objective, source, existing, family_id=family_id, marks=MARKS.get(objective.id, 3))  # noqa: E731
@@ -125,7 +123,7 @@ def studio_agent_run(input: RunAgentInput):
                 yield event
         finally:
             with lock:
-                _inflight_family_ids.discard(family_id)
+                _inflight_family_ids.discard((scenario_id, family_id))
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
@@ -139,7 +137,7 @@ def studio_review_run(input: RunAgentInput):
         raise HTTPException(422, "forwardedProps must contain draft_id") from exc
     _run_ids(input)
     with Session() as session:
-        draft = _draft(session, props.draft_id)
+        draft = _draft(session, active_scenario(session), props.draft_id)
     return StreamingResponse(stream_review(draft, input.thread_id, input.run_id), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
@@ -147,8 +145,9 @@ def studio_review_run(input: RunAgentInput):
 def revise_draft(draft_id: str, request: RevisionRequest):
     """Save an examiner edit as a new revision; every gate runs again."""
     with lock, Session() as session, _http_errors():
-        draft = drafts.revise(_draft(session, draft_id), request, repository.latest_families(session), now())
-        repository.save_draft(session, draft)
+        scenario_id = active_scenario(session)
+        draft = drafts.revise(_draft(session, scenario_id, draft_id), request, repository.latest_families(session, scenario_id), now())
+        repository.save_draft(session, scenario_id, draft)
         session.commit()
         return draft
 
@@ -157,7 +156,7 @@ def revise_draft(draft_id: str, request: RevisionRequest):
 def preview_draft(draft_id: str, request: PreviewRequest):
     """Sample instances from unsaved edits. Read-only; no model call."""
     with Session() as session:
-        draft = _draft(session, draft_id)
+        draft = _draft(session, active_scenario(session), draft_id)
     with _http_errors():
         return drafts.preview(draft, request)
 
@@ -166,19 +165,20 @@ def preview_draft(draft_id: str, request: PreviewRequest):
 def approve_draft(draft_id: str, approval: Approval):
     """Approve the named current version after a passing re-check against the approved inventory."""
     with lock, Session() as session:
-        draft = _draft(session, draft_id)
+        scenario_id = active_scenario(session)
+        draft = _draft(session, scenario_id, draft_id)
         try:
-            draft, family = drafts.approve(draft, approval.version, repository.latest_families(session), now())
+            draft, family = drafts.approve(draft, approval.version, repository.latest_families(session, scenario_id), now())
         except DraftError as exc:
             if exc.draft is not None:
-                repository.save_draft(session, exc.draft)
+                repository.save_draft(session, scenario_id, exc.draft)
                 session.commit()
             raise HTTPException(exc.status, exc.message) from exc
         try:
-            repository.add_family(session, family)
+            repository.add_family(session, scenario_id, family)
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
-        repository.save_draft(session, draft)
+        repository.save_draft(session, scenario_id, draft)
         session.commit()
         return family
 
@@ -186,7 +186,8 @@ def approve_draft(draft_id: str, approval: Approval):
 @router.post("/api/drafts/{draft_id}/reject", response_model=Draft)
 def reject_draft(draft_id: str):
     with lock, Session() as session, _http_errors():
-        draft = drafts.reject(_draft(session, draft_id), now())
-        repository.save_draft(session, draft)
+        scenario_id = active_scenario(session)
+        draft = drafts.reject(_draft(session, scenario_id, draft_id), now())
+        repository.save_draft(session, scenario_id, draft)
         session.commit()
         return draft

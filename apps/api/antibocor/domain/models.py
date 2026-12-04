@@ -177,13 +177,19 @@ class Sitting(StrictModel):
         return self
 
 
-class Blueprint(StrictModel):
-    id: str = "demo-mathematics-v2"
+class BlueprintContent(StrictModel):
+    id: str = Field(pattern=IDENTIFIER)
     title: BilingualText
     slots: list[BlueprintSlot] = Field(min_length=1, max_length=20)
     sitting: Sitting
-    max_shared_families: int = Field(default=0, ge=0)
-    max_shared_instances: int = Field(default=0, ge=0)
+    max_shared_families: int = Field(default=0, ge=0, le=20)
+    max_shared_instances: int = Field(default=0, ge=0, le=20)
+    reserve_count: int = Field(default=2, ge=0, le=10)
+
+
+class Blueprint(BlueprintContent):
+    """One stored version of a scenario's blueprint."""
+    version: int = Field(default=1, ge=1)
 
 
 class Objective(StrictModel):

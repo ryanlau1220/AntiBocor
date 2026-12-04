@@ -11,27 +11,31 @@ from antibocor.recovery.service import _check
 
 # Papers in use are each deployment's active paper (ordered by the original
 # paper's position) followed by the reserves not yet activated or retired.
+# Every row read belongs to :scenario_id.
 TRACE = text("""
 WITH current AS (
-    SELECT compilation_id FROM scenario_state
+    SELECT compilation_id FROM scenario_state WHERE scenario_id = :scenario_id
 ), papers AS (
     SELECT d.active_form_id AS form_id, d.batch_id, false AS is_reserve, a.storage_site_id, o.position AS ord
     FROM deployments d
     JOIN current ON current.compilation_id = d.compilation_id
-    JOIN forms a ON a.id = d.active_form_id
-    JOIN forms o ON o.id = d.original_form_id
+    JOIN forms a ON a.scenario_id = d.scenario_id AND a.id = d.active_form_id
+    JOIN forms o ON o.scenario_id = d.scenario_id AND o.id = d.original_form_id
+    WHERE d.scenario_id = :scenario_id
     UNION ALL
     SELECT f.id, NULL, true, f.storage_site_id, f.position
     FROM forms f
     JOIN current ON current.compilation_id = f.compilation_id
-    WHERE f.is_reserve
-      AND NOT EXISTS (SELECT 1 FROM deployments d WHERE d.compilation_id = f.compilation_id AND d.active_form_id = f.id)
-      AND NOT EXISTS (SELECT 1 FROM deployment_changes c WHERE c.compilation_id = f.compilation_id AND c.from_form_id = f.id)
+    WHERE f.scenario_id = :scenario_id AND f.is_reserve
+      AND NOT EXISTS (SELECT 1 FROM deployments d
+                      WHERE d.scenario_id = f.scenario_id AND d.compilation_id = f.compilation_id AND d.active_form_id = f.id)
+      AND NOT EXISTS (SELECT 1 FROM deployment_changes c
+                      WHERE c.scenario_id = f.scenario_id AND c.compilation_id = f.compilation_id AND c.from_form_id = f.id)
 ), items AS (
     SELECT p.form_id, fi.instance_id, i.family_id
     FROM papers p
-    JOIN form_instances fi ON fi.form_id = p.form_id
-    JOIN instances i ON i.id = fi.instance_id
+    JOIN form_instances fi ON fi.scenario_id = :scenario_id AND fi.form_id = p.form_id
+    JOIN instances i ON i.scenario_id = fi.scenario_id AND i.id = fi.instance_id
 ), scopes AS (
     SELECT * FROM unnest(CAST(:kinds AS text[]), CAST(:targets AS text[])) AS s(kind, target)
 ), held AS (
@@ -69,6 +73,7 @@ WITH current AS (
     SELECT c.batch_id, c.id, c.name, c.candidate_count, c.position
     FROM centres c
     JOIN affected_batches b ON b.batch_id = c.batch_id
+    WHERE c.scenario_id = :scenario_id
 )
 SELECT json_build_object(
     'affected_form_ids', coalesce((SELECT json_agg(form_id ORDER BY ord) FROM affected), '[]'::json),
@@ -79,8 +84,9 @@ SELECT json_build_object(
     'affected_candidate_count', (SELECT coalesce(sum(candidate_count), 0)::integer FROM affected_centres),
     'total_candidate_count', (SELECT coalesce(sum(c.candidate_count), 0)::integer
                               FROM centres c
-                              JOIN deployments d ON d.batch_id = c.batch_id
-                              JOIN current ON current.compilation_id = d.compilation_id),
+                              JOIN deployments d ON d.scenario_id = c.scenario_id AND d.batch_id = c.batch_id
+                              JOIN current ON current.compilation_id = d.compilation_id
+                              WHERE c.scenario_id = :scenario_id),
     'excluded_instance_ids', coalesce((SELECT json_agg(id ORDER BY id COLLATE "C") FROM exposed_instances), '[]'::json),
     'excluded_family_ids', coalesce((SELECT json_agg(id ORDER BY id COLLATE "C") FROM exposed_families), '[]'::json),
     'matched', EXISTS (SELECT 1 FROM affected)
@@ -88,9 +94,9 @@ SELECT json_build_object(
 """)
 
 
-def trace(session, scope_type: str, scope_id: str, *, also: Sequence[tuple[str, str]] = ()) -> dict:
-    """Papers, batches, centres and exclusions that the confirmed scope and ``also`` reach among the papers in use."""
+def trace(session, scenario_id: str, scope_type: str, scope_id: str, *, also: Sequence[tuple[str, str]] = ()) -> dict:
+    """Papers, batches, centres and exclusions that the confirmed scope and ``also`` reach among the scenario's papers in use."""
     scopes = [(scope_type, scope_id), *also]
     for kind, target in scopes:
         _check(kind, target)
-    return session.execute(TRACE, {"kinds": [kind for kind, _ in scopes], "targets": [target for _, target in scopes]}).scalar_one()
+    return session.execute(TRACE, {"scenario_id": scenario_id, "kinds": [kind for kind, _ in scopes], "targets": [target for _, target in scopes]}).scalar_one()

@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
-from antibocor.api.common import Strict, forwarded_props, lock, now, persist_artifacts, require
+from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
 from antibocor.api.contracts import Impact, Incident, Plan
 from antibocor.compiler.fixtures import MYT
 from antibocor.domain.models import Compilation, Sitting
@@ -31,9 +31,10 @@ router = APIRouter(prefix="/api")
 EVIDENCE_TYPES = {"text/plain", "application/pdf", "image/png", "image/jpeg"}
 
 
-def _current_locked(session) -> dict | None:
+def _current_locked(session, scenario_id: str) -> dict | None:
     """Serialize a version check against deployment updates in other processes."""
-    current = session.execute(select(schema.ScenarioState).with_for_update()).scalar_one_or_none()
+    table = schema.ScenarioState
+    current = session.execute(select(table).where(table.scenario_id == scenario_id).with_for_update()).scalar_one_or_none()
     return {"compilation_id": current.compilation_id, "version": current.version} if current else None
 
 
@@ -98,20 +99,21 @@ async def evidence(file: UploadFile = File(...), first_seen_at: str | None = For
     if seen > submitted:
         raise HTTPException(422, "Evidence cannot be first seen in the future")
     with lock, Session() as session:
-        view = require(state.active_view(session), 409, "Compile papers before investigating evidence")
+        scenario_id = active_scenario(session)
+        view = require(state.active_view(session, scenario_id), 409, "Compile papers before investigating evidence")
         incident_id = f"incident-{uuid4().hex[:12]}"
         sha256 = artifacts.write(data)
-        sittings = list(state.active_sittings(session).values())
+        sittings = list(state.active_sittings(session, scenario_id).values())
         windows = {(sitting.starts_at, sitting.ends_at) for sitting in sittings}
         timing = _timing(seen, submitted, sittings[0]) if len(windows) == 1 else {
             "first_seen_at": seen.isoformat(), "submitted_at": submitted.isoformat(),
             "sitting_starts_at": None, "sitting_ends_at": None, "position": "undetermined",
         }
-        incident = {"id": incident_id, "compilation_id": view.id, "view_version": repository.current(session)["version"], "status": "uploaded", "scope": None, "impact": None,
+        incident = {"id": incident_id, "compilation_id": view.id, "view_version": repository.current(session, scenario_id)["version"], "status": "uploaded", "scope": None, "impact": None,
                     "evidence": {"sha256": sha256, "filename": (file.filename or "evidence")[:200], "mime_type": file.content_type, "bytes": len(data)},
                     "timing": timing, "report": None, "created_at": submitted.isoformat()}
-        repository.save_incident(session, incident)
-        repository.add_evidence(session, incident_id, sha256, file.content_type, len(data))
+        repository.save_incident(session, scenario_id, incident)
+        repository.add_evidence(session, scenario_id, incident_id, sha256, file.content_type, len(data))
         session.commit()
         return incident
 
@@ -127,34 +129,35 @@ def _read(sha256: str, failure: str) -> bytes:
 def forensics_agent_run(input: RunAgentInput):
     props = forwarded_props(input, {"incident_id"})
     with lock, Session() as session:
-        incident = require(repository.incident(session, props.get("incident_id", "")), 404, "Incident not found")
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, props.get("incident_id", "")), 404, "Incident not found")
         if incident["status"] not in {"uploaded", "investigating"}:
             raise HTTPException(409, "Confirmed incidents keep their original analysis")
-        original = require(repository.evidence(session, incident["id"]), 404, "Evidence not found")
-        captured = require(_current_locked(session), 409, "Compile papers before investigating evidence")
-        view = require(state.active_view(session), 409, "Compile papers before investigating evidence")
+        original = require(repository.evidence(session, scenario_id, incident["id"]), 404, "Evidence not found")
+        captured = require(_current_locked(session, scenario_id), 409, "Compile papers before investigating evidence")
+        view = require(state.active_view(session, scenario_id), 409, "Compile papers before investigating evidence")
         if captured["compilation_id"] != incident["compilation_id"]:
             raise HTTPException(409, "Papers changed since upload; submit the evidence again")
-        history = capture_history(session, view)
+        history = capture_history(session, scenario_id, view)
     data = _read(original["sha256"], "Stored evidence failed its integrity check")
 
     def save(report):
         with lock, Session() as session:
-            latest = repository.incident(session, incident["id"])
-            current = _current_locked(session)
+            latest = repository.incident(session, scenario_id, incident["id"])
+            current = _current_locked(session, scenario_id)
             if latest is None or latest["status"] not in {"uploaded", "investigating"}:
                 raise StaleForensicAnalysis("Incident changed during analysis")
             if current is None or (current["compilation_id"], current["version"]) != (captured["compilation_id"], captured["version"]):
                 raise StaleForensicAnalysis("Papers changed during analysis; run the investigation again")
-            repository.save_incident(session, {**latest, "status": "investigating", "report": report, "analysed_view_version": captured["version"]})
+            repository.save_incident(session, scenario_id, {**latest, "status": "investigating", "report": report, "analysed_view_version": captured["version"]})
             session.commit()
 
     return StreamingResponse(stream_forensics(data, incident["evidence"]["mime_type"], view, input.thread_id, input.run_id, save, history=history), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-def _paper_pdf(form_id: str) -> bytes:
+def _paper_pdf(scenario_id: str, form_id: str) -> bytes:
     with Session() as session:
-        artifact = require(repository.artifact(session, form_id, "paper"), 404, "Form artifact not found")
+        artifact = require(repository.artifact(session, scenario_id, form_id, "paper"), 404, "Form artifact not found")
     return _read(artifact["sha256"], "Stored artifact failed its integrity check")
 
 
@@ -162,15 +165,17 @@ def _paper_pdf(form_id: str) -> bytes:
 def demo_evidence(kind: Literal["page-photo", "cropped-question", "occluded-question", "whatsapp-forward", "threads-two-papers", "retyped-message", "unrelated"]):
     """Synthetic evidence made from the compiled papers, for demonstrating the real OCR path."""
     with Session() as session:
-        view = require(state.active_view(session), 409, "Compile papers first")
-    data, mime, name = synthetic.demo(kind, view, _paper_pdf)
+        scenario_id = active_scenario(session)
+        view = require(state.active_view(session, scenario_id), 409, "Compile papers first")
+    data, mime, name = synthetic.demo(kind, view, lambda form_id: _paper_pdf(scenario_id, form_id))
     return Response(data, media_type=mime, headers={"X-Filename": name, "Cache-Control": "no-store"})
 
 
 def _stored_original(incident_id: str) -> tuple[dict, bytes]:
     with Session() as session:
-        incident = require(repository.incident(session, incident_id), 404, "Evidence not found")
-        original = require(repository.evidence(session, incident_id), 404, "Evidence not found")
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Evidence not found")
+        original = require(repository.evidence(session, scenario_id, incident_id), 404, "Evidence not found")
     return incident, _read(original["sha256"], "Stored evidence failed its integrity check")
 
 
@@ -219,8 +224,8 @@ def _impact(view: Compilation, scope_type: str, scope_id: str, also=(), shown=()
     return result
 
 
-def _require_current_analysis(session, incident: dict) -> None:
-    current = require(_current_locked(session), 409, "No papers are in use")
+def _require_current_analysis(session, scenario_id: str, incident: dict) -> None:
+    current = require(_current_locked(session, scenario_id), 409, "No papers are in use")
     version = incident.get("analysed_view_version", incident["view_version"])
     if current["compilation_id"] != incident["compilation_id"] or current["version"] != version:
         raise HTTPException(409, "Papers changed since this evidence was analyzed; investigate it again")
@@ -229,27 +234,29 @@ def _require_current_analysis(session, incident: dict) -> None:
 @router.post("/incidents/{incident_id}/impact-preview", response_model=Impact, response_model_exclude_unset=True)
 def preview_impact(incident_id: str, confirmation: Confirmation):
     with Session() as session:
-        incident = require(repository.incident(session, incident_id), 404, "Incident not found")
-        _require_current_analysis(session, incident)
-        return _impact(require(state.active_view(session), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
+        _require_current_analysis(session, scenario_id, incident)
+        return _impact(require(state.active_view(session, scenario_id), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
 
 
 @router.post("/incidents/{incident_id}/confirm", response_model=Incident, response_model_exclude_unset=True)
 def confirm(incident_id: str, confirmation: Confirmation):
     with lock, Session() as session:
-        incident = require(repository.incident(session, incident_id), 404, "Incident not found")
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
         scope = {"type": confirmation.scope, "id": confirmation.target_id}
         if incident["scope"]:
             if incident["scope"] == scope and incident["sitting_status"] == confirmation.sitting_status:
                 return incident
             raise HTTPException(409, "This incident's scope was already confirmed")
-        _require_current_analysis(session, incident)
-        result = _impact(require(state.active_view(session), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
+        _require_current_analysis(session, scenario_id, incident)
+        result = _impact(require(state.active_view(session, scenario_id), 409, "No papers are in use"), confirmation.scope, confirmation.target_id, shown=_shown(incident))
         at = now().isoformat()
         incident = {**incident, "status": "confirmed", "scope": scope, "sitting_status": confirmation.sitting_status, "impact": result, "confirmed_at": at, "included": [],
                     "decisions": [{"at": at, "action": "confirmed", "scope": scope, "sitting_status": confirmation.sitting_status}],
                     "exposure": {"instance_ids": result["excluded_instance_ids"], "family_ids": result["excluded_family_ids"]}}
-        repository.save_incident(session, incident)
+        repository.save_incident(session, scenario_id, incident)
         session.commit()
         return incident
 
@@ -258,8 +265,9 @@ def confirm(incident_id: str, confirmation: Confirmation):
 def include(incident_id: str, request: IncludeRequest):
     """Add uncertain related exposure to the confirmed scope; plans made before become stale."""
     with lock, Session() as session:
-        incident = _open_incident(session, incident_id)
-        view = require(state.active_view(session), 409, "No papers are in use")
+        scenario_id = active_scenario(session)
+        incident = _open_incident(session, scenario_id, incident_id)
+        view = require(state.active_view(session, scenario_id), 409, "No papers are in use")
         scope, shown = incident["scope"], _shown(incident)
         related = {(r["type"], r["id"]): r for r in _impact(view, scope["type"], scope["id"], _also(incident), shown)["related"]}
         done = set(_also(incident))
@@ -276,13 +284,13 @@ def include(incident_id: str, request: IncludeRequest):
         incident = {**incident, "status": "confirmed", "impact": result,
                     "exposure": {"instance_ids": result["excluded_instance_ids"], "family_ids": result["excluded_family_ids"]},
                     "decisions": incident["decisions"] + [{"at": at, "action": "included", "items": added}]}
-        repository.save_incident(session, incident)
+        repository.save_incident(session, scenario_id, incident)
         session.commit()
         return incident
 
 
-def _open_incident(session, incident_id: str) -> dict:
-    incident = require(repository.incident(session, incident_id), 404, "Incident not found")
+def _open_incident(session, scenario_id: str, incident_id: str) -> dict:
+    incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
     if not incident["scope"]:
         raise HTTPException(409, "Confirm the scope before planning recovery")
     if incident["status"] == "resolved":
@@ -290,15 +298,15 @@ def _open_incident(session, incident_id: str) -> dict:
     return incident
 
 
-def _reserve_plan(session, incident: dict, protected: list[str]) -> dict:
-    view = state.active_view(session)
+def _reserve_plan(session, scenario_id: str, incident: dict, protected: list[str]) -> dict:
+    view = state.active_view(session, scenario_id)
     if incident["sitting_status"] == "sat":
         result = impact(view, incident["scope"]["type"], incident["scope"]["id"], also=_also(incident))
         return {**result, "status": "resit_scope", "assignments": [], "eligible_reserve_ids": [],
                 "reason": "This paper has already been sat. A reserve cannot undo exposure; the affected centres define the recommended resit scope for the authority to decide."}
-    instances, families = repository.exposure(session, state.OPEN_STATUSES, exclude=incident["id"])
+    instances, families = repository.exposure(session, scenario_id, state.OPEN_STATUSES, exclude=incident["id"])
     result = impact(view, incident["scope"]["type"], incident["scope"]["id"], also=_also(incident))
-    sittings = state.active_sittings(session)
+    sittings = state.active_sittings(session, scenario_id)
     affected = [form for form in view.forms if form.id in result["affected_form_ids"] and not form.is_reserve]
     affected_windows = {sittings[form.id].model_dump_json() for form in affected}
     unavailable = [form.id for form in view.forms if form.is_reserve and any(sittings[form.id].model_dump_json() != window for window in affected_windows)]
@@ -308,13 +316,14 @@ def _reserve_plan(session, incident: dict, protected: list[str]) -> dict:
 @router.post("/incidents/{incident_id}/plan", response_model=Plan, response_model_exclude_unset=True)
 def make_plan(incident_id: str, request: PlanRequest):
     with lock, Session() as session:
-        incident = _open_incident(session, incident_id)
-        result = _reserve_plan(session, incident, request.independently_protected_reserve_ids)
+        scenario_id = active_scenario(session)
+        incident = _open_incident(session, scenario_id, incident_id)
+        result = _reserve_plan(session, scenario_id, incident, request.independently_protected_reserve_ids)
         plan_id = f"plan-{uuid4().hex[:12]}"
         saved = {"id": plan_id, "incident_id": incident_id, "kind": "reserve", **result, "protected_reserve_ids": request.independently_protected_reserve_ids,
-                 "included": incident["included"], "view_version": repository.current(session)["version"], "applied": False, "created_at": now().isoformat()}
-        repository.save_plan(session, saved)
-        repository.save_incident(session, {**incident, "status": "planned"})
+                 "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
+        repository.save_plan(session, scenario_id, saved)
+        repository.save_incident(session, scenario_id, {**incident, "status": "planned"})
         session.commit()
         return saved
 
@@ -322,15 +331,16 @@ def make_plan(incident_id: str, request: PlanRequest):
 @router.post("/incidents/{incident_id}/recompile", response_model=Plan, response_model_exclude_unset=True)
 def recompile_plan(incident_id: str, options: RecompileRequest = RecompileRequest()):
     with lock, Session() as session:
-        incident = _open_incident(session, incident_id)
-        view = state.active_view(session)
+        scenario_id = active_scenario(session)
+        incident = _open_incident(session, scenario_id, incident_id)
+        view = state.active_view(session, scenario_id)
         is_resit = incident["sitting_status"] == "sat"
         if is_resit and options.sitting is None:
             raise HTTPException(422, "Provide the resit paper code, start and end with time zone")
         if not is_resit and options.sitting is not None:
             raise HTTPException(422, "A new sitting may only be set for a resit")
         affected = _impact(view, incident["scope"]["type"], incident["scope"]["id"], _also(incident))
-        sittings = state.active_sittings(session)
+        sittings = state.active_sittings(session, scenario_id)
         affected_sittings = [sittings[form.id] for form in view.forms if form.id in affected["affected_form_ids"] and not form.is_reserve]
         if is_resit:
             if affected_sittings and options.sitting.starts_at <= max(sitting.ends_at for sitting in affected_sittings):
@@ -340,7 +350,7 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
             if len({sitting.model_dump_json() for sitting in affected_sittings}) > 1:
                 raise HTTPException(409, "Affected papers have different sittings; plan each sitting separately")
             target_sitting = affected_sittings[0] if affected_sittings else view.blueprint.sitting
-        request = state.compile_inputs(session, view)
+        request = state.compile_inputs(session, scenario_id, view)
         result = plan_recompilation(view, incident["scope"]["type"], incident["scope"]["id"], request, also=_also(incident))
         if result.get("replacement_compilation"):
             replacement = Compilation.model_validate(result["replacement_compilation"])
@@ -348,56 +358,57 @@ def recompile_plan(incident_id: str, options: RecompileRequest = RecompileReques
             result["replacement_compilation"] = replacement.model_copy(update={"blueprint": blueprint}).model_dump(mode="json")
         plan_id = f"plan-{uuid4().hex[:12]}"
         saved = {"id": plan_id, "incident_id": incident_id, "kind": "resit" if incident["sitting_status"] == "sat" else "replacement", **result,
-                 "included": incident["included"], "view_version": repository.current(session)["version"], "applied": False, "created_at": now().isoformat()}
-        repository.save_plan(session, saved)
-        repository.save_incident(session, {**incident, "status": "planned"})
+                 "included": incident["included"], "view_version": repository.current(session, scenario_id)["version"], "applied": False, "created_at": now().isoformat()}
+        repository.save_plan(session, scenario_id, saved)
+        repository.save_incident(session, scenario_id, {**incident, "status": "planned"})
         session.commit()
         return saved
 
 
-def _assign(session, compilation_id: str, assignments: list[dict], key: str, plan_id: str) -> None:
+def _assign(session, scenario_id: str, compilation_id: str, assignments: list[dict], key: str, plan_id: str) -> None:
     for assignment in assignments:
-        deployment = repository.deployment(session, compilation_id, assignment["batch_id"])
+        deployment = repository.deployment(session, scenario_id, compilation_id, assignment["batch_id"])
         if not deployment or deployment["active_form_id"] != assignment["superseded_form_id"]:
             raise HTTPException(409, "A batch assignment changed; create a new plan")
-        repository.reassign(session, compilation_id, assignment["batch_id"], assignment[key], plan_id, now())
+        repository.reassign(session, scenario_id, compilation_id, assignment["batch_id"], assignment[key], plan_id, now())
 
 
 @router.post("/recovery-plans/{plan_id}/apply", response_model=Plan, response_model_exclude_unset=True)
 def apply_plan(plan_id: str, request: ApplyRequest = ApplyRequest()):
     with lock, Session() as session:
-        saved = require(repository.plan(session, plan_id), 404, "Plan not found")
+        scenario_id = active_scenario(session)
+        saved = require(repository.plan(session, scenario_id, plan_id), 404, "Plan not found")
         if saved["applied"]:
             return saved
-        incident = _open_incident(session, saved["incident_id"])
+        incident = _open_incident(session, scenario_id, saved["incident_id"])
         if saved["included"] != incident["included"]:
             raise HTTPException(409, "The confirmed scope changed; create a new plan")
-        current = repository.current(session)
+        current = repository.current(session, scenario_id)
         if current["version"] != saved["view_version"]:
             raise HTTPException(409, "Papers in use changed after this plan was made; create a new plan")
         if saved["kind"] == "reserve":
             if saved["status"] != "reserve_available":
                 raise HTTPException(409, "This plan has no reserve to activate")
-            fresh = _reserve_plan(session, incident, saved["protected_reserve_ids"])
+            fresh = _reserve_plan(session, scenario_id, incident, saved["protected_reserve_ids"])
             if fresh["status"] != "reserve_available" or fresh["assignments"] != saved["assignments"]:
                 raise HTTPException(409, "The plan is no longer valid; review it again")
-            _assign(session, current["compilation_id"], saved["assignments"], "reserve_form_id", plan_id)
+            _assign(session, scenario_id, current["compilation_id"], saved["assignments"], "reserve_form_id", plan_id)
         else:
             if not request.printing_feasible:
                 raise HTTPException(422, "Confirm that printing and delivery are feasible before applying")
             if saved["status"] != "recompilation_available":
                 raise HTTPException(409, "This plan has no valid replacement")
-            view = state.active_view(session)
-            if snapshot_hash(view, state.compile_inputs(session, view), incident["scope"]["type"], incident["scope"]["id"], _also(incident)) != saved["snapshot_hash"]:
+            view = state.active_view(session, scenario_id)
+            if snapshot_hash(view, state.compile_inputs(session, scenario_id, view), incident["scope"]["type"], incident["scope"]["id"], _also(incident)) != saved["snapshot_hash"]:
                 raise HTTPException(409, "Inventory or confirmed exposure changed; create a new plan")
             replacement = Compilation.model_validate(saved["replacement_compilation"])
-            repository.add_compilation(session, replacement, base_compilation_id=current["compilation_id"],
+            repository.add_compilation(session, scenario_id, replacement, base_compilation_id=current["compilation_id"],
                                        supersedes={a["replacement_form_id"]: a["superseded_form_id"] for a in saved["assignments"]})
-            persist_artifacts(session, replacement)
-            _assign(session, current["compilation_id"], saved["assignments"], "replacement_form_id", plan_id)
-        repository.bump_version(session)
+            persist_artifacts(session, scenario_id, replacement)
+            _assign(session, scenario_id, current["compilation_id"], saved["assignments"], "replacement_form_id", plan_id)
+        repository.bump_version(session, scenario_id)
         saved = {**saved, "applied": True, "applied_at": now().isoformat()}
-        repository.save_plan(session, saved)
-        repository.save_incident(session, {**incident, "status": "resolved", "resolved_by": plan_id})
+        repository.save_plan(session, scenario_id, saved)
+        repository.save_incident(session, scenario_id, {**incident, "status": "resolved", "resolved_by": plan_id})
         session.commit()
         return saved

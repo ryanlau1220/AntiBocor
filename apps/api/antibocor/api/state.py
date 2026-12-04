@@ -7,30 +7,51 @@ the papers actually in use, including activated reserves and replacements.
 from __future__ import annotations
 from uuid import uuid4
 
-from antibocor.compiler.fixtures import OBJECTIVES, demo_batches, demo_families, demo_request, demo_sites
-from antibocor.domain.models import Compilation, CompileRequest, Objective
+from antibocor.compiler.fixtures import OBJECTIVES, demo_batches, demo_blueprint, demo_families, demo_sites
+from antibocor.domain.models import BlueprintContent, Compilation, CompileRequest, Objective, StorageSite
 from antibocor.persistence import artifacts, db, repository
 from antibocor.studio.sources import DEFAULT_SOURCE
 
 OPEN_STATUSES = {"confirmed", "planned", "resolved"}
-epoch = uuid4().hex
+DEFAULT_SCENARIO = ("quick", "Quick demonstration")
 
 
-def seed(session) -> None:
-    repository.add_network(session, demo_sites(), demo_batches())
-    repository.add_source(session, DEFAULT_SOURCE.model_copy(update={"revision_id": uuid4().hex}))
+def _seed_records(session, scenario_id: str) -> None:
+    """The quick preset: its network, demo families and blueprint version 1."""
+    repository.add_network(session, scenario_id, demo_sites(), demo_batches())
     for family in demo_families():
-        repository.add_family(session, family)
+        repository.add_family(session, scenario_id, family)
+    repository.add_blueprint(session, scenario_id, BlueprintContent.model_validate(demo_blueprint().model_dump(exclude={"version"})))
 
 
-def reset(session) -> None:
-    """Delete every record and seed the synthetic scenario. Callers hold db.lock."""
-    hashes = repository.stored_hashes(session)
-    db.truncate(session)
-    seed(session)
+def seed_scenario(session, scenario_id: str, name: str, preset: str = "quick") -> None:
+    repository.add_scenario(session, scenario_id, name, preset)
+    _seed_records(session, scenario_id)
+
+
+def reset_scenario(session, scenario_id: str) -> None:
+    """Return one scenario to its preset and delete the files only it used. Callers hold db.lock."""
+    hashes = repository.stored_hashes(session, scenario_id)
+    repository.delete_scenario_records(session, scenario_id)
+    _seed_records(session, scenario_id)
+    repository.bump_generation(session, scenario_id)
     session.commit()
-    global epoch
-    epoch = uuid4().hex
+    artifacts.remove(hashes - repository.stored_hashes(session, None))
+
+
+def seed_database(session) -> None:
+    """The shared source catalog and the quick scenario, made active."""
+    repository.add_source(session, DEFAULT_SOURCE.model_copy(update={"revision_id": uuid4().hex}))
+    seed_scenario(session, *DEFAULT_SCENARIO)
+    repository.activate(session, DEFAULT_SCENARIO[0])
+
+
+def reset_database(session) -> None:
+    """Delete every record and file, then seed the shared catalog and the quick scenario. Callers hold db.lock."""
+    hashes = repository.stored_hashes(session, None)
+    db.truncate(session)
+    seed_database(session)
+    session.commit()
     artifacts.remove(hashes)
 
 
@@ -42,22 +63,26 @@ def objective(objective_id: str) -> Objective | None:
     return next((o for o in OBJECTIVES if o.id == objective_id), None)
 
 
-def all_forms(session, state: dict) -> dict:
-    base = repository.compilation(session, state["compilation_id"])
+def reserve_storage_site_id(sites: list[StorageSite]) -> str:
+    return next(site.id for site in sites if site.kind == "reserve_store")
+
+
+def all_forms(session, scenario_id: str, state: dict) -> dict:
+    base = repository.compilation(session, scenario_id, state["compilation_id"])
     forms = {form.id: form for form in base.forms}
     for replacement_id in state["replacement_ids"]:
-        forms.update({form.id: form for form in repository.compilation(session, replacement_id).forms})
+        forms.update({form.id: form for form in repository.compilation(session, scenario_id, replacement_id).forms})
     return forms
 
 
-def active_view(session) -> Compilation | None:
+def active_view(session, scenario_id: str) -> Compilation | None:
     """The base compilation with each batch's active paper and unused reserves."""
-    state = repository.current(session)
+    state = repository.current(session, scenario_id)
     if state is None:
         return None
-    base = repository.compilation(session, state["compilation_id"])
-    forms = all_forms(session, state)
-    by_batch = {d["batch_id"]: d for d in repository.deployments(session, base.id)}
+    base = repository.compilation(session, scenario_id, state["compilation_id"])
+    forms = all_forms(session, scenario_id, state)
+    by_batch = {d["batch_id"]: d for d in repository.deployments(session, scenario_id, base.id)}
     assigned = {d["active_form_id"] for d in by_batch.values()}
     retired = {form_id for d in by_batch.values() for form_id in d["superseded_form_ids"]}
     view = [forms[by_batch[batch.id]["active_form_id"]].model_copy(update={"batch_id": batch.id, "is_reserve": False}) for batch in base.batches]
@@ -65,16 +90,16 @@ def active_view(session) -> Compilation | None:
     return base.model_copy(update={"forms": view})
 
 
-def active_sittings(session) -> dict:
+def active_sittings(session, scenario_id: str) -> dict:
     """Sitting for each paper in use, including assigned reserves and replacements."""
-    current = repository.current(session)
+    current = repository.current(session, scenario_id)
     if current is None:
         return {}
-    view = active_view(session)
+    view = active_view(session, scenario_id)
     form_ids = {form.id for form in view.forms}
     sittings = {}
     for compilation_id in [current["compilation_id"], *current["replacement_ids"]]:
-        compilation = repository.compilation(session, compilation_id)
+        compilation = repository.compilation(session, scenario_id, compilation_id)
         for form in compilation.forms:
             if form.id in form_ids:
                 sittings[form.id] = compilation.blueprint.sitting
@@ -83,18 +108,15 @@ def active_sittings(session) -> dict:
     return sittings
 
 
-def confirmed_exposure(session) -> tuple[set[str], set[str]]:
-    return repository.exposure(session, OPEN_STATUSES)
+def confirmed_exposure(session, scenario_id: str) -> tuple[set[str], set[str]]:
+    return repository.exposure(session, scenario_id, OPEN_STATUSES)
 
 
-def compile_inputs(session, view: Compilation | None = None) -> CompileRequest:
-    """Current approved inventory, distribution and every confirmed exclusion."""
-    request = demo_request()
-    request.families = repository.latest_families(session)
-    request.storage_sites, request.batches = repository.network(session)
-    if view is not None:
-        request.blueprint, request.batches, request.seed = view.blueprint, view.batches, view.seed
-    instances, families = confirmed_exposure(session)
-    request.excluded_instance_ids = sorted(instances)
-    request.excluded_family_ids = sorted(families)
-    return request
+def compile_inputs(session, scenario_id: str, view: Compilation | None = None) -> CompileRequest:
+    """The scenario's approved inventory, network, latest blueprint and every confirmed exclusion; with ``view``, that compilation's blueprint, batches and seed."""
+    sites, batches = repository.network(session, scenario_id)
+    blueprint, seed = (view.blueprint, view.seed) if view is not None else (repository.blueprint(session, scenario_id), 42)
+    instances, families = confirmed_exposure(session, scenario_id)
+    return CompileRequest(blueprint=blueprint, families=repository.latest_families(session, scenario_id), batches=view.batches if view is not None else batches,
+                          storage_sites=sites, reserve_storage_site_id=reserve_storage_site_id(sites), reserve_count=blueprint.reserve_count, seed=seed,
+                          excluded_instance_ids=sorted(instances), excluded_family_ids=sorted(families))

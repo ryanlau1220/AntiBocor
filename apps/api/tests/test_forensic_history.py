@@ -14,8 +14,8 @@ def test_prior_compilation_and_shared_current_content(client):
     new = client.post('/api/compile', json={}).json()
     assert old['id'] != new['id']
     with Session() as session:
-        active = state.active_view(session)
-        history = capture_history(session, active)
+        active = state.active_view(session, 'quick')
+        history = capture_history(session, 'quick', active)
     result = search_history(extract(item['stem']['en'].encode(), 'text/plain'), active, history)
     match = next(match for match in result['matches'] if match['form_id'] == old_form['id'])
     assert result['complete'] and match['compilation_id'] == old['id']
@@ -29,8 +29,8 @@ def test_historical_code_does_not_create_current_batch_lead(client):
     old_form = next(form for form in old['forms'] if not form['is_reserve'])
     client.post('/api/compile', json={}).raise_for_status()
     with Session() as session:
-        active = state.active_view(session)
-        history = capture_history(session, active)
+        active = state.active_view(session, 'quick')
+        history = capture_history(session, 'quick', active)
     reading = {**extract(b'Unreadable evidence', 'text/plain'), 'codes': [old_form['id']]}
     result = search_history(reading, active, history)
     match = next(match for match in result['matches'] if match['form_id'] == old_form['id'])
@@ -52,8 +52,8 @@ def test_history_capture_flags_an_archive_over_the_limit(client, monkeypatch):
     client.post('/api/compile', json={}).raise_for_status()
     monkeypatch.setattr(history_module, 'MAX_HISTORICAL_FORMS', 0)
     with Session() as session:
-        active = state.active_view(session)
-        captured = history_module.capture_history(session, active)
+        active = state.active_view(session, 'quick')
+        captured = history_module.capture_history(session, 'quick', active)
     assert captured == {'status': 'limit_exceeded', 'complete': False, 'forms': []}
 
 

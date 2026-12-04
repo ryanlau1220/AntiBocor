@@ -302,6 +302,14 @@ class Deployment(Document):
     history: list[DeploymentChange]
 
 
+class ScenarioSummary(Document):
+    id: str
+    name: str
+    preset: str
+    created_at: str
+    issued: bool
+
+
 class ScenarioState(Document):
     compilation_id: str
     version: int

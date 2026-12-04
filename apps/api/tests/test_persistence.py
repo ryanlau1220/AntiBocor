@@ -117,7 +117,7 @@ FIELDS = ("affected_form_ids", "affected_batch_ids", "affected_centres", "compro
 def _compare_traces() -> int:
     """Compare the SQL trace with the recovery impact for every scope of every paper in use; return the number of comparisons."""
     with db.Session() as session:
-        view = state.active_view(session)
+        view = state.active_view(session, "quick")
         calls = []
         for form in view.forms:
             first = form.instances[0]
@@ -129,7 +129,7 @@ def _compare_traces() -> int:
         calls.append((("instance", "item-unknown"), ()))
         for scope, also in calls:
             expected = impact(view, *scope, also=also)
-            assert trace(session, *scope, also=also) == {key: expected[key] for key in FIELDS}, (scope, also)
+            assert trace(session, "quick", *scope, also=also) == {key: expected[key] for key in FIELDS}, (scope, also)
         return len(calls)
 
 

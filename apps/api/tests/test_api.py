@@ -67,7 +67,7 @@ def test_forensic_save_serializes_with_another_database_connection(client, monke
     client.post("/api/agents/forensics/run", json={**AGENT, "threadId": "t", "runId": "r", "forwardedProps": {"incident_id": incident["id"]}}).raise_for_status()
 
     with Session() as other, ThreadPoolExecutor(max_workers=1) as pool:
-        state = other.execute(select(schema.ScenarioState).with_for_update()).scalar_one()
+        state = other.execute(select(schema.ScenarioState).where(schema.ScenarioState.scenario_id == "quick").with_for_update()).scalar_one()
         future = pool.submit(captured["save"], {"fusion": {"lead": None}})
         with pytest.raises(TimeoutError):
             future.result(timeout=0.25)
