@@ -135,7 +135,7 @@ CASES = [
     gate_case("answer missing from the relation", {**GOOD, "relation": "r = 2*p"}, ["language"]),
     gate_case("context hides a shown value", {**GOOD, "context_ms": GOOD["context_ms"].replace("RM{r}", "sejumlah wang"), "context_en": GOOD["context_en"].replace("RM{r}", "some money")}, ["language"]),
     gate_case("shown values sampled, not computed", {**GOOD, "relation": "r = k/p", "computed": [_HELPER], "givens": GOOD["givens"] + [{**_R_SAMPLED, "min": 1, "max": 60, "step": 1}]},
-              ["instances", "answers", "concealment"]),
+              ["instances", "answers", "concealment", "working"]),
     gate_case("too few combinations", {**GOOD, "answer": {**GOOD["answer"], "min": 2, "max": 2}}, ["instances", "answers"]),
     gate_case("answer shown as a value", {**GOOD, "computed": GOOD["computed"] + [{"name": "s", "expression": "k", "unit": "RM", "label_ms": "nilai s", "label_en": "value s", "shown": True}],
                                           "context_ms": GOOD["context_ms"] + " ({s})", "context_en": GOOD["context_en"] + " ({s})"}, ["concealment"]),
