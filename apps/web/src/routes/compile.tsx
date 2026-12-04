@@ -74,7 +74,7 @@ function CompilePage() {
               {c.forms.map((form, index) => <Paper key={form.id} form={form} scenario={data} index={index} />)}
             </div>
           ) : (
-            <div className="paper-sheet guilloche grid h-80 place-items-center p-8 text-center"><p className="font-display text-2xl text-ink-soft">No papers compiled yet.</p></div>
+            <div className="paper-sheet grid h-80 place-items-center p-8 text-center"><p className="font-display text-2xl text-ink-soft">No papers compiled yet.</p></div>
           )}
           {replacements.length > 0 && (
             <section className="mt-6">

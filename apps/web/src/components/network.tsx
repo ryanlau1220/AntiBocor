@@ -68,7 +68,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
             <p className="mt-1 font-mono text-[11px] text-muted-foreground">held apart from every primary paper</p>
           </div>
           <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
-          <div className="guilloche flex-1 rounded-lg border border-uncertain/40 bg-card p-4">
+          <div className="flex-1 rounded-lg border border-uncertain/40 bg-card p-4">
             <p className="eyebrow">Sealed reserves</p>
             <p className="numeral text-3xl text-uncertain">{sealed.length}</p>
             <ul className="mt-2 space-y-1">

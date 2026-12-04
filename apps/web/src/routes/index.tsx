@@ -63,7 +63,7 @@ function ControlRoom() {
               </div>
             </div>
           ) : (
-            <div className="paper-sheet guilloche p-5">
+            <div className="paper-sheet p-5">
               <p className="font-display text-xl text-ink">Compile one isolated paper per vault, plus two sealed reserves.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button disabled={busy} onClick={() => compileIsolated.mutate({ path: '/compile', body: {} })}><Layers3 /> {compileIsolated.isPending ? 'Compiling…' : 'Compile papers'}</Button>

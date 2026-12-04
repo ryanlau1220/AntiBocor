@@ -110,7 +110,7 @@ function Forensics() {
               </ul>
             </div>
           </aside>
-          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} /> : <div className="paper-sheet guilloche grid h-80 place-items-center"><p className="font-display text-2xl text-ink-soft">Submit evidence to begin.</p></div>}
+          {incident ? <IncidentView key={incident.id} incident={incident} scenario={data} /> : <div className="paper-sheet grid h-80 place-items-center"><p className="font-display text-2xl text-ink-soft">Submit evidence to begin.</p></div>}
         </div>
       )}
     </>

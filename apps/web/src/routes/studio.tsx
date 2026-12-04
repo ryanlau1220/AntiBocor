@@ -76,7 +76,7 @@ function Studio() {
       </div>
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section className="space-y-4">
-          <div className="paper-sheet guilloche flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="paper-sheet flex flex-wrap items-center justify-between gap-4 p-5">
             <div>
               <p className="eyebrow">Draft with the local model</p>
               <p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p>
