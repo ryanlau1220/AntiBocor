@@ -11,6 +11,7 @@ import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, objectiveTitle, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
+import { reservesNeeded, toggleReserve } from '@/lib/reserves'
 import { itemLabel } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -138,7 +139,7 @@ function useRefresh() {
 function ReserveOption({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const refresh = useRefresh()
   const [check, setCheck] = useState<Plan | null>(null)
-  const [affirmed, setAffirmed] = useState<string | null>(null)
+  const [affirmed, setAffirmed] = useState<string[]>([])
   const [chosen, setChosen] = useState<Plan | null>(null)
   const [assumptions, setAssumptions] = useState<Assumptions>(unconfirmed)
   const [busy, setBusy] = useState(false)
@@ -146,11 +147,13 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
     setBusy(true)
     try { return await fn() } catch (error) { toast.error(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }
   }
+  const needed = check ? reservesNeeded(check) : 0
   const choose = (id: string) => {
-    setAffirmed(id)
+    const next = toggleReserve(affirmed, id, needed)
+    setAffirmed(next)
     setChosen(null)
     setAssumptions(unconfirmed)
-    void run(async () => setChosen(await api<Plan>(`/incidents/${incident.id}/plan`, { reserve_ids: [id] })))
+    if (next.length === needed) void run(async () => setChosen(await api<Plan>(`/incidents/${incident.id}/plan`, { reserve_ids: next })))
   }
   return (
     <div className="rounded-lg border bg-card p-5">
@@ -161,12 +164,14 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
         <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setCheck(await api<Plan>(`/incidents/${incident.id}/plan`, {})))}>Check eligible reserves</Button>
       ) : check.status === 'reserve_selection_required' ? (
         <div className="mt-4 space-y-2">
+          {needed > 1 && <p className="text-sm text-ink-soft">The exposure reaches {needed} papers. Choose {needed} reserves, one for each.</p>}
           {(check.eligible_reserve_ids ?? []).map((id) => {
             const form = scenario.active?.forms.find((f) => f.id === id)
             const shared = check?.related.find((r) => r.reserve_ids.includes(id))
+            const picked = affirmed.includes(id)
             return (
-              <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', affirmed === id && 'border-uncertain bg-uncertain-soft/50')}>
-                <input type="radio" name="reserve" checked={affirmed === id} disabled={busy} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
+              <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', picked && 'border-uncertain bg-uncertain-soft/50')}>
+                <input type={needed === 1 ? 'radio' : 'checkbox'} name="reserve" checked={picked} disabled={busy || (!picked && needed > 1 && affirmed.length >= needed)} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
                 <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure.</span>
                   {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><CircleHelp className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
               </label>
