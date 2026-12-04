@@ -1377,6 +1377,33 @@
             "minimum": 1.0,
             "title": "Attempt"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "repair"
+            ],
+            "title": "Kind"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patch"
+          },
           "model": {
             "type": "string",
             "title": "Model"
@@ -1443,6 +1470,9 @@
         "type": "object",
         "required": [
           "attempt",
+          "kind",
+          "fields",
+          "patch",
           "model",
           "model_digest",
           "temperature",
@@ -1453,7 +1483,8 @@
           "proposal",
           "errors"
         ],
-        "title": "Attempt"
+        "title": "Attempt",
+        "description": "One model request. A draft writes every field; a repair writes only ``fields`` and ``patch`` is its output.\n\n``proposal`` is the full proposal after merging, or None when the output did not parse."
       },
       "AudioInputContent": {
         "properties": {
@@ -2458,6 +2489,27 @@
             "type": "string",
             "title": "Family Id"
           },
+          "format": {
+            "type": "string",
+            "enum": [
+              "numeric",
+              "multiple_choice"
+            ],
+            "title": "Format"
+          },
+          "brief": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brief"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -2543,6 +2595,8 @@
           "id",
           "objective_id",
           "family_id",
+          "format",
+          "brief",
           "status",
           "source",
           "retrieved",
@@ -5649,7 +5703,7 @@
           "status"
         ],
         "title": "ResumeEntry",
-        "description": "A per-interrupt response in the resume array of a RunAgentInput.\n\n``metadata`` carries envelope data about the response \u2014 signatures, routing\nkeys \u2014 as opposed to ``payload``, which is the answer the agent asked for\nand will act on."
+        "description": "A per-interrupt response in the resume array of a RunAgentInput.\n\n``metadata`` carries envelope data about the response — signatures, routing\nkeys — as opposed to ``payload``, which is the answer the agent asked for\nand will act on."
       },
       "RetrievedChunk": {
         "properties": {

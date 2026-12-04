@@ -170,12 +170,30 @@ export type AssistantMessage = {
 
 /**
  * Attempt
+ *
+ * One model request. A draft writes every field; a repair writes only ``fields`` and ``patch`` is its output.
+ *
+ * ``proposal`` is the full proposal after merging, or None when the output did not parse.
  */
 export type Attempt = {
     /**
      * Attempt
      */
     attempt: number;
+    /**
+     * Kind
+     */
+    kind: 'draft' | 'repair';
+    /**
+     * Fields
+     */
+    fields: Array<string>;
+    /**
+     * Patch
+     */
+    patch: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Model
      */
@@ -800,6 +818,14 @@ export type Draft = {
      * Family Id
      */
     family_id: string;
+    /**
+     * Format
+     */
+    format: 'numeric' | 'multiple_choice';
+    /**
+     * Brief
+     */
+    brief: string | null;
     /**
      * Status
      */
