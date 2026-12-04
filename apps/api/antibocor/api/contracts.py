@@ -331,6 +331,33 @@ class Plan(Impact):
     preview: list[AssignmentPreview] | None = None
 
 
+class IncidentExposure(Document):
+    incident_id: str
+    status: Literal["confirmed", "planned", "resolved"]
+    scope: ConfirmedScope
+    confirmed_at: str
+    instance_count: int
+    family_count: int
+    affected_candidate_count: int
+
+
+class StructuralSibling(Document):
+    family_id: str
+    sibling_of: str
+
+
+class CumulativeExposure(Document):
+    """Confirmed exposure across incidents; structural siblings are uncertain and stay usable."""
+    incidents: list[IncidentExposure]
+    instance_ids: list[str]
+    family_ids: list[str]
+    affected_batch_ids: list[str]
+    affected_candidate_count: int
+    compromised_reserve_ids: list[str]
+    allocated_reserve_ids: list[str]
+    structural_siblings: list[StructuralSibling]
+
+
 class DeploymentChange(Document):
     plan_id: str
     from_form: str = Field(alias="from")

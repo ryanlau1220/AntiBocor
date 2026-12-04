@@ -74,3 +74,32 @@ def test_shortage_reports_needed_and_remaining_capacity(client):
     assert shortage["objective_id"] == objective and shortage["needed"] > shortage["available"]
     assert shortage["inventory_families"] >= shortage["exposed_families"] + shortage["in_use_families"]
     assert shortage["exposed_families"] >= 1 and shortage["remaining_instances"] >= 0
+
+
+def confirmed(client, batch, scope, target):
+    incident = analyse(client, active(client, batch)["instances"][0]["stem"]["en"])
+    client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": scope, "target_id": target}).raise_for_status()
+    return f"/api/incidents/{incident['id']}"
+
+
+def test_repeated_incidents_accumulate_exposure_and_never_reuse_a_reserve(client):
+    client.post("/api/compile", json={}).raise_for_status()
+    a = confirmed(client, "batch-prk", "storage_site", "vault-prk-01")
+    first, second = client.post(f"{a}/plan", json={}).json()["eligible_reserve_ids"]
+    client.post(f"/api/recovery-plans/{client.post(f'{a}/plan', json={'reserve_ids': [first]}).json()['id']}/apply", json=RESERVE).raise_for_status()
+    b = confirmed(client, "batch-sgr", "batch", "batch-sgr")
+    c = confirmed(client, "batch-sbh", "batch", "batch-sbh")
+    assert client.post(f"{b}/plan", json={}).json()["eligible_reserve_ids"] == [second]
+    late = client.post(f"{c}/plan", json={"reserve_ids": [second]}).json()
+    assert late["status"] == "reserve_available"
+    plan = client.post(f"{b}/plan", json={"reserve_ids": [second]}).json()
+    client.post(f"/api/recovery-plans/{plan['id']}/apply", json=RESERVE).raise_for_status()
+    assert client.post(f"/api/recovery-plans/{late['id']}/apply", json=RESERVE).status_code == 409
+    again = client.post(f"{c}/plan", json={}).json()
+    assert again["status"] == "intervention_required" and not again["eligible_reserve_ids"]
+    before = unchanged(client)
+    exposure = client.get("/api/recovery/exposure").json()
+    assert len(exposure["incidents"]) == 3 and exposure["allocated_reserve_ids"] == sorted([first, second])
+    assert exposure["affected_batch_ids"] == ["batch-prk", "batch-sbh", "batch-sgr"] and exposure["affected_candidate_count"] == 3560
+    assert not {s["family_id"] for s in exposure["structural_siblings"]} & set(exposure["family_ids"])
+    assert unchanged(client) == before

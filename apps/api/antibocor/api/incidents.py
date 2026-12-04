@@ -14,7 +14,7 @@ from sqlalchemy import select
 from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
-from antibocor.api.contracts import Impact, Incident, Plan, RecoveryOptions
+from antibocor.api.contracts import CumulativeExposure, Impact, Incident, Plan, RecoveryOptions
 from antibocor.compiler.pdf import render_pdf
 from antibocor.domain.models import MYT, Compilation, Sitting
 from antibocor.forensics import synthetic
@@ -24,6 +24,7 @@ from antibocor.forensics.preprocess import derive
 from antibocor.persistence import artifacts, repository, schema
 from antibocor.persistence.artifacts import ArtifactError
 from antibocor.persistence.db import Session
+from antibocor.recovery.cumulative import cumulative_exposure
 from antibocor.recovery.options import REQUIRED, compare
 from antibocor.recovery.preview import assignment_preview
 from antibocor.recovery.recompile import plan_recompilation, snapshot_hash
@@ -303,6 +304,17 @@ def include(incident_id: str, request: IncludeRequest):
         repository.save_incident(session, scenario_id, incident)
         session.commit()
         return incident
+
+
+@router.get("/recovery/exposure", response_model=CumulativeExposure)
+def recovery_exposure():
+    """Exposure confirmed by every incident so far and the reserves it compromises or already used."""
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        view = require(state.active_view(session, scenario_id), 409, "No papers are in use")
+        incidents = [i for i in repository.incidents(session, scenario_id) if i["status"] in state.OPEN_STATUSES]
+        return cumulative_exposure(view, incidents, state.active_deployments(session, scenario_id)["reserves"], repository.latest_families(session, scenario_id),
+                                   {batch.id: batch.candidate_count for batch in view.batches})
 
 
 def _open_incident(session, scenario_id: str, incident_id: str) -> dict:
