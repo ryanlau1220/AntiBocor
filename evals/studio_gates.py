@@ -118,6 +118,7 @@ def gate_case(name: str, proposal: dict, failing: list[str], inventory: Literal[
 
 _HELPER = {"name": "z", "expression": "p + 1", "unit": None, "label_ms": "nilai bantuan", "label_en": "helper value", "shown": False}
 _R_SAMPLED = {"name": "r", "min": 4, "max": 180, "step": 2, "unit": "RM", "label_ms": "kos", "label_en": "cost"}
+_TWICE = {"name": "s", "expression": "2*k", "unit": "RM", "label_ms": "dua kali pemalar", "label_en": "twice the constant", "shown": False}
 
 CASES = [
     gate_case("printing cost varies directly", GOOD, []),
@@ -132,8 +133,11 @@ CASES = [
     gate_case("source not retrieved", {**GOOD, "source_chunk_ids": ["sec-3-consumer"]}, ["citations"]),
     gate_case("undeclared name", {**GOOD, "relation": "r = k*q"}, ["language"]),
     gate_case("function call", {**GOOD, "computed": [{"name": "r", "expression": "sqrt(k*p)", "unit": "RM", "label_ms": "kos", "label_en": "cost", "shown": True}], "relation": "r = sqrt(k*p)"}, ["language"]),
-    gate_case("answer missing from the relation", {**GOOD, "relation": "r = 2*p"}, ["language"]),
-    gate_case("context hides a shown value", {**GOOD, "context_ms": GOOD["context_ms"].replace("RM{r}", "sejumlah wang"), "context_en": GOOD["context_en"].replace("RM{r}", "some money")}, ["language"]),
+    # Code sets a relation without the answer to the one computed value that uses it; with two, it cannot choose.
+    gate_case("answer missing from the relation", {**GOOD, "relation": "r = 2*p", "computed": GOOD["computed"] + [_TWICE]}, ["language"]),
+    # Code states a value declared shown that the context never places; one declared hidden stays hidden.
+    gate_case("context hides a needed value", {**GOOD, "computed": [{**GOOD["computed"][0], "shown": False}],
+                                               "context_ms": GOOD["context_ms"].replace("RM{r}", "sejumlah wang"), "context_en": GOOD["context_en"].replace("RM{r}", "some money")}, ["language"]),
     gate_case("shown values sampled, not computed", {**GOOD, "relation": "r = k/p", "computed": [_HELPER], "givens": GOOD["givens"] + [{**_R_SAMPLED, "min": 1, "max": 60, "step": 1}]},
               ["instances", "answers", "concealment", "working"]),
     gate_case("too few combinations", {**GOOD, "answer": {**GOOD["answer"], "min": 2, "max": 2}}, ["instances", "answers"]),

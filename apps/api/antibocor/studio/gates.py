@@ -154,20 +154,32 @@ def _concealment(shown: Sequence[QuestionInstance]) -> Check:
     return Check(name="concealment", passed=True, detail=f"The answer differs from every shown number in {len(hidden)} of {len(shown)} samples")
 
 
+def _both_ways(family: QuestionFamily) -> list[QuestionFamily]:
+    """The family and the same family with its relation's sides swapped.
+
+    Code writes a relation with a lone name on the left; the inventory and the
+    prompt example also hold relations written the other way round
+    (``s*r/100 = c``). Comparing both orientations keeps a re-skinned copy from
+    passing as a new structure.
+    """
+    left, right = (side.strip() for side in family.relation.split("=", 1))
+    return [family, family.model_copy(update={"relation": f"{right} = {left}"})]
+
+
 def _siblings(family: QuestionFamily, existing: Sequence[QuestionFamily]) -> Check:
-    duplicate = siblings(family, existing)
+    duplicate = sorted({fid for way in _both_ways(family) for fid in siblings(way, existing)})
     if duplicate:
         return Check(name="siblings", passed=False, detail=f"Same structure and wording as {', '.join(duplicate)}; write a different question.")
-    shape = structure(family)
-    shared = [other.family_id for other in existing if other.family_id != family.family_id and other.objective_id == family.objective_id and structure(other) == shape]
+    shapes = {structure(way) for way in _both_ways(family)}
+    shared = [other.family_id for other in existing if other.family_id != family.family_id and other.objective_id == family.objective_id and structure(other) in shapes]
     if shared:
         return Check(name="siblings", passed=True, detail=f"Shares its arithmetic structure with {', '.join(shared)}, but the wording differs")
     return Check(name="siblings", passed=True, detail="No family in the inventory has the same structure and wording")
 
 
 def _novelty(family: QuestionFamily, existing: Sequence[QuestionFamily]) -> Check:
-    shape, wording = structure(family), _wording(family)
-    close = [other.family_id for other in [*existing, EXAMPLE_FAMILY] if other.family_id != family.family_id and structure(other) == shape
+    shapes, wording = {structure(way) for way in _both_ways(family)}, _wording(family)
+    close = [other.family_id for other in [*existing, EXAMPLE_FAMILY] if other.family_id != family.family_id and structure(other) in shapes
              and fuzz.token_set_ratio(wording, _wording(other)) >= CLOSE_WORDING]
     if close:
         return Check(name="novelty", passed=False, detail=f"Too close to {close[0]}: same structure and similar wording. Change the situation, the quantities and the wording.")

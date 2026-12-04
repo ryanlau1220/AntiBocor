@@ -2,7 +2,7 @@
 
 The model drafts wording, parameter ranges, the relation, marking steps and,
 for multiple choice, distractors with their rationales. Code assigns IDs,
-normalises two recurring slips and runs the deterministic gates. A failing
+normalises recurring slips and runs the deterministic gates. A failing
 draft is repaired field group by field group: the model rewrites only the
 fields the failing checks point at, within at most three requests in total.
 The result is a typed draft whose first revision an examiner reviews, edits
@@ -34,7 +34,7 @@ from antibocor.compiler.service import family_report
 from antibocor.domain.expressions import ExpressionError, Var, names, parse_expression, parse_relation, to_sympy
 from antibocor.domain.models import MAX_COMBINATIONS, Label, Objective, QuestionFamily, parse_family
 from antibocor.domain.units import UnitId
-from antibocor.studio.realize import realize
+from antibocor.studio.realize import drop_statements, realize, statement
 from antibocor.studio import StudioError, ollama
 from antibocor.studio.drafts import Attempt, Draft, Format, Revision, snapshot
 from antibocor.studio.gates import CHECK_LABELS, MIN_VALID, PROMPT_EXAMPLE, Validation, citations, failed, validate
@@ -44,7 +44,7 @@ from antibocor.studio.sources import Chunk, Source, summarize
 
 MAX_ATTEMPTS = 3  # model requests per draft, repairs included
 TEMPERATURE = 0.2
-MAX_TOKENS = {"numeric": 700, "multiple_choice": 900, "repair": 400}
+MAX_TOKENS = {"numeric": 700, "multiple_choice": 1100, "repair": 600}
 EXPRESSION = r"^[a-z0-9_ ()+*/^-]{1,80}$"
 
 
@@ -130,8 +130,10 @@ _RULES = {
               "a unit and a label. A name is the answer, a given or a computed value, never two of these.",
     "computed": "`computed`: values the situation states that follow from the answer and the givens, written with + - * and brackets (if the answer is a quotient, "
                 "compute the dividend: total = n*a); `shown` is true when the situation states it. None equals the answer alone.",
-    "relation": "`relation`: '<computed name> = <its expression>' for the computed value whose expression uses the answer's letter.",
-    "context": "`context_ms`/`context_en`: the situation only, with a {name} placeholder for every shown value. No question, no instruction word "
+    "relation": "`relation`: '<computed name> = <its expression>' for the computed value whose expression uses the answer's letter; "
+                "the right side uses the answer's letter.",
+    "context": "`context_ms`/`context_en`: the situation only, with a {name} placeholder for every shown value; every given appears as {name} in both contexts. "
+               "No question, no instruction word "
                "(Hitung, Calculate, Find) and never the answer's {name}: code adds the question.",
     "steps": "`steps`: 1 to 3 marking steps, each an expression of shown values only (never the answer's letter) with a short bilingual label; "
              "their marks sum to {marks} and the last step computes the answer.",
@@ -250,6 +252,28 @@ def repair_model(proposal_type: type[NumericProposal], groups: Sequence[str]) ->
     """The output schema of a repair: only the fields of ``groups``, with the proposal's own constraints."""
     fields = {name: (proposal_type.model_fields[name].annotation, proposal_type.model_fields[name]) for group in groups for name in GROUPS[group]}
     return create_model(f"{proposal_type.__name__}Repair", __base__=StrictModel, **fields)
+
+
+def merge_repair(current: NumericProposal, patch: dict, proposal_type: type[NumericProposal], failing_checks: Sequence[str]) -> tuple[NumericProposal, list[str]]:
+    """``current`` with a repair's fields, keeping each unit the repair dropped unless the units check failed.
+
+    Models rewriting the quantities for another check often return every unit
+    as null; the units were not what failed, so code keeps them.
+    """
+    proposal = proposal_type.model_validate({**current.model_dump(), **patch})
+    if "units" in failing_checks:
+        return proposal, []
+    before = {v.name: v.unit for v in [current.answer, *current.givens, *current.computed]}
+    kept: list[str] = []
+
+    def keep(value):
+        unit = before.get(value.name)
+        if value.unit is not None or unit is None:
+            return value
+        kept.append(f"{value.name} {unit}")
+        return value.model_copy(update={"unit": unit})
+    proposal = proposal.model_copy(update={"answer": keep(proposal.answer), "givens": [keep(g) for g in proposal.givens], "computed": [keep(c) for c in proposal.computed]})
+    return proposal, [f"Code kept the units the repair dropped: {', '.join(kept)}."] if kept else []
 
 
 def _quantities(proposal: NumericProposal) -> list[dict]:
@@ -388,6 +412,92 @@ def forward(proposal: NumericProposal) -> tuple[NumericProposal, str, str] | Non
     return proposal.model_copy(update={"computed": rest}), computed.expression, name
 
 
+def _used(proposal: NumericProposal) -> set[str] | None:
+    """Every name the relation, the computed expressions and the steps use; None when one does not parse."""
+    try:
+        used = names(parse_relation(proposal.relation))
+        for expression in [*(c.expression for c in proposal.computed), *(s.expression for s in proposal.steps)]:
+            used |= names(parse_expression(expression))
+    except ExpressionError:
+        return None
+    return used
+
+
+def orient(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Write a relation whose right side is a lone name (``p / h = t``) as ``t = p / h``, so forward() can read it."""
+    try:
+        relation = parse_relation(proposal.relation)
+    except ExpressionError:
+        return proposal, []
+    if not isinstance(relation.right, Var) or isinstance(relation.left, Var):
+        return proposal, []
+    left, right = (side.strip() for side in proposal.relation.split("=", 1))
+    proposal = proposal.model_copy(update={"relation": f"{right} = {left}"})
+    return proposal, [f"Code wrote the relation as {proposal.relation}."]
+
+
+def unstate_twin(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Stop stating the answer restated under another name, so forward() makes that value the computed answer.
+
+    Models often name the answer twice: answer c 'total commission' unused,
+    computed k 'total commission' = s*r/100, and a context that states {k}.
+    When the answer's letter is used nowhere and exactly one computed value
+    carries the answer's label, the sentences that state that value alone are
+    removed in both languages.
+    """
+    used = _used(proposal)
+    answer = proposal.answer
+    twins = [c for c in proposal.computed if c.label_en.casefold() == answer.label_en.casefold()]
+    if used is None or answer.name in used or len(twins) != 1:
+        return proposal, []
+    name = twins[0].name
+    token = "{" + name + "}"
+    if token not in proposal.context_ms + proposal.context_en:
+        return proposal, []
+    dropped_ms, dropped_en = drop_statements(proposal.context_ms, name), drop_statements(proposal.context_en, name)
+    if dropped_ms is None or dropped_en is None:
+        return proposal, []
+    proposal = proposal.model_copy(update={"context_ms": dropped_ms, "context_en": dropped_en})
+    return proposal, [f"Code removed the sentence that stated {name}, the answer {answer.name} under another name."]
+
+
+def relate_answer(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """Set a relation that lacks the answer to the one computed value whose expression uses it, the prompt's own rule."""
+    answer = proposal.answer.name
+    try:
+        relation = parse_relation(proposal.relation)
+        users = [c for c in proposal.computed if answer in names(parse_expression(c.expression))]
+    except ExpressionError:
+        return proposal, []
+    if answer in names(relation) or len(users) != 1 or forward(proposal) is not None:
+        return proposal, []
+    proposal = proposal.model_copy(update={"relation": f"{users[0].name} = {users[0].expression}"})
+    return proposal, [f"Code set the relation to the computed value that uses the answer {answer}: {proposal.relation}."]
+
+
+def state_shown(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
+    """State every given, and every computed value declared shown, that a context never places.
+
+    The value forward() would make the answer is left alone: stating it would reveal the answer.
+    """
+    turned = forward(proposal)
+    answer_twin = turned[2] if turned else None
+    contexts = {"ms": proposal.context_ms, "en": proposal.context_en}
+    notes = []
+    for value in [*proposal.givens, *(c for c in proposal.computed if c.shown)]:
+        token = "{" + value.name + "}"
+        missing = [lang for lang, context in contexts.items() if token not in context]
+        if value.name == answer_twin or not missing:
+            continue
+        label = Label(ms=value.label_ms, en=value.label_en)
+        for lang in missing:
+            contexts[lang] = f"{contexts[lang]} {statement(label, value.name, value.unit, lang)}"
+        notes.append(f"Code stated {value.name} in the context; the model declared it shown but never placed it.")
+    if not notes:
+        return proposal, []
+    return proposal.model_copy(update={"context_ms": contexts["ms"], "context_en": contexts["en"]}), notes
+
+
 RANGE_VALUES = 50  # what the prompt asks for; the family language allows 200 per range and 20,000 combinations
 
 
@@ -433,20 +543,28 @@ def bound(proposal: NumericProposal) -> tuple[NumericProposal, list[str]]:
 
 def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, source: Source, retrieved: Sequence[RetrievedChunk],
            existing: Sequence[QuestionFamily], marks: int) -> tuple[QuestionFamily | None, Validation, list[str]]:
-    """Normalise two recurring slips, build the family and run every gate.
+    """Normalise recurring slips, build the family and run every gate.
 
     Returns the family (None when it cannot be built), its validation and one
     note per normalisation, so the examiner sees what code changed.
     """
     ids = [c.chunk_id for c in retrieved]
     notes = []
-    token = "{" + proposal.answer.name + "}"
+    proposal, note = orient(proposal)
+    notes += note
+    answer = proposal.answer.name
+    token = "{" + answer + "}"
     if token in proposal.context_ms or token in proposal.context_en:
-        # Referring to the unknown by its letter ("find the value of m") reveals
-        # nothing; a placeholder would print its value. Normalise, and say so.
-        letter = proposal.answer.name
-        proposal = proposal.model_copy(update={"context_ms": proposal.context_ms.replace(token, letter), "context_en": proposal.context_en.replace(token, letter)})
-        notes.append(f"Code wrote the answer as the symbol {letter} instead of a value placeholder.")
+        dropped_ms, dropped_en = drop_statements(proposal.context_ms, answer), drop_statements(proposal.context_en, answer)
+        if dropped_ms is not None and dropped_en is not None:
+            # A sentence that only states the answer would print its value; the question already asks for it.
+            proposal = proposal.model_copy(update={"context_ms": dropped_ms, "context_en": dropped_en})
+            notes.append(f"Code removed the sentence that stated the answer {answer}.")
+        else:
+            # Referring to the unknown by its letter ("find the value of m") reveals
+            # nothing; a placeholder would print its value. Normalise, and say so.
+            proposal = proposal.model_copy(update={"context_ms": proposal.context_ms.replace(token, answer), "context_en": proposal.context_en.replace(token, answer)})
+            notes.append(f"Code wrote the answer as the symbol {answer} instead of a value placeholder.")
     restated = [c for c in proposal.computed if c.name == proposal.answer.name]
     if restated:
         # The answer written again as a computed value (t = d/v) duplicates its name. The answer is
@@ -460,6 +578,9 @@ def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, s
         steps.append(proposal.steps[-1].model_copy(update={"marks": marks - len(steps)}))
         proposal = proposal.model_copy(update={"steps": steps})
         notes.append(f"Code set the step marks to {', '.join(str(s.marks) for s in steps)} so they sum to {marks}; the model's marks summed to {total}.")
+    for normalise in (unstate_twin, relate_answer, state_shown):
+        proposal, note = normalise(proposal)
+        notes += note
     proposal, bounded = bound(proposal)
     notes += bounded
     computed_answer = None
@@ -570,12 +691,14 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
                 if output is None:
                     proposal, family, validation, notes = None, None, failed("schema", _schema_errors(response, output_type)), []
                 else:
+                    merged: list[str] = []
                     if kind == "repair":
                         patch = output.model_dump()
-                        proposal = proposal_type.model_validate({**current.model_dump(), **patch})
+                        proposal, merged = merge_repair(current, patch, proposal_type, [c.name for c in validation.checks if not c.passed])
                     else:
                         proposal = output
                     family, validation, notes = await anyio.to_thread.run_sync(gates, proposal)
+                    notes = [*merged, *notes]
                     current = proposal
                 failing = [c for c in validation.checks if not c.passed]
                 usage = response.usage if response else None

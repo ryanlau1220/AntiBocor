@@ -15,11 +15,12 @@ from rapidfuzz import fuzz
 
 from antibocor.compiler.fixtures import CHUNKS, OBJECTIVES, demo_families
 from antibocor.compiler.service import family_report, generate_instances
-from antibocor.domain.models import MultipleChoiceFamily
+from antibocor.domain.models import Label, MultipleChoiceFamily
 from antibocor.studio import StudioError, ollama
 from antibocor.studio.drafts import Draft
 from antibocor.studio.gates import validate
 from antibocor.studio.retrieval import ABSTAIN_SEMANTIC, CONTEXT_CHARS, candidates, embed_candidates, query, rank, retrieve
+from antibocor.studio.realize import drop_statements, statement
 from antibocor.studio.service import ChoiceProposal, NumericProposal, assess, author
 from antibocor.studio.sources import DEFAULT_SOURCE, Chunk, Source, excerpt, make_pdf_source, make_source, summarize
 
@@ -61,9 +62,9 @@ def retrieved(source=DEFAULT_SOURCE, objective=VARIATION):
     return fake_retrieval(source, objective).chunks
 
 
-def assessed(proposal, existing=None):
+def assessed(proposal, existing=None, objective=VARIATION):
     proposal = (ChoiceProposal if "distractors" in proposal else NumericProposal).model_validate(proposal)
-    return assess(proposal, objective=VARIATION, family_id="ai.variation.001", source=DEFAULT_SOURCE, retrieved=retrieved(),
+    return assess(proposal, objective=objective, family_id="ai.variation.001", source=DEFAULT_SOURCE, retrieved=retrieved(objective=objective),
                   existing=demo_families() if existing is None else existing, marks=3)
 
 
@@ -175,10 +176,110 @@ def test_gates_name_the_failing_check():
     assert [c.name for c in language.checks] == ["language", "citations"] and language.valid is None and language.samples == []
 
 
-def test_answer_placeholder_becomes_its_symbol():
+def test_a_statement_prints_the_value_with_its_unit_in_both_languages():
+    label = Label(ms="harga sebuah buku", en="price of a book")
+    assert [statement(label, "p", "RM", lang) for lang in ("ms", "en")] == ["Harga sebuah buku ialah RM {p}.", "The price of a book is RM {p}."]
+    assert statement(Label(ms="kadar diskaun", en="discount rate"), "d", "percent", "en") == "The discount rate is {d}%."
+    assert statement(Label(ms="panjang", en="length"), "l", "cm", "ms") == "Panjang ialah {l} cm."
+    assert statement(Label(ms="tempoh", en="period"), "t", "year", "ms") == "Tempoh ialah {t} tahun."
+    assert statement(Label(ms="bilangan murid", en="number of pupils"), "n", None, "en") == "The number of pupils is {n}."
+
+
+def test_drop_statements_removes_only_sentences_that_state_the_value_alone():
+    context = "A shop sells pens. Each pen costs RM{p}. The total is {k}."
+    assert drop_statements(context, "k") == "A shop sells pens. Each pen costs RM{p}."
+    assert drop_statements("Each of {n} pens costs RM{p}. Total {k}.", "p") is None
+    assert drop_statements(context, "q") == context
+
+
+def test_a_sentence_stating_only_the_answer_is_removed():
     family, validation, notes = assessed(REVEALS)
-    assert validation.passed and "{k}" not in family.stem.en and "constant of variation k" in family.stem.en
+    assert validation.passed and family.stem.en == GOOD["context_en"] + " Calculate the constant of variation k, in RM."
+    assert notes == ["Code removed the sentence that stated the answer k."]
+
+
+def test_an_answer_placeholder_sharing_a_sentence_becomes_its_symbol():
+    shared = {**GOOD, "context_ms": GOOD["context_ms"] + " Pemalar {k} sama bagi {p} helai.", "context_en": GOOD["context_en"] + " The constant {k} is the same for {p} sheets."}
+    family, validation, notes = assessed(shared)
+    assert validation.passed, failing(validation)
+    assert "{k}" not in family.stem.en and "The constant k is the same" in family.stem.en
     assert notes == ["Code wrote the answer as the symbol k instead of a value placeholder."]
+
+
+def test_a_relation_written_backwards_is_oriented():
+    family, validation, notes = assessed({**GOOD, "relation": "k*p = r"})
+    assert validation.passed and family.relation == "r = k*p" and notes == ["Code wrote the relation as r = k*p."]
+
+
+# The recorded qwen3:8b v4 dev-money-numeric-2 draft: the answer c is restated as k with the same label, the context states {k}
+# and the relation is written backwards.
+COMMISSION = {"answer": {"name": "c", "min": 50, "max": 200, "step": 1, "unit": None, "label_ms": "jumlah komisen", "label_en": "total commission"},
+              "givens": [{"name": "s", "min": 1000, "max": 5000, "step": 1, "unit": None, "label_ms": "jumlah jualan", "label_en": "total sales"},
+                         {"name": "r", "min": 5, "max": 20, "step": 1, "unit": None, "label_ms": "peratus komisen", "label_en": "commission percentage"}],
+              "computed": [{"name": "k", "expression": "s * r / 100", "unit": None, "label_ms": "jumlah komisen", "label_en": "total commission", "shown": True}],
+              "relation": "s * r / 100 = k", "show_relation": False,
+              "context_ms": "Seorang penjual menerima {r}% komisen daripada jumlah jualan {s} ringgit. Jumlah komisen yang diterima ialah {k} ringgit.",
+              "context_en": "A salesperson receives {r}% commission from total sales of {s} ringgit. The total commission received is {k} ringgit.",
+              "steps": [{"expression": "s * r", "marks": 1, "label_ms": "darabkan jumlah jualan dengan peratus komisen", "label_en": "multiply the total sales by the commission percentage"},
+                        {"expression": "s * r / 100", "marks": 2, "label_ms": "bahagikan dengan 100 untuk dapatkan komisen", "label_en": "divide by 100 to get the commission"}],
+              "source_chunk_ids": ["sec-3-consumer"]}
+
+
+def test_the_answer_restated_under_its_own_label_becomes_the_computed_answer():
+    family, validation, notes = assessed(COMMISSION, objective=OBJECTIVES[2])
+    assert notes[:2] == ["Code wrote the relation as k = s * r / 100.", "Code removed the sentence that stated k, the answer c under another name."]
+    assert notes[-1] == "Code made the answer c the value the model computed as k = s * r / 100."
+    assert "{k}" not in family.stem.ms and family.unknown == "c" and [(d.name, d.expression) for d in family.derived] == [("c", "s * r / 100")]
+    assert validation.passed, failing(validation)
+
+
+def test_a_relation_without_the_answer_becomes_the_computed_value_that_uses_it():
+    family, validation, notes = assessed({**GOOD, "relation": "r = 2*p"})
+    assert validation.passed and family.relation == "r = k*p"
+    assert notes == ["Code set the relation to the computed value that uses the answer k: r = k*p."]
+
+
+# The recorded qwen3:8b v4 dev-linear-mcq-1 draft: the shown computed value t = b - f is never placed in the context.
+DATA_PLAN = {"answer": {"name": "x", "min": 5, "max": 20, "step": 1, "unit": None, "label_ms": "jumlah MB yang digunakan", "label_en": "amount of MB used"},
+             "givens": [{"name": "f", "min": 10, "max": 50, "step": 1, "unit": None, "label_ms": "cukai bulanan", "label_en": "monthly fee"},
+                        {"name": "r", "min": 2, "max": 10, "step": 1, "unit": None, "label_ms": "tarif per MB", "label_en": "rate per MB"},
+                        {"name": "b", "min": 100, "max": 200, "step": 1, "unit": None, "label_ms": "jumlah bil bulanan", "label_en": "monthly bill"}],
+             "computed": [{"name": "t", "expression": "b - f", "unit": None, "label_ms": "jumlah bayaran untuk MB", "label_en": "amount paid for MB", "shown": True}],
+             "relation": "t = r*x", "show_relation": False,
+             "context_ms": "Seorang pengguna telefon bimbit membayar {f} ringgit sebagai cukai bulanan dan {r} sen untuk setiap MB yang digunakan. Jumlah bil bulanan beliau ialah {b} ringgit.",
+             "context_en": "A mobile phone user pays {f} ringgit as a monthly fee and {r} sen for each MB used. His monthly bill is {b} ringgit.",
+             "steps": [{"expression": "b - f", "marks": 1, "label_ms": "jumlah bayaran untuk MB", "label_en": "amount paid for MB"},
+                       {"expression": "(b - f) / r", "marks": 2, "label_ms": "jumlah MB yang digunakan", "label_en": "amount of MB used"}],
+             "source_chunk_ids": ["sec-1-linear"],
+             "distractors": [{"expression": "(b + f) / r", "why_ms": "menambahkan cukai bulanan bukannya menolak", "why_en": "added the monthly fee instead of subtracting it"},
+                             {"expression": "(b - f) * r", "why_ms": "mengalikan bukannya membahagi", "why_en": "multiplied instead of dividing"},
+                             {"expression": "b / r", "why_ms": "tidak mengambil kira cukai bulanan", "why_en": "did not consider the monthly fee"}]}
+# The recorded qwen3:8b v4 dev-variation-mcq-1 draft: the shown constant k = m / l is never placed, and the context asks a question.
+SPRING = {"answer": {"name": "e", "min": 5, "max": 15, "step": 1, "unit": None, "label_ms": "pemanjangan spring", "label_en": "spring extension"},
+          "givens": [{"name": "l", "min": 10, "max": 30, "step": 1, "unit": None, "label_ms": "beban", "label_en": "load"},
+                     {"name": "m", "min": 5, "max": 15, "step": 1, "unit": None, "label_ms": "pemanjangan spring", "label_en": "spring extension"}],
+          "computed": [{"name": "k", "expression": "m / l", "unit": None, "label_ms": "pemalar ubahan", "label_en": "constant of variation", "shown": True}],
+          "relation": "e = k * l", "show_relation": False,
+          "context_ms": "Sebuah spring memanjang sebanyak {m} cm apabila diberi beban {l} N. Cari pemanjangan spring apabila beban ialah {l} N.",
+          "context_en": "A spring stretches by {m} cm when a load of {l} N is applied. Find the extension of the spring when the load is {l} N.",
+          "steps": [{"expression": "m / l", "marks": 1, "label_ms": "hitung pemalar ubahan", "label_en": "calculate the constant of variation"},
+                    {"expression": "k * l", "marks": 2, "label_ms": "guna pemalar untuk cari pemanjangan", "label_en": "use the constant to find the extension"}],
+          "source_chunk_ids": ["sec-2-variation"],
+          "distractors": [{"expression": "m + l", "why_ms": "menambahkan beban dan pemanjangan secara salah", "why_en": "incorrectly added the load and extension"},
+                          {"expression": "m - l", "why_ms": "menolak beban dan pemanjangan secara salah", "why_en": "incorrectly subtracted the load and extension"},
+                          {"expression": "m * l", "why_ms": "mengalikan beban dan pemanjangan secara salah", "why_en": "incorrectly multiplied the load and extension"}]}
+
+
+def test_shown_values_the_context_never_places_are_stated():
+    family, validation, notes = assessed(DATA_PLAN, objective=OBJECTIVES[0])
+    assert "Code stated t in the context; the model declared it shown but never placed it." in notes
+    assert family.stem.en.startswith(DATA_PLAN["context_en"] + " The amount paid for MB is {t}.")
+    assert "Jumlah bayaran untuk MB ialah {t}." in family.stem.ms and validation.passed, failing(validation)
+    family, validation, notes = assessed(SPRING)
+    assert notes == ["Code stated k in the context; the model declared it shown but never placed it."]
+    assert family.stem.en.startswith(SPRING["context_en"] + " The constant of variation is {k}.") and "language" not in failing(validation)
+    # What code cannot fix stays a gate failure for a repair: the context asks a question.
+    assert "target" in failing(validation)
 
 
 def test_code_computes_a_sampled_value_the_relation_determines():
@@ -262,7 +363,7 @@ def test_a_failing_target_repairs_only_the_context(clean, monkeypatch):
     assert (repair.kind, repair.fields, repair.patch) == ("repair", ["context"], only(GOOD, "context_ms", "context_en"))
     assert repair.proposal == NumericProposal.model_validate(GOOD).model_dump() and repair.errors == []
     assert [(a.model, a.model_digest, a.temperature, a.prompt_tokens, a.output_tokens) for a in draft.attempts] == [("qwen3:8b", DIGEST, 0.2, 900, 210)] * 2
-    assert [s["max_tokens"] for _, s, _ in sent] == [700, 400] and [s["openai_reasoning_effort"] for _, s, _ in sent] == ["none", "none"]
+    assert [s["max_tokens"] for _, s, _ in sent] == [700, 600] and [s["openai_reasoning_effort"] for _, s, _ in sent] == ["none", "none"]
     request = sent[1][0][-1].parts[0].content
     assert "Both stems ask for the target quantity: An earlier sentence already asks a question" in request and "Return only context_ms, context_en" in request
     assert [e["fields"] for e in validated(events)] == [DRAFT_FIELDS, ["context"]]
@@ -281,6 +382,19 @@ def test_a_language_failure_repairs_the_quantities(clean, monkeypatch):
     assert draft.status == "validated" and [a.kind for a in draft.attempts] == ["draft", "repair"] and draft.attempts[1].fields == ["quantities"]
     assert "not declared" in draft.attempts[0].errors[0] and set(sent[1][2]["properties"]) == set(QUANTITIES)
     assert "Family language rules: " in sent[1][0][-1].parts[0].content
+
+
+def test_a_repair_keeps_the_units_it_dropped_unless_units_failed(clean, monkeypatch):
+    unitless = only({**GOOD, "answer": {**GOOD["answer"], "unit": None}}, *QUANTITIES)
+    _, _, draft = author_run(monkeypatch, [{**GOOD, "relation": "r = k*q"}, unitless])
+    assert draft.status == "validated" and draft.attempts[1].patch == unitless and draft.attempts[1].proposal["answer"]["unit"] == "RM"
+    assert draft.revisions[-1].notes == ["Code kept the units the repair dropped: k RM."]
+    # When the units check failed, the repair's units stand.
+    wrong = {**GOOD, "answer": {**GOOD["answer"], "unit": None}}
+    dimensionless = only({**wrong, "computed": [{**GOOD["computed"][0], "unit": None}]}, *QUANTITIES)
+    _, events, draft = author_run(monkeypatch, [wrong, dimensionless])
+    assert [e["failed_checks"] for e in validated(events)][0] == ["units"]
+    assert draft.attempts[1].proposal["computed"][0]["unit"] is None and draft.revisions[-1].notes == []
 
 
 def test_repairs_stop_after_three_requests_and_keep_the_last_family(clean, monkeypatch):
@@ -317,7 +431,7 @@ def test_an_unparsable_repair_is_a_schema_failure_followed_by_a_full_redraft(cle
     assert repair.proposal is None and repair.patch is None and all(e.startswith("Output did not match the schema") for e in repair.errors)
     assert [e["failed_checks"][:1] for e in validated(events)] == [["target"], ["schema"], []]
     assert set(sent[2][2]["properties"]) == set(NumericProposal.model_fields) and "Output did not match the schema" in sent[2][0][-1].parts[0].content
-    assert [s["max_tokens"] for _, s, _ in sent] == [700, 400, 700]
+    assert [s["max_tokens"] for _, s, _ in sent] == [700, 600, 700]
 
 
 def test_a_multiple_choice_draft_has_one_correct_option_rationales_and_working(clean):
@@ -344,7 +458,7 @@ def test_a_distractor_equal_to_the_answer_is_repaired_alone(clean, monkeypatch):
     assert draft.status == "validated" and draft.format == "multiple_choice" and isinstance(draft.current.family, MultipleChoiceFamily)
     assert set(sent[0][2]["properties"]) == set(ChoiceProposal.model_fields) and set(sent[1][2]["properties"]) == {"distractors"}
     assert [(a.kind, a.fields) for a in draft.attempts] == [("draft", [*DRAFT_FIELDS, "distractors"]), ("repair", ["distractors"])]
-    assert draft.attempts[1].patch == only(CHOICE, "distractors") and [s["max_tokens"] for _, s, _ in sent] == [900, 400]
+    assert draft.attempts[1].patch == only(CHOICE, "distractors") and [s["max_tokens"] for _, s, _ in sent] == [1100, 600]
     assert "distractors" in sent[0][0][-1].parts[0].content and sent.warmed == ["qwen3:8b"]
 
 
@@ -488,6 +602,14 @@ def test_cloud_endpoint_is_rejected(monkeypatch):
     monkeypatch.setenv("OLLAMA_URL", "https://api.example.com")
     with pytest.raises(StudioError, match="localhost"):
         drain(author(VARIATION, DEFAULT_SOURCE, [], family_id="ai.variation.001", marks=3))
+
+
+def test_a_copy_with_the_relation_turned_round_is_still_a_sibling():
+    from antibocor.studio.gates import _novelty, _siblings
+    families = demo_families()
+    [commission] = [f for f in families if f.family_id == "demo.money.004"]
+    copy = commission.model_copy(update={"family_id": "ai.money.001", "relation": "c = s*r/100"})
+    assert not _siblings(copy, families).passed and not _novelty(copy, families).passed
 
 
 def test_concealment_rejects_even_one_sample_with_answer_among_shown_values():
