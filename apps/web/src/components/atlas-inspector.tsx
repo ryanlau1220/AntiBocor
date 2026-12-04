@@ -1,5 +1,6 @@
 import { ArrowRight, FileSearch, Layers3 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
+import { ExposureWhatIf } from '@/components/exposure-whatif'
 import { StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { nf, paperName, totalCandidates, type Impact, type Scenario } from '@/lib/api'
@@ -146,7 +147,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
             </Link>
           )}
           {scenario.active && selection && (selection.kind === 'storage_site' || selection.kind === 'batch') && (
-            <a href={`/compile?simulation_type=${selection.kind}&simulation_id=${encodeURIComponent(selection.id)}#resilience-lab`} className="mt-4 inline-flex text-sm font-medium text-ink underline underline-offset-4 hover:text-verified">Explore this exposure <ArrowRight className="ml-2 size-4" /></a>
+            <ExposureWhatIf key={`${selection.kind}-${selection.id}-${scenario.state?.version}`} scenario={scenario} scope={{ type: selection.kind, id: selection.id }} name={body.title} />
           )}
           <Link to="/network" className="mt-4 inline-flex text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t.atlas.editNetwork}</Link>
         </>
