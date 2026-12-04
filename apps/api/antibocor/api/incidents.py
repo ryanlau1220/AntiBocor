@@ -15,10 +15,11 @@ from sqlalchemy import select
 from antibocor.agent_ui.forensics import StaleForensicAnalysis, stream_forensics
 from antibocor.api import state
 from antibocor.api.common import Strict, active_scenario, forwarded_props, lock, now, persist_artifacts, require
-from antibocor.api.contracts import AssumptionName, EvidenceAdded, Impact, Incident, Plan
-from antibocor.domain.models import MYT, Compilation, Sitting
+from antibocor.api.contracts import AssumptionName, EvidenceAdded, Impact, Incident, Plan, SourceMatch
+from antibocor.domain.models import MYT, Compilation, ExamForm, Sitting
 from antibocor.forensics import synthetic
 from antibocor.forensics.evidence import merge_timing, report_current
+from antibocor.forensics.source import locate
 from antibocor.forensics.extract import MAX_EVIDENCE_BYTES, open_image, render_pdf_page
 from antibocor.forensics.history import capture_history
 from antibocor.forensics.preprocess import derive
@@ -243,6 +244,42 @@ def _paper_pdf(scenario_id: str, form_id: str) -> bytes:
     with Session() as session:
         artifact = require(repository.artifact(session, scenario_id, form_id, "paper"), 404, "Form artifact not found")
     return _read(artifact["sha256"], "Stored artifact failed its integrity check")
+
+
+def _incident_form(session, scenario_id: str, incident: dict, form_id: str) -> ExamForm:
+    """A paper of the incident's compilation, or of a replacement made from it."""
+    current = repository.current(session, scenario_id)
+    replacements = current["replacement_ids"] if current and current["compilation_id"] == incident["compilation_id"] else []
+    forms = state.all_forms(session, scenario_id, {"compilation_id": incident["compilation_id"], "replacement_ids": replacements})
+    return require(forms.get(form_id), 404, "Form not found")
+
+
+@router.get("/incidents/{incident_id}/source-match", response_model=SourceMatch, response_model_exclude_unset=True)
+def source_match(incident_id: str, instance_id: str, form_id: str):
+    """Where a candidate question is printed on its paper, with the words its evidence lines confirm."""
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
+        report = require(incident["report"], 409, "Analyse the evidence first")
+        candidate = require(next((c for c in report["fusion"]["instances"] if c["instance_id"] == instance_id), None), 404, "That question is not a candidate of this analysis")
+        if form_id not in candidate["form_ids"]:
+            raise HTTPException(404, "That question is not printed on this paper")
+        form = _incident_form(session, scenario_id, incident, form_id)
+    instance = require(next((item for item in form.instances if item.id == instance_id), None), 404, "That question is not printed on this paper")
+    located = locate(_paper_pdf(scenario_id, form_id), instance, candidate["language"], report["extraction"]["lines"], candidate["spans"],
+                     candidate["channels"]["equation"] == "exact", (instance.math or {}).get("text"))
+    return {"form_id": form_id, "instance_id": instance_id, "language": candidate["language"], **located}
+
+
+@router.get("/incidents/{incident_id}/source/{form_id}/pages/{page}")
+def source_page(incident_id: str, form_id: str, page: int):
+    """A page of one of the incident's generated papers rendered as an image."""
+    with Session() as session:
+        scenario_id = active_scenario(session)
+        incident = require(repository.incident(session, scenario_id, incident_id), 404, "Incident not found")
+        _incident_form(session, scenario_id, incident, form_id)
+    return Response(synthetic.jpeg(_pdf_page(_paper_pdf(scenario_id, form_id), page), 85), media_type="image/jpeg",
+                    headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
 
 @router.get("/demo-evidence/{kind}")

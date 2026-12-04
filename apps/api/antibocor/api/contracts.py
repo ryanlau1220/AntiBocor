@@ -306,6 +306,25 @@ class EvidenceAdded(Document):
     duplicate: bool
 
 
+class SourceWord(Document):
+    text: str
+    box: tuple[float, float, float, float]
+    kind: Literal["word", "number", "equation"]
+    lines: list[int]
+
+
+class SourceMatch(Document):
+    form_id: str
+    instance_id: str
+    language: Literal["ms", "en"]
+    located: bool
+    page: int | None
+    page_count: int
+    page_width: float | None
+    page_height: float | None
+    words: list[SourceWord]
+
+
 class Shortage(Document):
     section_id: str | None
     objective_id: str
