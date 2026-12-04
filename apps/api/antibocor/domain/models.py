@@ -189,6 +189,8 @@ class BlueprintContent(StrictModel):
 
 class Blueprint(BlueprintContent):
     """One stored version of a scenario's blueprint."""
+    # Stored and returned versions always carry every field.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
     version: int = Field(default=1, ge=1)
 
 

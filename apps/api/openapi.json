@@ -817,6 +817,136 @@
         }
       }
     },
+    "/api/scenarios/{scenario_id}/blueprint": {
+      "get": {
+        "summary": "Scenario Blueprint",
+        "operationId": "scenario_blueprint_api_scenarios__scenario_id__blueprint_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Blueprint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Blueprint",
+        "description": "Store a new version of the scenario's blueprint; the next compilation uses it.",
+        "operationId": "save_blueprint_api_scenarios__scenario_id__blueprint_post",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintContent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Blueprint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios/{scenario_id}/blueprint/versions": {
+      "get": {
+        "summary": "Scenario Blueprint Versions",
+        "operationId": "scenario_blueprint_versions_api_scenarios__scenario_id__blueprint_versions_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Blueprint"
+                  },
+                  "title": "Response Scenario Blueprint Versions Api Scenarios  Scenario Id  Blueprint Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compile": {
       "post": {
         "summary": "Compile Forms",
@@ -1066,6 +1196,7 @@
     "/api/scenario": {
       "get": {
         "summary": "Scenario",
+        "description": "The active scenario's workspace.",
         "operationId": "scenario_api_scenario_get",
         "responses": {
           "200": {
@@ -1084,6 +1215,7 @@
     "/api/reset": {
       "post": {
         "summary": "Reset",
+        "description": "Return the active scenario to its preset.",
         "operationId": "reset_api_reset_post",
         "responses": {
           "200": {
@@ -1630,8 +1762,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id",
-            "default": "demo-mathematics-v2"
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Id"
           },
           "title": {
             "$ref": "#/components/schemas/BilingualText"
@@ -1650,25 +1782,100 @@
           },
           "max_shared_families": {
             "type": "integer",
+            "maximum": 20.0,
             "minimum": 0.0,
             "title": "Max Shared Families",
             "default": 0
           },
           "max_shared_instances": {
             "type": "integer",
+            "maximum": 20.0,
             "minimum": 0.0,
             "title": "Max Shared Instances",
             "default": 0
+          },
+          "reserve_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Reserve Count",
+            "default": 2
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "id",
+          "title",
+          "slots",
+          "sitting",
+          "max_shared_families",
+          "max_shared_instances",
+          "reserve_count",
+          "version"
+        ],
+        "title": "Blueprint",
+        "description": "One stored version of a scenario's blueprint."
+      },
+      "BlueprintContent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,80}$",
+            "title": "Id"
+          },
+          "title": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintSlot"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Slots"
+          },
+          "sitting": {
+            "$ref": "#/components/schemas/Sitting"
+          },
+          "max_shared_families": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Families",
+            "default": 0
+          },
+          "max_shared_instances": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Shared Instances",
+            "default": 0
+          },
+          "reserve_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Reserve Count",
+            "default": 2
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
           "title",
           "slots",
           "sitting"
         ],
-        "title": "Blueprint"
+        "title": "BlueprintContent"
       },
       "BlueprintSlot": {
         "properties": {
@@ -1985,27 +2192,6 @@
             ],
             "title": "Mode",
             "default": "isolated"
-          },
-          "max_shared_families": {
-            "type": "integer",
-            "maximum": 20.0,
-            "minimum": 0.0,
-            "title": "Max Shared Families",
-            "default": 0
-          },
-          "max_shared_instances": {
-            "type": "integer",
-            "maximum": 20.0,
-            "minimum": 0.0,
-            "title": "Max Shared Instances",
-            "default": 0
-          },
-          "reserve_count": {
-            "type": "integer",
-            "maximum": 5.0,
-            "minimum": 0.0,
-            "title": "Reserve Count",
-            "default": 2
           },
           "seed": {
             "type": "integer",
@@ -5681,6 +5867,12 @@
       },
       "ScenarioResponse": {
         "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/ScenarioSummary"
+          },
+          "blueprint": {
+            "$ref": "#/components/schemas/Blueprint"
+          },
           "objectives": {
             "items": {
               "$ref": "#/components/schemas/Objective"
@@ -5782,6 +5974,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "scenario",
+          "blueprint",
           "objectives",
           "network",
           "sources",
@@ -5824,6 +6018,40 @@
           "replacement_ids"
         ],
         "title": "ScenarioState"
+      },
+      "ScenarioSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "preset": {
+            "type": "string",
+            "title": "Preset"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "issued": {
+            "type": "boolean",
+            "title": "Issued"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "preset",
+          "created_at",
+          "issued"
+        ],
+        "title": "ScenarioSummary"
       },
       "ScopeItem-Input": {
         "properties": {
