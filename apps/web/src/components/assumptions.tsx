@@ -7,7 +7,7 @@ export function AssumptionChecklist({ required, value, onChange }: { required: A
       <legend className="sr-only">Operational assumptions</legend>
       {required.map((name) => (
         <label key={name} className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.checked })} className="mt-1 accent-intaglio" />
+          <input type="checkbox" checked={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.checked })} className="mt-1 accent-ink" />
           {assumptionLabels[name]}
         </label>
       ))}

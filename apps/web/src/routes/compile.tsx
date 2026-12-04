@@ -22,7 +22,6 @@ const policyFields = [['max_shared_families', 'Shared families allowed between p
 type PolicyKey = (typeof policyFields)[number][0]
 
 function CompilePage() {
-  const t = useT()
   const { data } = useScenario()
   if (!data) return <Loading />
   // Keyed by scenario so unsaved policy edits never carry over to another scenario.
@@ -30,6 +29,7 @@ function CompilePage() {
 }
 
 function CompileWorkspace({ data }: { data: Scenario }) {
+  const t = useT()
   const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42 })
   // Edits to the blueprint policy; unedited fields show the latest blueprint version.
   const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})

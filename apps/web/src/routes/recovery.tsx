@@ -177,7 +177,7 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
               </label>
             )
           })}
-          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-oxblood-soft p-3 text-sm text-oxblood"><TriangleAlert className="mr-1 inline size-4" />{chosen.reason}</p>}
+          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert className="mr-1 inline size-4" />{chosen.reason}</p>}
           {chosen?.status === 'reserve_available' && <AssumptionChecklist required={chosen.required_assumptions} value={assumptions} onChange={setAssumptions} />}
           <Button disabled={chosen?.status !== 'reserve_available' || missing(chosen.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => {
             await api(`/recovery-plans/${chosen!.id}/apply`, { assumptions })
