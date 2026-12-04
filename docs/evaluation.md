@@ -160,7 +160,7 @@ Passing the gates is not a quality verdict. The gates keep arithmetically broken
 
 ## Studio gates (`evals/studio_gates.py`)
 
-Protocol: a Pydantic Evals dataset of 17 proposals in the shape the model returns, each with the checks it must fail. Each proposal goes through the schema validation and `assess()` that the authoring loop applies to every model attempt, for the Variation objective. Retrieval is fixed to the synthetic curriculum's variation section, and the inventory is the 24 approved demo families. No model is called. The 3 known-good proposals are the variation proposal from the backend tests, the same proposal with the answer written as a `{k}` placeholder (code writes the symbol k instead and records a note), and a version that samples the shown cost (code computes r = k*p instead and records a note). Each of the 14 known-bad proposals breaks one rule:
+Protocol: a Pydantic Evals dataset of 21 proposals in the shape the model returns, each with the checks it must fail. Each proposal goes through the schema validation and `assess()` that the authoring loop applies to every model attempt, for the Variation objective. Retrieval is fixed to the synthetic curriculum's variation section, and the inventory is the 24 approved demo families. No model is called. The 3 known-good proposals are the variation proposal from the backend tests, the same proposal with the answer written as a `{k}` placeholder (code writes the symbol k instead and records a note), and a version that samples the shown cost (code computes r = k*p instead and records a note). Each of the 18 known-bad proposals breaks one rule:
 
 | Known-bad proposal | Rule | Failing checks |
 |---|---|---|
@@ -172,14 +172,18 @@ Protocol: a Pydantic Evals dataset of 17 proposals in the shape the model return
 | Relation `r = k*q` | Only declared names | language |
 | `sqrt(k*p)` | No function calls | language |
 | Relation `r = 2*p` | The relation contains the answer | language |
-| "some money" in place of `RM{r}` | The stems show every given and computed value | language |
-| r sampled from 1–60 with `r = k/p` | Shown values are computed from the answer | instances, answers |
+| "some money" in place of `RM{r}` | The context shows every given and computed value | language |
+| r sampled from 1–60 with `r = k/p` | Shown values are computed from the answer | instances, answers, concealment |
 | k fixed at 2 | At least 20 combinations and 5 different answers | instances, answers |
-| A computed `s = k` shown in the stems | The answer stays hidden | concealment |
+| A computed `s = k` shown in the context | The answer stays hidden | concealment |
 | A copy of an approved family | No structural twin in the inventory | siblings, novelty |
 | The prompt's rectangle format example | Different from the prompt's format example | novelty |
+| The context adds "Calculate the cost." | The code-written question asks for the target | target |
+| The answer letter k in the context | The target symbol does not leak | leakage |
+| The answer unit set to km, not RM | The dimensions are consistent | units |
+| The context writes its own question | Only the code-written final sentence asks | target |
 
-Results, from `evals/studio-gates-results.json`: 3 of 3 known-good proposals accepted, with the 2 expected notes; 14 of 14 known-bad proposals rejected; the failing checks were exactly the expected ones in 17 of 17 cases, so the report's mismatch table is empty. The 17 cases took 3.9 s in total.
+Results, from `evals/studio-gates-results.json`: 3 of 3 known-good proposals accepted, with the 2 expected notes; 18 of 18 known-bad proposals rejected; the failing checks were exactly the expected ones in 21 of 21 cases, so the report's mismatch table is empty.
 
 | Check | Expected to fail | Observed failing | Observed where expected |
 |---|---:|---:|---:|
@@ -188,9 +192,12 @@ Results, from `evals/studio-gates-results.json`: 3 of 3 known-good proposals acc
 | citations | 1 | 1 | 1 |
 | instances | 2 | 2 | 2 |
 | answers | 2 | 2 | 2 |
-| concealment | 1 | 1 | 1 |
+| concealment | 2 | 2 | 2 |
 | siblings | 1 | 1 | 1 |
 | novelty | 2 | 2 | 2 |
+| target | 2 | 2 | 2 |
+| leakage | 1 | 1 | 1 |
+| units | 1 | 1 | 1 |
 
 These cases show that each gate rejects the failure it is built for and lets the known-good proposals through. They do not measure how often the model makes these mistakes; `evals/studio.py` measures live drafts.
 

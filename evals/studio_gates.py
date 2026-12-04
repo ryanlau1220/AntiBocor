@@ -34,13 +34,15 @@ from antibocor.studio.service import Proposal, assess  # noqa: E402
 from antibocor.studio.sources import DEFAULT_SOURCE, excerpt  # noqa: E402
 
 OBJECTIVE = OBJECTIVES[1]
-CHECKS = ("schema", "language", "citations", "instances", "answers", "concealment", "siblings", "novelty")
+CHECKS = ("schema", "language", "citations", "instances", "answers", "concealment", "siblings", "novelty",
+          "target", "leakage", "units", "consistency", "distractors", "working")
 # The variation proposal of apps/api/tests/test_studio.py.
-GOOD = {"answer": {"name": "k", "min": 2, "max": 9, "step": 1}, "givens": [{"name": "p", "min": 2, "max": 20, "step": 1}],
-        "computed": [{"name": "r", "expression": "k*p"}], "relation": "r = k*p", "show_relation": False,
-        "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-        "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-        "answer_unit": "RM", "source_chunk_ids": ["sec-2-variation"]}
+GOOD = {"answer": {"name": "k", "min": 2, "max": 9, "step": 1, "unit": "RM", "label_ms": "pemalar ubahan k", "label_en": "constant of variation k"},
+        "givens": [{"name": "p", "min": 2, "max": 20, "step": 1, "unit": None, "label_ms": "bilangan helaian", "label_en": "number of sheets"}],
+        "computed": [{"name": "r", "expression": "k*p", "unit": "RM", "label_ms": "kos", "label_en": "cost", "shown": True}], "relation": "r = k*p", "show_relation": False,
+        "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+        "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
+        "source_chunk_ids": ["sec-2-variation"]}
 # Retrieval is not under test: every case sees the variation section as the one retrieved chunk.
 _SECTION = next(chunk for chunk in DEFAULT_SOURCE.chunks if chunk.id == "sec-2-variation")
 RETRIEVED = [RetrievedChunk(chunk_id=_SECTION.id, code=_SECTION.code, page=_SECTION.page, heading=_SECTION.heading, excerpt=excerpt(_SECTION.text),
@@ -113,28 +115,37 @@ def gate_case(name: str, proposal: dict, failing: list[str], inventory: Literal[
                 metadata={"kind": "known-bad" if failing else "known-good"})
 
 
+_HELPER = {"name": "z", "expression": "p + 1", "unit": None, "label_ms": "nilai bantuan", "label_en": "helper value", "shown": False}
+_R_SAMPLED = {"name": "r", "min": 4, "max": 180, "step": 2, "unit": "RM", "label_ms": "kos", "label_en": "cost"}
+
 CASES = [
     gate_case("printing cost varies directly", GOOD, []),
     # assess() notes "Code wrote the answer as the symbol k instead of a value placeholder."
-    gate_case("answer placeholder written as its symbol", {**GOOD, "stem_ms": GOOD["stem_ms"] + " {k}", "stem_en": GOOD["stem_en"] + " {k}"}, []),
+    gate_case("answer placeholder written as its symbol", {**GOOD, "context_ms": GOOD["context_ms"] + " {k}", "context_en": GOOD["context_en"] + " {k}"}, []),
     # assess() notes "Code computes r = k*p from the relation instead of sampling it."
-    gate_case("sampled value computed by code", {**GOOD, "givens": GOOD["givens"] + [{"name": "r", "min": 4, "max": 180, "step": 2}], "computed": [{"name": "z", "expression": "p + 1"}]}, []),
+    gate_case("sampled value computed by code", {**GOOD, "givens": GOOD["givens"] + [_R_SAMPLED], "computed": [_HELPER]}, []),
     gate_case("extra field", {**GOOD, "family_id": "injected"}, ["schema"]),
     gate_case("code in the relation", {**GOOD, "relation": "__import__('os')"}, ["schema"]),
     gate_case("missing fields", {"answer": GOOD["answer"]}, ["schema"]),
     gate_case("no citation", {**GOOD, "source_chunk_ids": []}, ["schema"]),
     gate_case("source not retrieved", {**GOOD, "source_chunk_ids": ["sec-3-consumer"]}, ["citations"]),
     gate_case("undeclared name", {**GOOD, "relation": "r = k*q"}, ["language"]),
-    gate_case("function call", {**GOOD, "computed": [{"name": "r", "expression": "sqrt(k*p)"}], "relation": "r = sqrt(k*p)"}, ["language"]),
+    gate_case("function call", {**GOOD, "computed": [{"name": "r", "expression": "sqrt(k*p)", "unit": "RM", "label_ms": "kos", "label_en": "cost", "shown": True}], "relation": "r = sqrt(k*p)"}, ["language"]),
     gate_case("answer missing from the relation", {**GOOD, "relation": "r = 2*p"}, ["language"]),
-    gate_case("stem hides a shown value", {**GOOD, "stem_ms": GOOD["stem_ms"].replace("RM{r}", "sejumlah wang"), "stem_en": GOOD["stem_en"].replace("RM{r}", "some money")}, ["language"]),
-    gate_case("shown values sampled, not computed", {**GOOD, "relation": "r = k/p", "computed": [{"name": "z", "expression": "p + 1"}],
-                                                     "givens": GOOD["givens"] + [{"name": "r", "min": 1, "max": 60, "step": 1}]}, ["instances", "answers", "concealment"]),
-    gate_case("too few combinations", {**GOOD, "answer": {"name": "k", "min": 2, "max": 2, "step": 1}}, ["instances", "answers"]),
-    gate_case("answer shown as a value", {**GOOD, "computed": GOOD["computed"] + [{"name": "s", "expression": "k"}], "stem_ms": GOOD["stem_ms"] + " ({s})",
-                                          "stem_en": GOOD["stem_en"] + " ({s})"}, ["concealment"]),
+    gate_case("context hides a shown value", {**GOOD, "context_ms": GOOD["context_ms"].replace("RM{r}", "sejumlah wang"), "context_en": GOOD["context_en"].replace("RM{r}", "some money")}, ["language"]),
+    gate_case("shown values sampled, not computed", {**GOOD, "relation": "r = k/p", "computed": [_HELPER], "givens": GOOD["givens"] + [{**_R_SAMPLED, "min": 1, "max": 60, "step": 1}]},
+              ["instances", "answers", "concealment"]),
+    gate_case("too few combinations", {**GOOD, "answer": {**GOOD["answer"], "min": 2, "max": 2}}, ["instances", "answers"]),
+    gate_case("answer shown as a value", {**GOOD, "computed": GOOD["computed"] + [{"name": "s", "expression": "k", "unit": "RM", "label_ms": "nilai s", "label_en": "value s", "shown": True}],
+                                          "context_ms": GOOD["context_ms"] + " ({s})", "context_en": GOOD["context_en"] + " ({s})"}, ["concealment"]),
     gate_case("copy of an approved family", GOOD, ["siblings", "novelty"], inventory="with_copy"),
     gate_case("the prompt's format example", {**gates.PROMPT_EXAMPLE, "source_chunk_ids": ["sec-2-variation"]}, ["novelty"]),
+    # ExamIR 4.0 wrong-target drafts: each passed the old gates but asks the wrong thing.
+    gate_case("context asks for a given", {**GOOD, "context_ms": GOOD["context_ms"] + " Hitung kos.", "context_en": GOOD["context_en"] + " Calculate the cost."}, ["target"]),
+    gate_case("answer letter in the context", {**GOOD, "answer": {**GOOD["answer"], "label_ms": "nilai jualan", "label_en": "sale value"},
+                                                "context_ms": GOOD["context_ms"] + " Nilai k diberi.", "context_en": GOOD["context_en"] + " Value k given."}, ["leakage"]),
+    gate_case("asked unit differs from the target", {**GOOD, "answer": {**GOOD["answer"], "unit": "km"}}, ["units"]),
+    gate_case("context asks its own question", {**GOOD, "context_ms": "Hitung sesuatu. " + GOOD["context_ms"], "context_en": "Calculate something. " + GOOD["context_en"]}, ["target"]),
 ]
 
 

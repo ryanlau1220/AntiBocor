@@ -9,27 +9,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -53,7 +62,11 @@
      "answers": "8 different answers occur",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -95,8 +108,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.1150067249982385,
-   "total_duration": 0.1159660816192627,
+   "task_duration": 0.8750027659989428,
+   "total_duration": 0.8763558864593506,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -110,27 +123,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai. {k}",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet. {k}",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. {k}",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. {k}",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -154,7 +176,11 @@
      "answers": "8 different answers occur",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": [
@@ -198,8 +224,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.11316865599656012,
-   "total_duration": 0.11346912384033203,
+   "task_duration": 0.4819568660022924,
+   "total_duration": 0.4824941158294678,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -213,33 +239,45 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       },
       {
        "name": "r",
        "min": 4,
        "max": 180,
-       "step": 2
+       "step": 2,
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost"
       }
      ],
      "computed": [
       {
        "name": "z",
-       "expression": "p + 1"
+       "expression": "p + 1",
+       "unit": null,
+       "label_ms": "nilai bantuan",
+       "label_en": "helper value",
+       "shown": false
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -263,7 +301,11 @@
      "answers": "8 different answers occur",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": [
@@ -307,8 +349,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.8694403979970957,
-   "total_duration": 0.8697590827941895,
+   "task_duration": 3.7090117019979516,
+   "total_duration": 3.709520101547241,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -322,27 +364,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ],
@@ -407,8 +458,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.00032441800431115553,
-   "total_duration": 0.0004901885986328125,
+   "task_duration": 0.0005982650036457926,
+   "total_duration": 0.0008752346038818359,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -422,27 +473,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "__import__('os')",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -506,8 +566,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.0005280049954308197,
-   "total_duration": 0.0007212162017822266,
+   "task_duration": 0.0003693390026455745,
+   "total_duration": 0.00054931640625,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -521,7 +581,10 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      }
     },
     "inventory": "demo"
@@ -583,8 +646,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.00022030000400263816,
-   "total_duration": 0.0003535747528076172,
+   "task_duration": 0.00033713200537022203,
+   "total_duration": 0.0005719661712646484,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -598,27 +661,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": []
     },
     "inventory": "demo"
@@ -680,8 +752,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.00018930099759018049,
-   "total_duration": 0.00031828880310058594,
+   "task_duration": 0.0003294529888080433,
+   "total_duration": 0.0004916191101074219,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -695,27 +767,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-3-consumer"
      ]
@@ -743,7 +824,11 @@
      "answers": "8 different answers occur",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -785,8 +870,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.11978983400331344,
-   "total_duration": 0.12009143829345703,
+   "task_duration": 0.24433327300357632,
+   "total_duration": 0.24487590789794922,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -800,27 +885,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*q",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -885,8 +979,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.000717830000212416,
-   "total_duration": 0.0009028911590576172,
+   "task_duration": 0.0012200429919175804,
+   "total_duration": 0.0016188621520996094,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -900,27 +994,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "sqrt(k*p)"
+       "expression": "sqrt(k*p)",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = sqrt(k*p)",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -985,8 +1088,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.0003523380000842735,
-   "total_duration": 0.0005636215209960938,
+   "task_duration": 0.0007253980002133176,
+   "total_duration": 0.0011348724365234375,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1000,27 +1103,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = 2*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1085,42 +1197,51 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.001372370999888517,
-   "total_duration": 0.0015261173248291016,
+   "task_duration": 0.0018005269957939163,
+   "total_duration": 0.0021123886108398438,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
    "evaluator_failures": []
   },
   {
-   "name": "stem hides a shown value",
+   "name": "context hides a shown value",
    "inputs": {
     "proposal": {
      "answer": {
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga sejumlah wang. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost some money. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga sejumlah wang.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost some money.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1185,8 +1306,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.00043028800428146496,
-   "total_duration": 0.0007917881011962891,
+   "task_duration": 0.0005751739954575896,
+   "total_duration": 0.0008568763732910156,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1200,33 +1321,45 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       },
       {
        "name": "r",
        "min": 1,
        "max": 60,
-       "step": 1
+       "step": 1,
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost"
       }
      ],
      "computed": [
       {
        "name": "z",
-       "expression": "p + 1"
+       "expression": "p + 1",
+       "unit": null,
+       "label_ms": "nilai bantuan",
+       "label_en": "helper value",
+       "shown": false
       }
      ],
      "relation": "r = k/p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1240,23 +1373,29 @@
     "passed": false,
     "failed": [
      "instances",
-     "answers"
+     "answers",
+     "concealment"
     ]
    },
    "output": {
     "passed": false,
     "failed": [
      "instances",
-     "answers"
+     "answers",
+     "concealment"
     ],
     "details": {
      "language": "The relation, values and both stems follow every rule",
      "citations": "Cites sec-2-variation",
      "instances": "Only 1 of 400 sampled combinations give one positive whole-number answer; compute the shown values from the answer instead of sampling them.",
      "answers": "Fewer than 5 different answers occur; widen the parameter ranges.",
-     "concealment": "The answer differs from every shown number in 1 of 3 samples",
+     "concealment": "The answer appears among the shown numbers in 2 of 3 samples; review the quantities and question wording.",
      "siblings": "No family in the inventory has the same structure and wording",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -1298,8 +1437,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 2.0874215360017843,
-   "total_duration": 2.087833881378174,
+   "task_duration": 6.35776855100994,
+   "total_duration": 6.358459711074829,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1313,27 +1452,36 @@
       "name": "k",
       "min": 2,
       "max": 2,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1363,7 +1511,11 @@
      "answers": "Fewer than 5 different answers occur; widen the parameter ranges.",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -1405,8 +1557,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.030845058005070314,
-   "total_duration": 0.03125476837158203,
+   "task_duration": 0.20668261899845675,
+   "total_duration": 0.20823001861572266,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1420,31 +1572,44 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       },
       {
        "name": "s",
-       "expression": "k"
+       "expression": "k",
+       "unit": "RM",
+       "label_ms": "nilai s",
+       "label_en": "value s",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai. ({s})",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet. ({s})",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. ({s})",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. ({s})",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1470,9 +1635,13 @@
      "citations": "Cites sec-2-variation",
      "instances": "152 of 152 sampled combinations give one positive whole-number answer",
      "answers": "8 different answers occur",
-     "concealment": "The answer appears among the shown numbers; the question would give itself away.",
+     "concealment": "The answer appears among the shown numbers in 3 of 3 samples; review the quantities and question wording.",
      "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
-     "novelty": "No existing family or the prompt example combines this structure with similar wording"
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -1514,8 +1683,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.18888308299938217,
-   "total_duration": 0.1891791820526123,
+   "task_duration": 1.1259994720021496,
+   "total_duration": 1.1265592575073242,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1529,27 +1698,36 @@
       "name": "k",
       "min": 2,
       "max": 9,
-      "step": 1
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
      },
      "givens": [
       {
        "name": "p",
        "min": 2,
        "max": 20,
-       "step": 1
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
       }
      ],
      "computed": [
       {
        "name": "r",
-       "expression": "k*p"
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
       }
      ],
      "relation": "r = k*p",
      "show_relation": false,
-     "stem_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Cari pemalar ubahan k, dalam RM sehelai.",
-     "stem_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Find the constant of variation k, in RM per sheet.",
-     "answer_unit": "RM",
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1579,7 +1757,11 @@
      "answers": "8 different answers occur",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "Same structure and wording as ai.variation.009; write a different question.",
-     "novelty": "Too close to ai.variation.009: same structure and similar wording. Change the situation, the quantities and the wording."
+     "novelty": "Too close to ai.variation.009: same structure and similar wording. Change the situation, the quantities and the wording.",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -1621,8 +1803,8 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.1219239300044137,
-   "total_duration": 0.12224578857421875,
+   "task_duration": 0.978091406999738,
+   "total_duration": 0.9786255359649658,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1636,27 +1818,36 @@
       "name": "w",
       "min": 2,
       "max": 15,
-      "step": 1
+      "step": 1,
+      "unit": "cm",
+      "label_ms": "lebar segi empat",
+      "label_en": "width of the rectangle"
      },
      "givens": [
       {
        "name": "l",
        "min": 16,
        "max": 40,
-       "step": 1
+       "step": 1,
+       "unit": "cm",
+       "label_ms": "panjang segi empat",
+       "label_en": "length of the rectangle"
       }
      ],
      "computed": [
       {
        "name": "p",
-       "expression": "2*(l + w)"
+       "expression": "2*(l + w)",
+       "unit": "cm",
+       "label_ms": "perimeter",
+       "label_en": "perimeter",
+       "shown": true
       }
      ],
      "relation": "2*(l + w) = p",
      "show_relation": false,
-     "stem_ms": "Sebuah segi empat tepat mempunyai panjang {l} cm dan perimeter {p} cm. Hitung lebar, dalam cm, segi empat tepat itu.",
-     "stem_en": "A rectangle has a length of {l} cm and a perimeter of {p} cm. Calculate its width, in cm.",
-     "answer_unit": "cm",
+     "context_ms": "Sebuah segi empat tepat mempunyai panjang {l} cm dan perimeter {p} cm.",
+     "context_en": "A rectangle has a length of {l} cm and a perimeter of {p} cm.",
      "source_chunk_ids": [
       "sec-2-variation"
      ]
@@ -1684,7 +1875,11 @@
      "answers": "14 different answers occur",
      "concealment": "The answer differs from every shown number in 3 of 3 samples",
      "siblings": "No family in the inventory has the same structure and wording",
-     "novelty": "Too close to example: same structure and similar wording. Change the situation, the quantities and the wording."
+     "novelty": "Too close to example: same structure and similar wording. Change the situation, the quantities and the wording.",
+     "target": "Both stems ask for width of the rectangle",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
     },
     "family_built": true,
     "notes": []
@@ -1726,8 +1921,480 @@
      "evaluator_version": null
     }
    },
-   "task_duration": 0.396561579000263,
-   "total_duration": 0.3968682289123535,
+   "task_duration": 1.62781128899951,
+   "total_duration": 1.6282660961151123,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "context asks for a given",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Hitung kos.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Calculate the cost.",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "target"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "target"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "An earlier sentence already asks a question; let the final sentence ask for the target.",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.4798252830078127,
+   "total_duration": 0.48061275482177734,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "answer letter in the context",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "nilai jualan",
+      "label_en": "sale value"
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}. Nilai k diberi.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}. Value k given.",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "leakage"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "leakage"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for sale value",
+     "leakage": "The target symbol k appears before the question; it should only be asked for at the end.",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.16715426299197134,
+   "total_duration": 0.16753911972045898,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "asked unit differs from the target",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1,
+      "unit": "km",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "context_ms": "Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "units"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "units"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "Both stems ask for constant of variation k",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "The expression for r is not dimensionally consistent with its unit.",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.17508610599907115,
+   "total_duration": 0.17544198036193848,
+   "source_case_name": null,
+   "trace_id": null,
+   "span_id": null,
+   "evaluator_failures": []
+  },
+  {
+   "name": "context asks its own question",
+   "inputs": {
+    "proposal": {
+     "answer": {
+      "name": "k",
+      "min": 2,
+      "max": 9,
+      "step": 1,
+      "unit": "RM",
+      "label_ms": "pemalar ubahan k",
+      "label_en": "constant of variation k"
+     },
+     "givens": [
+      {
+       "name": "p",
+       "min": 2,
+       "max": 20,
+       "step": 1,
+       "unit": null,
+       "label_ms": "bilangan helaian",
+       "label_en": "number of sheets"
+      }
+     ],
+     "computed": [
+      {
+       "name": "r",
+       "expression": "k*p",
+       "unit": "RM",
+       "label_ms": "kos",
+       "label_en": "cost",
+       "shown": true
+      }
+     ],
+     "relation": "r = k*p",
+     "show_relation": false,
+     "context_ms": "Hitung sesuatu. Kos mencetak berubah secara langsung dengan bilangan helaian. {p} helai berharga RM{r}.",
+     "context_en": "Calculate something. The cost of printing varies directly as the number of sheets. {p} sheets cost RM{r}.",
+     "source_chunk_ids": [
+      "sec-2-variation"
+     ]
+    },
+    "inventory": "demo"
+   },
+   "metadata": {
+    "kind": "known-bad"
+   },
+   "expected_output": {
+    "passed": false,
+    "failed": [
+     "target"
+    ]
+   },
+   "output": {
+    "passed": false,
+    "failed": [
+     "target"
+    ],
+    "details": {
+     "language": "The relation, values and both stems follow every rule",
+     "citations": "Cites sec-2-variation",
+     "instances": "152 of 152 sampled combinations give one positive whole-number answer",
+     "answers": "8 different answers occur",
+     "concealment": "The answer differs from every shown number in 3 of 3 samples",
+     "siblings": "Shares its arithmetic structure with demo.variation.005, but the wording differs",
+     "novelty": "No existing family or the prompt example combines this structure with similar wording",
+     "target": "An earlier sentence already asks a question; let the final sentence ask for the target.",
+     "leakage": "The target symbol and placeholder appear only where the question asks for the target",
+     "units": "Every expression is dimensionally consistent and the asked unit matches the target",
+     "consistency": "Shown quantities have distinct labels and both stems state the same numbers"
+    },
+    "family_built": true,
+    "notes": []
+   },
+   "metrics": {},
+   "attributes": {},
+   "scores": {},
+   "labels": {
+    "result": {
+     "name": "result",
+     "value": "rejected",
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "assertions": {
+    "verdict": {
+     "name": "verdict",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    },
+    "failing_checks": {
+     "name": "failing_checks",
+     "value": true,
+     "reason": null,
+     "source": {
+      "name": "gates_match",
+      "arguments": null
+     },
+     "evaluator_version": null
+    }
+   },
+   "task_duration": 0.18740553899260703,
+   "total_duration": 0.18775010108947754,
    "source_case_name": null,
    "trace_id": null,
    "span_id": null,
@@ -1753,13 +2420,13 @@
     ],
     [
      "known-bad rejected",
-     14,
-     14
+     18,
+     18
     ],
     [
      "failing checks exactly as expected",
-     17,
-     17
+     21,
+     21
     ]
    ]
   },
@@ -1806,9 +2473,9 @@
     ],
     [
      "concealment",
-     1,
-     1,
-     1
+     2,
+     2,
+     2
     ],
     [
      "siblings",
@@ -1821,6 +2488,42 @@
      2,
      2,
      2
+    ],
+    [
+     "target",
+     2,
+     2,
+     2
+    ],
+    [
+     "leakage",
+     1,
+     1,
+     1
+    ],
+    [
+     "units",
+     1,
+     1,
+     1
+    ],
+    [
+     "consistency",
+     0,
+     0,
+     0
+    ],
+    [
+     "distractors",
+     0,
+     0,
+     0
+    ],
+    [
+     "working",
+     0,
+     0,
+     0
     ]
    ]
   },
