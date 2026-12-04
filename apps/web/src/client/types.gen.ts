@@ -1649,10 +1649,20 @@ export type Network = {
      * Batches
      */
     batches: Array<Batch>;
+};
+
+/**
+ * NewScenario
+ */
+export type NewScenario = {
     /**
-     * Reserve Storage Site Id
+     * Name
      */
-    reserve_storage_site_id: string;
+    name: string;
+    /**
+     * Preset
+     */
+    preset: 'quick' | 'school' | 'state' | 'national';
 };
 
 /**
@@ -2181,6 +2191,24 @@ export type PlanRequest = {
 };
 
 /**
+ * PresetSummary
+ */
+export type PresetSummary = {
+    /**
+     * Id
+     */
+    id: 'quick' | 'school' | 'state' | 'national';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description: string;
+};
+
+/**
  * Preview
  */
 export type Preview = {
@@ -2630,6 +2658,16 @@ export type RunAgentInput = {
 };
 
 /**
+ * ScenarioName
+ */
+export type ScenarioName = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * ScenarioResponse
  */
 export type ScenarioResponse = {
@@ -2639,7 +2677,7 @@ export type ScenarioResponse = {
      * Objectives
      */
     objectives: Array<Objective>;
-    network: Network;
+    network: WorkspaceNetwork;
     /**
      * Sources
      */
@@ -2724,6 +2762,10 @@ export type ScenarioSummary = {
      * Issued
      */
     issued: boolean;
+    /**
+     * Active
+     */
+    active: boolean;
     [key: string]: unknown;
 };
 
@@ -3366,6 +3408,24 @@ export type VideoInputContent = {
      */
     metadata?: unknown | null;
     [key: string]: unknown;
+};
+
+/**
+ * WorkspaceNetwork
+ */
+export type WorkspaceNetwork = {
+    /**
+     * Storage Sites
+     */
+    storage_sites: Array<StorageSite>;
+    /**
+     * Batches
+     */
+    batches: Array<Batch>;
+    /**
+     * Reserve Storage Site Id
+     */
+    reserve_storage_site_id: string;
 };
 
 export type EvidenceApiEvidencePostData = {
@@ -4140,6 +4200,187 @@ export type FormValidationReportApiFormsFormIdValidationReportGetResponses = {
 };
 
 export type FormValidationReportApiFormsFormIdValidationReportGetResponse = FormValidationReportApiFormsFormIdValidationReportGetResponses[keyof FormValidationReportApiFormsFormIdValidationReportGetResponses];
+
+export type PresetsApiPresetsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/presets';
+};
+
+export type PresetsApiPresetsGetResponses = {
+    /**
+     * Response Presets Api Presets Get
+     *
+     * Successful Response
+     */
+    200: Array<PresetSummary>;
+};
+
+export type PresetsApiPresetsGetResponse = PresetsApiPresetsGetResponses[keyof PresetsApiPresetsGetResponses];
+
+export type ScenariosApiScenariosGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/scenarios';
+};
+
+export type ScenariosApiScenariosGetResponses = {
+    /**
+     * Response Scenarios Api Scenarios Get
+     *
+     * Successful Response
+     */
+    200: Array<ScenarioSummary>;
+};
+
+export type ScenariosApiScenariosGetResponse = ScenariosApiScenariosGetResponses[keyof ScenariosApiScenariosGetResponses];
+
+export type CreateScenarioApiScenariosPostData = {
+    body: NewScenario;
+    path?: never;
+    query?: never;
+    url: '/api/scenarios';
+};
+
+export type CreateScenarioApiScenariosPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateScenarioApiScenariosPostError = CreateScenarioApiScenariosPostErrors[keyof CreateScenarioApiScenariosPostErrors];
+
+export type CreateScenarioApiScenariosPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScenarioSummary;
+};
+
+export type CreateScenarioApiScenariosPostResponse = CreateScenarioApiScenariosPostResponses[keyof CreateScenarioApiScenariosPostResponses];
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostData = {
+    body: ScenarioName;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/duplicate';
+};
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostError = DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors[keyof DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors];
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScenarioSummary;
+};
+
+export type DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponse = DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses[keyof DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses];
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/activate';
+};
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostError = ActivateScenarioApiScenariosScenarioIdActivatePostErrors[keyof ActivateScenarioApiScenariosScenarioIdActivatePostErrors];
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScenarioSummary;
+};
+
+export type ActivateScenarioApiScenariosScenarioIdActivatePostResponse = ActivateScenarioApiScenariosScenarioIdActivatePostResponses[keyof ActivateScenarioApiScenariosScenarioIdActivatePostResponses];
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetData = {
+    body?: never;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/network';
+};
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetError = ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors[keyof ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors];
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Network;
+};
+
+export type ScenarioNetworkApiScenariosScenarioIdNetworkGetResponse = ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses[keyof ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses];
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutData = {
+    body: Network;
+    path: {
+        /**
+         * Scenario Id
+         */
+        scenario_id: string;
+    };
+    query?: never;
+    url: '/api/scenarios/{scenario_id}/network';
+};
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutError = ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors[keyof ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors];
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: Network;
+};
+
+export type ReplaceNetworkApiScenariosScenarioIdNetworkPutResponse = ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses[keyof ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses];
 
 export type HealthApiHealthGetData = {
     body?: never;

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApplyPlanApiRecoveryPlansPlanIdApplyPostData, ApplyPlanApiRecoveryPlansPlanIdApplyPostErrors, ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses, ApproveDraftApiDraftsDraftIdApprovePostData, ApproveDraftApiDraftsDraftIdApprovePostErrors, ApproveDraftApiDraftsDraftIdApprovePostResponses, CompilationManifestApiCompilationsCompilationIdManifestGetData, CompilationManifestApiCompilationsCompilationIdManifestGetErrors, CompilationManifestApiCompilationsCompilationIdManifestGetResponses, CompileFormsApiCompilePostData, CompileFormsApiCompilePostErrors, CompileFormsApiCompilePostResponses, ConfirmApiIncidentsIncidentIdConfirmPostData, ConfirmApiIncidentsIncidentIdConfirmPostErrors, ConfirmApiIncidentsIncidentIdConfirmPostResponses, DemoEvidenceApiDemoEvidenceKindGetData, DemoEvidenceApiDemoEvidenceKindGetErrors, DemoEvidenceApiDemoEvidenceKindGetResponses, DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetData, DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetErrors, DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetResponses, EvidenceApiEvidencePostData, EvidenceApiEvidencePostErrors, EvidenceApiEvidencePostResponses, ForensicsAgentRunApiAgentsForensicsRunPostData, ForensicsAgentRunApiAgentsForensicsRunPostErrors, ForensicsAgentRunApiAgentsForensicsRunPostResponses, FormValidationReportApiFormsFormIdValidationReportGetData, FormValidationReportApiFormsFormIdValidationReportGetErrors, FormValidationReportApiFormsFormIdValidationReportGetResponses, HealthApiHealthGetData, HealthApiHealthGetResponses, ImportSourceApiSourcesImportPostData, ImportSourceApiSourcesImportPostErrors, ImportSourceApiSourcesImportPostResponses, IncludeApiIncidentsIncidentIdIncludePostData, IncludeApiIncidentsIncidentIdIncludePostErrors, IncludeApiIncidentsIncidentIdIncludePostResponses, MakePlanApiIncidentsIncidentIdPlanPostData, MakePlanApiIncidentsIncidentIdPlanPostErrors, MakePlanApiIncidentsIncidentIdPlanPostResponses, MarkingSchemeApiFormsFormIdMarkingSchemeGetData, MarkingSchemeApiFormsFormIdMarkingSchemeGetErrors, MarkingSchemeApiFormsFormIdMarkingSchemeGetResponses, OriginalEvidenceApiIncidentsIncidentIdEvidenceGetData, OriginalEvidenceApiIncidentsIncidentIdEvidenceGetErrors, OriginalEvidenceApiIncidentsIncidentIdEvidenceGetResponses, PaperApiFormsFormIdPaperGetData, PaperApiFormsFormIdPaperGetErrors, PaperApiFormsFormIdPaperGetResponses, PreviewDraftApiDraftsDraftIdPreviewPostData, PreviewDraftApiDraftsDraftIdPreviewPostErrors, PreviewDraftApiDraftsDraftIdPreviewPostResponses, PreviewImpactApiIncidentsIncidentIdImpactPreviewPostData, PreviewImpactApiIncidentsIncidentIdImpactPreviewPostErrors, PreviewImpactApiIncidentsIncidentIdImpactPreviewPostResponses, RecompilePlanApiIncidentsIncidentIdRecompilePostData, RecompilePlanApiIncidentsIncidentIdRecompilePostErrors, RecompilePlanApiIncidentsIncidentIdRecompilePostResponses, RejectDraftApiDraftsDraftIdRejectPostData, RejectDraftApiDraftsDraftIdRejectPostErrors, RejectDraftApiDraftsDraftIdRejectPostResponses, ReplayCompilationApiCompilationsCompilationIdReplayPostData, ReplayCompilationApiCompilationsCompilationIdReplayPostErrors, ReplayCompilationApiCompilationsCompilationIdReplayPostResponses, ResetApiResetPostData, ResetApiResetPostResponses, ReviseDraftApiDraftsDraftIdRevisionsPostData, ReviseDraftApiDraftsDraftIdRevisionsPostErrors, ReviseDraftApiDraftsDraftIdRevisionsPostResponses, SaveBlueprintApiScenariosScenarioIdBlueprintPostData, SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors, SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses, ScenarioApiScenarioGetData, ScenarioApiScenarioGetResponses, ScenarioBlueprintApiScenariosScenarioIdBlueprintGetData, ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors, ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses, ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetData, ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors, ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses, StudioAgentRunApiAgentsStudioRunPostData, StudioAgentRunApiAgentsStudioRunPostErrors, StudioAgentRunApiAgentsStudioRunPostResponses, StudioReviewRunApiAgentsStudioReviewPostData, StudioReviewRunApiAgentsStudioReviewPostErrors, StudioReviewRunApiAgentsStudioReviewPostResponses } from './types.gen';
+import type { ActivateScenarioApiScenariosScenarioIdActivatePostData, ActivateScenarioApiScenariosScenarioIdActivatePostErrors, ActivateScenarioApiScenariosScenarioIdActivatePostResponses, ApplyPlanApiRecoveryPlansPlanIdApplyPostData, ApplyPlanApiRecoveryPlansPlanIdApplyPostErrors, ApplyPlanApiRecoveryPlansPlanIdApplyPostResponses, ApproveDraftApiDraftsDraftIdApprovePostData, ApproveDraftApiDraftsDraftIdApprovePostErrors, ApproveDraftApiDraftsDraftIdApprovePostResponses, CompilationManifestApiCompilationsCompilationIdManifestGetData, CompilationManifestApiCompilationsCompilationIdManifestGetErrors, CompilationManifestApiCompilationsCompilationIdManifestGetResponses, CompileFormsApiCompilePostData, CompileFormsApiCompilePostErrors, CompileFormsApiCompilePostResponses, ConfirmApiIncidentsIncidentIdConfirmPostData, ConfirmApiIncidentsIncidentIdConfirmPostErrors, ConfirmApiIncidentsIncidentIdConfirmPostResponses, CreateScenarioApiScenariosPostData, CreateScenarioApiScenariosPostErrors, CreateScenarioApiScenariosPostResponses, DemoEvidenceApiDemoEvidenceKindGetData, DemoEvidenceApiDemoEvidenceKindGetErrors, DemoEvidenceApiDemoEvidenceKindGetResponses, DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetData, DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetErrors, DerivedEvidenceApiIncidentsIncidentIdDerivedPassNameGetResponses, DuplicateScenarioApiScenariosScenarioIdDuplicatePostData, DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors, DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses, EvidenceApiEvidencePostData, EvidenceApiEvidencePostErrors, EvidenceApiEvidencePostResponses, ForensicsAgentRunApiAgentsForensicsRunPostData, ForensicsAgentRunApiAgentsForensicsRunPostErrors, ForensicsAgentRunApiAgentsForensicsRunPostResponses, FormValidationReportApiFormsFormIdValidationReportGetData, FormValidationReportApiFormsFormIdValidationReportGetErrors, FormValidationReportApiFormsFormIdValidationReportGetResponses, HealthApiHealthGetData, HealthApiHealthGetResponses, ImportSourceApiSourcesImportPostData, ImportSourceApiSourcesImportPostErrors, ImportSourceApiSourcesImportPostResponses, IncludeApiIncidentsIncidentIdIncludePostData, IncludeApiIncidentsIncidentIdIncludePostErrors, IncludeApiIncidentsIncidentIdIncludePostResponses, MakePlanApiIncidentsIncidentIdPlanPostData, MakePlanApiIncidentsIncidentIdPlanPostErrors, MakePlanApiIncidentsIncidentIdPlanPostResponses, MarkingSchemeApiFormsFormIdMarkingSchemeGetData, MarkingSchemeApiFormsFormIdMarkingSchemeGetErrors, MarkingSchemeApiFormsFormIdMarkingSchemeGetResponses, OriginalEvidenceApiIncidentsIncidentIdEvidenceGetData, OriginalEvidenceApiIncidentsIncidentIdEvidenceGetErrors, OriginalEvidenceApiIncidentsIncidentIdEvidenceGetResponses, PaperApiFormsFormIdPaperGetData, PaperApiFormsFormIdPaperGetErrors, PaperApiFormsFormIdPaperGetResponses, PresetsApiPresetsGetData, PresetsApiPresetsGetResponses, PreviewDraftApiDraftsDraftIdPreviewPostData, PreviewDraftApiDraftsDraftIdPreviewPostErrors, PreviewDraftApiDraftsDraftIdPreviewPostResponses, PreviewImpactApiIncidentsIncidentIdImpactPreviewPostData, PreviewImpactApiIncidentsIncidentIdImpactPreviewPostErrors, PreviewImpactApiIncidentsIncidentIdImpactPreviewPostResponses, RecompilePlanApiIncidentsIncidentIdRecompilePostData, RecompilePlanApiIncidentsIncidentIdRecompilePostErrors, RecompilePlanApiIncidentsIncidentIdRecompilePostResponses, RejectDraftApiDraftsDraftIdRejectPostData, RejectDraftApiDraftsDraftIdRejectPostErrors, RejectDraftApiDraftsDraftIdRejectPostResponses, ReplaceNetworkApiScenariosScenarioIdNetworkPutData, ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors, ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses, ReplayCompilationApiCompilationsCompilationIdReplayPostData, ReplayCompilationApiCompilationsCompilationIdReplayPostErrors, ReplayCompilationApiCompilationsCompilationIdReplayPostResponses, ResetApiResetPostData, ResetApiResetPostResponses, ReviseDraftApiDraftsDraftIdRevisionsPostData, ReviseDraftApiDraftsDraftIdRevisionsPostErrors, ReviseDraftApiDraftsDraftIdRevisionsPostResponses, SaveBlueprintApiScenariosScenarioIdBlueprintPostData, SaveBlueprintApiScenariosScenarioIdBlueprintPostErrors, SaveBlueprintApiScenariosScenarioIdBlueprintPostResponses, ScenarioApiScenarioGetData, ScenarioApiScenarioGetResponses, ScenarioBlueprintApiScenariosScenarioIdBlueprintGetData, ScenarioBlueprintApiScenariosScenarioIdBlueprintGetErrors, ScenarioBlueprintApiScenariosScenarioIdBlueprintGetResponses, ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetData, ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetErrors, ScenarioBlueprintVersionsApiScenariosScenarioIdBlueprintVersionsGetResponses, ScenarioNetworkApiScenariosScenarioIdNetworkGetData, ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors, ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses, ScenariosApiScenariosGetData, ScenariosApiScenariosGetResponses, StudioAgentRunApiAgentsStudioRunPostData, StudioAgentRunApiAgentsStudioRunPostErrors, StudioAgentRunApiAgentsStudioRunPostResponses, StudioReviewRunApiAgentsStudioReviewPostData, StudioReviewRunApiAgentsStudioReviewPostErrors, StudioReviewRunApiAgentsStudioReviewPostResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -286,6 +286,68 @@ export const markingSchemeApiFormsFormIdMarkingSchemeGet = <ThrowOnError extends
  * Re-check one paper against its compilation and, while it is in use, every other paper in use.
  */
 export const formValidationReportApiFormsFormIdValidationReportGet = <ThrowOnError extends boolean = false>(options: Options<FormValidationReportApiFormsFormIdValidationReportGetData, ThrowOnError>): RequestResult<FormValidationReportApiFormsFormIdValidationReportGetResponses, FormValidationReportApiFormsFormIdValidationReportGetErrors, ThrowOnError> => (options.client ?? client).get<FormValidationReportApiFormsFormIdValidationReportGetResponses, FormValidationReportApiFormsFormIdValidationReportGetErrors, ThrowOnError>({ url: '/api/forms/{form_id}/validation-report', ...options });
+
+/**
+ * Presets
+ */
+export const presetsApiPresetsGet = <ThrowOnError extends boolean = false>(options?: Options<PresetsApiPresetsGetData, ThrowOnError>): RequestResult<PresetsApiPresetsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PresetsApiPresetsGetResponses, unknown, ThrowOnError>({ url: '/api/presets', ...options });
+
+/**
+ * Scenarios
+ */
+export const scenariosApiScenariosGet = <ThrowOnError extends boolean = false>(options?: Options<ScenariosApiScenariosGetData, ThrowOnError>): RequestResult<ScenariosApiScenariosGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ScenariosApiScenariosGetResponses, unknown, ThrowOnError>({ url: '/api/scenarios', ...options });
+
+/**
+ * Create Scenario
+ *
+ * Create a scenario from a preset; the active scenario does not change.
+ */
+export const createScenarioApiScenariosPost = <ThrowOnError extends boolean = false>(options: Options<CreateScenarioApiScenariosPostData, ThrowOnError>): RequestResult<CreateScenarioApiScenariosPostResponses, CreateScenarioApiScenariosPostErrors, ThrowOnError> => (options.client ?? client).post<CreateScenarioApiScenariosPostResponses, CreateScenarioApiScenariosPostErrors, ThrowOnError>({
+    url: '/api/scenarios',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Duplicate Scenario
+ *
+ * Copy the network, blueprint versions and families into a new, unissued scenario.
+ */
+export const duplicateScenarioApiScenariosScenarioIdDuplicatePost = <ThrowOnError extends boolean = false>(options: Options<DuplicateScenarioApiScenariosScenarioIdDuplicatePostData, ThrowOnError>): RequestResult<DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses, DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors, ThrowOnError> => (options.client ?? client).post<DuplicateScenarioApiScenariosScenarioIdDuplicatePostResponses, DuplicateScenarioApiScenariosScenarioIdDuplicatePostErrors, ThrowOnError>({
+    url: '/api/scenarios/{scenario_id}/duplicate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Activate Scenario
+ */
+export const activateScenarioApiScenariosScenarioIdActivatePost = <ThrowOnError extends boolean = false>(options: Options<ActivateScenarioApiScenariosScenarioIdActivatePostData, ThrowOnError>): RequestResult<ActivateScenarioApiScenariosScenarioIdActivatePostResponses, ActivateScenarioApiScenariosScenarioIdActivatePostErrors, ThrowOnError> => (options.client ?? client).post<ActivateScenarioApiScenariosScenarioIdActivatePostResponses, ActivateScenarioApiScenariosScenarioIdActivatePostErrors, ThrowOnError>({ url: '/api/scenarios/{scenario_id}/activate', ...options });
+
+/**
+ * Scenario Network
+ */
+export const scenarioNetworkApiScenariosScenarioIdNetworkGet = <ThrowOnError extends boolean = false>(options: Options<ScenarioNetworkApiScenariosScenarioIdNetworkGetData, ThrowOnError>): RequestResult<ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses, ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors, ThrowOnError> => (options.client ?? client).get<ScenarioNetworkApiScenariosScenarioIdNetworkGetResponses, ScenarioNetworkApiScenariosScenarioIdNetworkGetErrors, ThrowOnError>({ url: '/api/scenarios/{scenario_id}/network', ...options });
+
+/**
+ * Replace Network
+ *
+ * Replace the whole network. Issued papers name its batches and centres, so it is fixed after the first compilation.
+ */
+export const replaceNetworkApiScenariosScenarioIdNetworkPut = <ThrowOnError extends boolean = false>(options: Options<ReplaceNetworkApiScenariosScenarioIdNetworkPutData, ThrowOnError>): RequestResult<ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses, ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors, ThrowOnError> => (options.client ?? client).put<ReplaceNetworkApiScenariosScenarioIdNetworkPutResponses, ReplaceNetworkApiScenariosScenarioIdNetworkPutErrors, ThrowOnError>({
+    url: '/api/scenarios/{scenario_id}/network',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Health
