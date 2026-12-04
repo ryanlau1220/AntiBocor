@@ -30,7 +30,7 @@ from pydantic_ai.settings import ModelSettings
 import sympy as sp
 
 from antibocor.compiler.service import family_report
-from antibocor.domain.expressions import ExpressionError, names, parse_expression, parse_relation, to_sympy
+from antibocor.domain.expressions import ExpressionError, Var, names, parse_expression, parse_relation, to_sympy
 from antibocor.domain.models import Label, Objective, QuestionFamily, parse_family
 from antibocor.domain.units import UnitId
 from antibocor.studio.realize import realize
@@ -125,7 +125,8 @@ _CONTEXT_CHECKS = {"target", "leakage", "consistency"}
 _RULES = {
     "answer": "`answer`: the value the candidate finds: one letter, a small whole-number range such as 2 to 15, a unit from the registry or null, "
               "and a short label naming the quantity, e.g. 'width of the rectangle'.",
-    "givens": "`givens`: the other sampled numbers, each with a whole-number range, a unit and a label. A name is the answer, a given or a computed value, never two of these.",
+    "givens": "`givens`: the other sampled numbers, each with a whole-number range of at most 50 values (use `step` for larger numbers, e.g. 100 to 1000 in steps of 50), "
+              "a unit and a label. A name is the answer, a given or a computed value, never two of these.",
     "computed": "`computed`: values the situation states that follow from the answer and the givens, written with + - * and brackets (if the answer is a quotient, "
                 "compute the dividend: total = n*a); `shown` is true when the situation states it. None equals the answer alone.",
     "relation": "`relation`: '<computed name> = <its expression>' for the computed value whose expression uses the answer's letter.",
@@ -266,12 +267,20 @@ def _stem(proposal: NumericProposal) -> dict:
             "en": f"{proposal.context_en} {realize(label, proposal.answer.unit, 'en')}"}
 
 
-def _content(proposal: NumericProposal) -> dict:
-    """The family fields the proposal decides."""
+def _content(proposal: NumericProposal, computed_answer: str | None = None) -> dict:
+    """The family fields the proposal decides; ``computed_answer`` makes the answer a computed value of the givens instead of a sampled one."""
+    sampled = proposal.givens if computed_answer else [proposal.answer, *proposal.givens]
+    derived = [{"name": c.name, "expression": c.expression} for c in proposal.computed]
+    quantities = _quantities(proposal)
+    relation = proposal.relation
+    if computed_answer:
+        derived.append({"name": proposal.answer.name, "expression": computed_answer})
+        quantities = [*quantities[1:], quantities[0]]
+        relation = f"{proposal.answer.name} = {computed_answer}"
     data = {"kind": "numeric", "stem": _stem(proposal),
-            "parameters": [{"name": v.name, "min": v.min, "max": v.max, "step": v.step} for v in [proposal.answer, *proposal.givens]],
-            "derived": [{"name": c.name, "expression": c.expression} for c in proposal.computed], "quantities": _quantities(proposal),
-            "unknown": proposal.answer.name, "relation": proposal.relation, "show_relation": proposal.show_relation,
+            "parameters": [{"name": v.name, "min": v.min, "max": v.max, "step": v.step} for v in sampled],
+            "derived": derived, "quantities": quantities,
+            "unknown": proposal.answer.name, "relation": relation, "show_relation": proposal.show_relation,
             "steps": [{"expression": s.expression, "marks": s.marks, "label": {"ms": s.label_ms, "en": s.label_en}} for s in proposal.steps]}
     if isinstance(proposal, ChoiceProposal):
         data["kind"] = "multiple_choice"
@@ -279,10 +288,11 @@ def _content(proposal: NumericProposal) -> dict:
     return data
 
 
-def _family(proposal: NumericProposal, objective: Objective, family_id: str, source: Source, retrieved: Sequence[RetrievedChunk], marks: int) -> QuestionFamily:
+def _family(proposal: NumericProposal, objective: Objective, family_id: str, source: Source, retrieved: Sequence[RetrievedChunk], marks: int,
+            computed_answer: str | None = None) -> QuestionFamily:
     pages = {c.chunk_id: c.page for c in retrieved}
     return parse_family({
-        "family_id": family_id, "version": 1, "objective_id": objective.id, "marks": marks, **_content(proposal),
+        "family_id": family_id, "version": 1, "objective_id": objective.id, "marks": marks, **_content(proposal, computed_answer),
         "source_refs": [{"document_version_id": source.id, "page": pages.get(cid), "chunk_id": cid} for cid in proposal.source_chunk_ids],
         "approval_status": "draft",
     })
@@ -351,6 +361,32 @@ def derive(proposal: NumericProposal, marks: int) -> tuple[NumericProposal, str]
     return (best[0], best[1]) if best else None
 
 
+def forward(proposal: NumericProposal) -> tuple[NumericProposal, str, str] | None:
+    """The answer computed under another name: the proposal without that value, its expression and its name.
+
+    Models often write the question forward: cost c is the answer, but they
+    add computed t = a*r with the relation t = a*r and leave c unused. When
+    the answer's letter appears in no relation or expression, the relation's
+    left side is a computed value that nothing else uses and the context does
+    not show it, that value is the answer, computed from the givens.
+    """
+    try:
+        relation = parse_relation(proposal.relation)
+        used = [names(parse_expression(c.expression)) for c in proposal.computed]
+    except ExpressionError:
+        return None
+    answer = proposal.answer.name
+    if answer in names(relation) or any(answer in u for u in used) or not isinstance(relation.left, Var):
+        return None
+    name = relation.left.name
+    computed = next((c for c in proposal.computed if c.name == name), None)
+    if (computed is None or any(name in u for u in used) or "{" + name + "}" in proposal.context_en + proposal.context_ms
+            or any(name in names(parse_expression(s.expression)) for s in proposal.steps)):
+        return None
+    rest = [c for c in proposal.computed if c.name != name]
+    return proposal.model_copy(update={"computed": rest}), computed.expression, name
+
+
 def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, source: Source, retrieved: Sequence[RetrievedChunk],
            existing: Sequence[QuestionFamily], marks: int) -> tuple[QuestionFamily | None, Validation, list[str]]:
     """Normalise two recurring slips, build the family and run every gate.
@@ -380,15 +416,20 @@ def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, s
         steps.append(proposal.steps[-1].model_copy(update={"marks": marks - len(steps)}))
         proposal = proposal.model_copy(update={"steps": steps})
         notes.append(f"Code set the step marks to {', '.join(str(s.marks) for s in steps)} so they sum to {marks}; the model's marks summed to {total}.")
+    computed_answer = None
+    turned = forward(proposal)
+    if turned:
+        proposal, computed_answer, name = turned
+        notes.append(f"Code made the answer {proposal.answer.name} the value the model computed as {name} = {computed_answer}.")
     messages: list[str] = []
     try:
-        family = _family(proposal, objective, family_id, source, retrieved, marks)
+        family = _family(proposal, objective, family_id, source, retrieved, marks, computed_answer)
         report = family_report(family)
     except (ValidationError, ExpressionError) as exc:
         details = exc.errors() if isinstance(exc, ValidationError) else [{"msg": str(exc)}]
         messages = [str(d.get("msg", d)).removeprefix("Value error, ") for d in details][:4]
         family = report = None
-    if report is None or report["valid"] < MIN_VALID:
+    if (report is None or report["valid"] < MIN_VALID) and computed_answer is None:
         repaired = derive(proposal, marks)
         if repaired:
             proposal, note = repaired
@@ -453,7 +494,7 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
     prompt = _prompt(objective, [by_id[c.chunk_id] for c in retrieved], [f for f in existing if f.objective_id == objective.id], format=format, marks=marks, brief=brief)
     gates = partial(assess, objective=objective, family_id=family_id, source=source, retrieved=retrieved, existing=existing, marks=marks)
     seed = random.SystemRandom().randrange(2**31)
-    settings: ModelSettings = {"temperature": TEMPERATURE, "seed": seed, "max_retries": 0,
+    settings: ModelSettings = {"temperature": TEMPERATURE, "max_retries": 0,
                                "openai_reasoning_effort": "none"}  # Ollama's /v1 ignores `think` but honours this
     attempts: list[Attempt] = []
     current: NumericProposal | None = None
@@ -473,7 +514,9 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
                     request, max_tokens = (prompt if validation is None else _redraft_prompt(prompt, validation)), MAX_TOKENS[format]
                 yield {"type": "step", "name": f"draft_attempt_{number}", "status": "started"}
                 started = time.monotonic()
-                output, response = await _request(chat, request, output_type, {**settings, "max_tokens": max_tokens})
+                # A new seed per attempt: with the same seed an unchanged repair prompt returns the same output.
+                attempt_seed = (seed + number - 1) % 2**31
+                output, response = await _request(chat, request, output_type, {**settings, "seed": attempt_seed, "max_tokens": max_tokens})
                 latency_ms = round((time.monotonic() - started) * 1000)
                 yield {"type": "step", "name": f"draft_attempt_{number}", "status": "finished"}
                 yield {"type": "step", "name": f"validate_attempt_{number}", "status": "started"}
@@ -490,7 +533,7 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
                     current = proposal
                 failing = [c for c in validation.checks if not c.passed]
                 usage = response.usage if response else None
-                attempts.append(Attempt(attempt=number, kind=kind, fields=fields, patch=patch, model=model, model_digest=digest, temperature=TEMPERATURE, seed=seed,
+                attempts.append(Attempt(attempt=number, kind=kind, fields=fields, patch=patch, model=model, model_digest=digest, temperature=TEMPERATURE, seed=attempt_seed,
                                         latency_ms=latency_ms, prompt_tokens=usage.input_tokens if usage else None, output_tokens=usage.output_tokens if usage else None,
                                         proposal=proposal.model_dump() if proposal else None, errors=[c.detail for c in failing]))
                 yield {"type": "step", "name": f"validate_attempt_{number}", "status": "finished", "fields": fields, "errors": [c.detail for c in failing],

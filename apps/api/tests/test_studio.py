@@ -198,6 +198,21 @@ def test_an_answer_restated_as_computed_is_dropped_and_a_given_derived():
     assert notes == ["Code removed a computed value that repeated the answer k.", "Code computes r = k*p from the relation instead of sampling it."]
 
 
+def test_an_answer_computed_forward_under_another_name_becomes_the_computed_answer():
+    # The recorded dev-variation-numeric-1 slip: the answer c is unused and t = a*r is what the question asks.
+    cost = {**GOOD, "answer": {"name": "c", "min": 2, "max": 9, "step": 1, "unit": "RM", "label_ms": "kos lantai", "label_en": "cost of the floor"},
+            "givens": [{"name": "a", "min": 10, "max": 50, "step": 1, "unit": None, "label_ms": "luas lantai", "label_en": "floor area"},
+                       {"name": "r", "min": 2, "max": 10, "step": 1, "unit": "RM", "label_ms": "kos semeter persegi", "label_en": "cost per square metre"}],
+            "computed": [{"name": "t", "expression": "a*r", "unit": "RM", "label_ms": "jumlah kos", "label_en": "total cost", "shown": False}],
+            "relation": "t = a*r", "context_ms": "Kos jubin berubah secara langsung dengan luas lantai. Luas lantai ialah {a} meter persegi dan kos ialah RM{r} semeter persegi.",
+            "context_en": "The cost of tiles varies directly as the floor area. The floor area is {a} square metres and the cost is RM{r} per square metre.",
+            "steps": [{"expression": "a*r", "marks": 3, "label_ms": "luas didarab kos", "label_en": "area times cost"}]}
+    family, validation, notes = assessed(cost)
+    assert notes == ["Code made the answer c the value the model computed as t = a*r."]
+    assert family.unknown == "c" and [p.name for p in family.parameters] == ["a", "r"] and [(d.name, d.expression) for d in family.derived] == [("c", "a*r")]
+    assert family.relation == "c = a*r" and [q.name for q in family.quantities] == ["a", "r", "c"] and validation.passed, failing(validation)
+
+
 def test_step_marks_that_miss_the_total_are_normalised_with_a_note():
     steps = [{"expression": "r", "marks": 2, "label_ms": "kos", "label_en": "cost"}, {**GOOD["steps"][0], "marks": 2}]
     family, validation, notes = assessed({**GOOD, "steps": steps})
