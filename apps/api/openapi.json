@@ -555,6 +555,167 @@
         }
       }
     },
+    "/api/sources/{source_id}/standards": {
+      "get": {
+        "summary": "Source Standards",
+        "description": "The source's learning standards (or sections) with excerpts of at most 200 characters and their objective tags; never the full text.",
+        "operationId": "source_standards_api_sources__source_id__standards_get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceChunk"
+                  },
+                  "title": "Response Source Standards Api Sources  Source Id  Standards Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}/mapping": {
+      "put": {
+        "summary": "Map Source",
+        "description": "Tag exactly these chunks with the objective; retrieval then uses only them. An empty list returns the objective to ranked retrieval.",
+        "operationId": "map_source_api_sources__source_id__mapping_put",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceMapping"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}/retrieval-preview": {
+      "post": {
+        "summary": "Preview Retrieval",
+        "description": "What authoring would retrieve for the objective, or why it would abstain. Calls only the embedding model.",
+        "operationId": "preview_retrieval_api_sources__source_id__retrieval_preview_post",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetrievalPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Retrieval"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/studio/run": {
       "post": {
         "summary": "Studio Agent Run",
@@ -4987,6 +5148,26 @@
           "title": {
             "$ref": "#/components/schemas/BilingualText"
           },
+          "description": {
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "keywords_ms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Keywords Ms"
+          },
+          "standards": {
+            "items": {
+              "$ref": "#/components/schemas/StandardRef"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Standards"
+          },
           "curriculum_ref": {
             "type": "string",
             "maxLength": 120,
@@ -4999,9 +5180,13 @@
         "required": [
           "id",
           "title",
+          "description",
+          "keywords_ms",
+          "standards",
           "curriculum_ref"
         ],
-        "title": "Objective"
+        "title": "Objective",
+        "description": "A blueprint objective. The description and Malay keywords use curriculum vocabulary, so retrieval finds the standards that teach it."
       },
       "ObjectiveCapacity": {
         "properties": {
@@ -6315,6 +6500,72 @@
         "title": "ResumeEntry",
         "description": "A per-interrupt response in the resume array of a RunAgentInput.\n\n``metadata`` carries envelope data about the response — signatures, routing\nkeys — as opposed to ``payload``, which is the answer the agent asked for\nand will act on."
       },
+      "Retrieval": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedChunk"
+            },
+            "type": "array",
+            "title": "Chunks"
+          },
+          "mapped": {
+            "type": "boolean",
+            "title": "Mapped"
+          },
+          "abstained": {
+            "type": "boolean",
+            "title": "Abstained"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "best_semantic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Semantic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunks",
+          "mapped",
+          "abstained",
+          "reason",
+          "best_semantic"
+        ],
+        "title": "Retrieval",
+        "description": "The chunks that ground a draft, or an abstention with its reason.\n\n``mapped`` means an examiner tagged the candidates; ``best_semantic`` is the\nhighest BGE-M3 similarity among them, the value compared with ABSTAIN_SEMANTIC."
+      },
+      "RetrievalPreviewRequest": {
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective_id"
+        ],
+        "title": "RetrievalPreviewRequest"
+      },
       "RetrievedChunk": {
         "properties": {
           "chunk_id": {
@@ -7101,6 +7352,90 @@
         "title": "SolverSettings",
         "description": "The CP-SAT settings used, and the exposure weight the objective gave each form ID."
       },
+      "SourceChunk": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "code",
+          "page",
+          "heading",
+          "excerpt",
+          "objective_id"
+        ],
+        "title": "SourceChunk",
+        "description": "A chunk as an examiner sees it for mapping: its code, page and heading and a short excerpt, never its full text."
+      },
+      "SourceMapping": {
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chunk Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective_id",
+          "chunk_ids"
+        ],
+        "title": "SourceMapping"
+      },
       "SourceRef": {
         "properties": {
           "document_version_id": {
@@ -7165,6 +7500,10 @@
           "standards": {
             "type": "integer",
             "title": "Standards"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic"
           }
         },
         "additionalProperties": false,
@@ -7177,9 +7516,40 @@
           "license",
           "sha256",
           "chunks",
-          "standards"
+          "standards",
+          "synthetic"
         ],
         "title": "SourceSummary"
+      },
+      "StandardRef": {
+        "properties": {
+          "curriculum": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Curriculum"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{1,2}\\.\\d{1,2}$",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "curriculum",
+          "code",
+          "title"
+        ],
+        "title": "StandardRef",
+        "description": "A content standard of an official curriculum document, with its title as printed there."
       },
       "StorageCandidate": {
         "properties": {

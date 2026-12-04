@@ -2049,6 +2049,8 @@ export type NumericInstance = {
 
 /**
  * Objective
+ *
+ * A blueprint objective. The description and Malay keywords use curriculum vocabulary, so retrieval finds the standards that teach it.
  */
 export type Objective = {
     /**
@@ -2056,6 +2058,15 @@ export type Objective = {
      */
     id: string;
     title: BilingualText;
+    description: BilingualText;
+    /**
+     * Keywords Ms
+     */
+    keywords_ms: Array<string>;
+    /**
+     * Standards
+     */
+    standards: Array<StandardRef>;
     /**
      * Curriculum Ref
      */
@@ -2794,6 +2805,47 @@ export type ResumeEntry = {
 };
 
 /**
+ * Retrieval
+ *
+ * The chunks that ground a draft, or an abstention with its reason.
+ *
+ * ``mapped`` means an examiner tagged the candidates; ``best_semantic`` is the
+ * highest BGE-M3 similarity among them, the value compared with ABSTAIN_SEMANTIC.
+ */
+export type Retrieval = {
+    /**
+     * Chunks
+     */
+    chunks: Array<RetrievedChunk>;
+    /**
+     * Mapped
+     */
+    mapped: boolean;
+    /**
+     * Abstained
+     */
+    abstained: boolean;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Best Semantic
+     */
+    best_semantic: number | null;
+};
+
+/**
+ * RetrievalPreviewRequest
+ */
+export type RetrievalPreviewRequest = {
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+};
+
+/**
  * RetrievedChunk
  */
 export type RetrievedChunk = {
@@ -3224,6 +3276,52 @@ export type SolverSettings = {
 };
 
 /**
+ * SourceChunk
+ *
+ * A chunk as an examiner sees it for mapping: its code, page and heading and a short excerpt, never its full text.
+ */
+export type SourceChunk = {
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Code
+     */
+    code: string | null;
+    /**
+     * Page
+     */
+    page: number | null;
+    /**
+     * Heading
+     */
+    heading: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Objective Id
+     */
+    objective_id: string | null;
+};
+
+/**
+ * SourceMapping
+ */
+export type SourceMapping = {
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Chunk Ids
+     */
+    chunk_ids: Array<string>;
+};
+
+/**
  * SourceRef
  */
 export type SourceRef = {
@@ -3277,6 +3375,30 @@ export type SourceSummary = {
      * Standards
      */
     standards: number;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+};
+
+/**
+ * StandardRef
+ *
+ * A content standard of an official curriculum document, with its title as printed there.
+ */
+export type StandardRef = {
+    /**
+     * Curriculum
+     */
+    curriculum: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -4076,6 +4198,103 @@ export type ImportSourceApiSourcesImportPostResponses = {
 };
 
 export type ImportSourceApiSourcesImportPostResponse = ImportSourceApiSourcesImportPostResponses[keyof ImportSourceApiSourcesImportPostResponses];
+
+export type SourceStandardsApiSourcesSourceIdStandardsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/sources/{source_id}/standards';
+};
+
+export type SourceStandardsApiSourcesSourceIdStandardsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SourceStandardsApiSourcesSourceIdStandardsGetError = SourceStandardsApiSourcesSourceIdStandardsGetErrors[keyof SourceStandardsApiSourcesSourceIdStandardsGetErrors];
+
+export type SourceStandardsApiSourcesSourceIdStandardsGetResponses = {
+    /**
+     * Response Source Standards Api Sources  Source Id  Standards Get
+     *
+     * Successful Response
+     */
+    200: Array<SourceChunk>;
+};
+
+export type SourceStandardsApiSourcesSourceIdStandardsGetResponse = SourceStandardsApiSourcesSourceIdStandardsGetResponses[keyof SourceStandardsApiSourcesSourceIdStandardsGetResponses];
+
+export type MapSourceApiSourcesSourceIdMappingPutData = {
+    body: SourceMapping;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/sources/{source_id}/mapping';
+};
+
+export type MapSourceApiSourcesSourceIdMappingPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MapSourceApiSourcesSourceIdMappingPutError = MapSourceApiSourcesSourceIdMappingPutErrors[keyof MapSourceApiSourcesSourceIdMappingPutErrors];
+
+export type MapSourceApiSourcesSourceIdMappingPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SourceSummary;
+};
+
+export type MapSourceApiSourcesSourceIdMappingPutResponse = MapSourceApiSourcesSourceIdMappingPutResponses[keyof MapSourceApiSourcesSourceIdMappingPutResponses];
+
+export type PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostData = {
+    body: RetrievalPreviewRequest;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/sources/{source_id}/retrieval-preview';
+};
+
+export type PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostError = PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostErrors[keyof PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostErrors];
+
+export type PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: Retrieval;
+};
+
+export type PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostResponse = PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostResponses[keyof PreviewRetrievalApiSourcesSourceIdRetrievalPreviewPostResponses];
 
 export type StudioAgentRunApiAgentsStudioRunPostData = {
     body: RunAgentInput;
