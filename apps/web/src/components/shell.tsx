@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useLinkProps, useRouterState } from '@tanstack/react-router'
 import { CircleAlert, CircleCheck, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorState } from '@/components/page'
@@ -50,15 +50,17 @@ function useFocusMainOnNavigation() {
     document.getElementById('main')?.focus({ preventScroll: true })
   }, [pathname])
 }
+/** A home link that never reports itself as the current page; the stage nav's Control room link does that. */
 function Wordmark() {
+  const { 'aria-current': _current, ...link } = useLinkProps({ to: '/' })
   return (
-    <Link to="/" activeOptions={{ exact: true }} className="flex items-center gap-2.5 rounded-sm">
+    <a {...link} className="flex items-center gap-2.5 rounded-sm">
       <span aria-hidden="true" className="relative block h-5 w-4">
         <span className="absolute inset-0 translate-x-1 translate-y-1 rounded-[1px] border border-ink bg-sheet" />
         <span className="absolute inset-0 rounded-[1px] border border-ink bg-sheet" />
       </span>
       <span className="font-display text-2xl leading-none font-semibold tracking-tight text-ink">AntiBocor</span>
-    </Link>
+    </a>
   )
 }
 function SittingFolio({ scenario }: { scenario?: Scenario }) {
