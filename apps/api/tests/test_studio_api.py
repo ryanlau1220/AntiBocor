@@ -54,7 +54,7 @@ def edit(draft, ranges=None):
 
 def test_sources_are_exposed_only_as_summaries(client, tmp_path):
     summary = import_standards(client, tmp_path)
-    assert set(summary) == {"id", "title", "attribution", "license", "sha256", "chunks", "standards"}
+    assert set(summary) == {"id", "revision_id", "title", "attribution", "license", "sha256", "chunks", "standards"}
     assert summary["standards"] == 4 and summary["attribution"] == "Synthetic test document"
     assert client.post("/api/sources/import", files={"file": ("dskp.pdf", standards_pdf(tmp_path), "application/pdf")}).status_code == 422
     sources = client.get("/api/scenario").json()["sources"]
@@ -246,3 +246,25 @@ def test_source_reseeded_by_another_process_invalidates_inflight_draft(client, m
     monkeypatch.setattr('antibocor.api.studio.author', reseed_during_run)
     events = run(client, 'synthetic-curriculum-v2')
     assert events[-1]['type'] == 'RUN_ERROR' and events[-1]['code'] == 'scenario_changed'
+
+
+def test_drafts_are_listed_read_and_compared(client, monkeypatch):
+    first, second = drafted(client, monkeypatch, replies=2)
+    assert [d["id"] for d in client.get("/api/drafts").json()] == [second, first]
+    assert client.get(f"/api/drafts/{first}").json() == stored(client, first)
+    assert client.get("/api/drafts/draft-missing").status_code == 404
+    draft = stored(client, first)
+    assert draft["inventory"]["sha256"] == draft["revisions"][0]["inventory_sha256"] and draft["source"]["revision_id"]
+    many = client.post(f"/api/drafts/{first}/preview", json={**edit(draft), "seed": 5, "count": 12})
+    assert many.status_code == 200 and len(many.json()["samples"]) == 12
+    assert client.post(f"/api/drafts/{first}/preview", json={**edit(draft), "seed": 5, "count": 13}).status_code == 422
+    client.post(f"/api/drafts/{first}/revisions", json={**edit(draft, {"p": {"max": 11}}), "version": 1}).raise_for_status()
+    diff = client.get(f"/api/drafts/{first}/compare", params={"base": 1, "head": 2}).json()
+    assert diff == {"base": 1, "head": 2, "changes": [{"field": "parameters.p.max", "before": 20, "after": 11}], "checks": [], "flags_before": [], "flags_after": []}
+    assert client.get(f"/api/drafts/{first}/compare", params={"base": 1, "head": 3}).status_code == 404
+    assert client.get(f"/api/drafts/{first}/compare", params={"base": 0, "head": 2}).status_code == 422
+    client.post(f"/api/drafts/{first}/approve", json={"version": 2}).raise_for_status()
+    assert [d["id"] for d in client.get("/api/drafts", params={"status": "approved"}).json()] == [first]
+    assert [d["id"] for d in client.get("/api/drafts", params={"objective_id": "relations.variation", "status": "validated"}).json()] == [second]
+    assert client.get("/api/drafts", params={"objective_id": "algebra.linear"}).json() == []
+    assert client.get("/api/drafts", params={"status": "pending"}).status_code == 422

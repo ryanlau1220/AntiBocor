@@ -35,7 +35,7 @@ from antibocor.domain.models import Label, Objective, QuestionFamily, parse_fami
 from antibocor.domain.units import UnitId
 from antibocor.studio.realize import realize
 from antibocor.studio import StudioError, ollama
-from antibocor.studio.drafts import Attempt, Draft, Format, Revision
+from antibocor.studio.drafts import Attempt, Draft, Format, Revision, snapshot
 from antibocor.studio.gates import CHECK_LABELS, MIN_VALID, PROMPT_EXAMPLE, Validation, citations, failed, validate
 from antibocor.persistence.vectors import chunk_vectors
 from antibocor.studio.retrieval import CONTEXT_CHARS, RetrievedChunk, candidates, embed_candidates, query, rank
@@ -490,10 +490,12 @@ async def author(objective: Objective, source: Source, existing: Sequence[Questi
         raise StudioError("model_request_failed", f"The local model request failed ({type(exc).__name__})") from exc
     family, evidence, notes = kept or (None, validation, notes)
     now = datetime.now(timezone.utc)
+    inventory = snapshot(existing)
     draft = Draft(id=f"draft-{uuid.uuid4().hex[:12]}", objective_id=objective.id, family_id=family_id, format=format, brief=brief,
-                  status="validated" if evidence.passed else "failed", source=summarize(source), retrieved=retrieved, embedding_model=embedding_model,
-                  attempts=attempts, revisions=[Revision(version=1, author="model", at=now, notes=notes, family=family, validation=evidence)],
-                  created_at=now, decided_at=None, approved_version=None, family_record_id=None)
+                  status="validated" if evidence.passed else "failed", source=summarize(source), inventory=inventory, retrieved=retrieved,
+                  embedding_model=embedding_model, attempts=attempts,
+                  revisions=[Revision(version=1, author="model", at=now, notes=notes, family=family, validation=evidence, inventory_sha256=inventory.sha256)],
+                  created_at=now, decided_at=None, approved_version=None, approved_inventory_sha256=None, family_record_id=None)
     yield {"type": "result", "draft": draft}
 
 

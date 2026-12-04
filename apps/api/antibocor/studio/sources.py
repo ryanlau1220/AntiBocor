@@ -42,6 +42,7 @@ class Source(StrictModel):
 
 class SourceSummary(StrictModel):
     id: str
+    revision_id: str
     title: str
     attribution: str
     license: str
@@ -66,7 +67,7 @@ def excerpt(text: str, limit: int = 200) -> str:
 
 
 def summarize(source: Source) -> SourceSummary:
-    return SourceSummary(id=source.id, title=source.title, attribution=source.attribution, license=source.license, sha256=source.sha256,
+    return SourceSummary(id=source.id, revision_id=source.revision_id, title=source.title, attribution=source.attribution, license=source.license, sha256=source.sha256,
                          chunks=len(source.chunks), standards=sum(1 for c in source.chunks if c.code))
 
 

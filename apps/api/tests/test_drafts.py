@@ -4,7 +4,8 @@ import pytest
 
 from antibocor.compiler.fixtures import demo_families
 from antibocor.studio import ollama
-from antibocor.studio.drafts import DraftError, PreviewRequest, RevisionRequest, approve, preview, reject, revise
+from pydantic import ValidationError
+from antibocor.studio.drafts import DraftError, PreviewRequest, RevisionRequest, approve, compare, preview, reject, revise, snapshot
 from antibocor.studio.service import author
 from antibocor.studio.sources import DEFAULT_SOURCE
 from tests.test_studio import GOOD, VARIATION, drain, fake_model, failing
@@ -113,3 +114,46 @@ def test_approval_recheck_fails_after_a_sibling_was_approved(monkeypatch):
     assert "Same structure and wording as ai.variation.002" in error.message
     assert error.draft.status == "failed" and len(error.draft.revisions) == 1 and error.draft.approved_version is None
     assert "siblings" in failing(error.draft.current.validation) and draft.status == "validated"
+
+
+def test_preview_returns_the_requested_number_of_instances(monkeypatch):
+    draft = drafted(monkeypatch)
+    for count in (1, 12):
+        request = PreviewRequest.model_validate({**edit(draft), "seed": 3, "count": count})
+        samples = preview(draft, request).samples
+        assert len(samples) == count and len({s.id for s in samples}) == count
+    assert preview(draft, PreviewRequest.model_validate({**edit(draft), "seed": 3, "count": 12})).samples[:3] == \
+        preview(draft, PreviewRequest.model_validate({**edit(draft), "seed": 3})).samples
+    with pytest.raises(ValidationError):
+        PreviewRequest.model_validate({**edit(draft), "seed": 3, "count": 13})
+
+
+def test_compare_lists_exactly_the_changed_fields_and_checks(monkeypatch):
+    draft = drafted(monkeypatch)
+    wording = "Beri perhatian. " + draft.current.family.stem.en
+    v2 = revise(draft, revision(draft, {"p": {"max": 11}}, stem_en=wording), demo_families(), NOW)
+    v3 = revise(v2, revision(v2, {"k": {"max": 2}}), demo_families(), NOW)
+    first = compare(v3, 1, 2)
+    assert [(c.field, c.before, c.after) for c in first.changes] == [("stem.en", draft.current.family.stem.en, wording), ("parameters.p.max", 20, 11)]
+    assert first.checks == [] and (first.base, first.head) == (1, 2)
+    second = compare(v3, 2, 3)
+    assert [(c.field, c.before, c.after) for c in second.changes] == [("parameters.k.max", 9, 2)]
+    assert {(c.name, c.before, c.after) for c in second.checks} == {("instances", True, False), ("answers", True, False), ("concealment", True, False)}
+    assert compare(v3, 3, 3).changes == []
+    assert "Version 4 does not exist" in refused(404, compare, v3, 1, 4).message
+
+
+def test_snapshots_identify_the_inventory_the_gates_ran_against(monkeypatch):
+    draft = drafted(monkeypatch)
+    inventory = snapshot(demo_families())
+    assert draft.inventory == inventory and draft.current.inventory_sha256 == inventory.sha256
+    assert [(k.family_id, k.version) for k in inventory.families] == sorted((f.family_id, f.version) for f in demo_families())
+    assert snapshot(list(reversed(demo_families()))) == inventory
+    other = demo_families()[0].model_copy(update={"version": 2})
+    larger = snapshot([*demo_families(), other])
+    assert larger.sha256 != inventory.sha256
+    revised = revise(draft, revision(draft, {"p": {"max": 11}}), [*demo_families(), other], NOW)
+    assert revised.current.inventory_sha256 == larger.sha256 and revised.inventory == inventory
+    approved, _ = approve(revised, 2, demo_families(), NOW)
+    assert approved.approved_inventory_sha256 == inventory.sha256 and approved.current.inventory_sha256 == inventory.sha256
+    assert draft.approved_inventory_sha256 is None

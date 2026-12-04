@@ -5,7 +5,7 @@ import pytest
 
 from antibocor.agent_ui.a2ui_review import MAX_COMPONENTS, review_event, review_messages, validate_messages
 from antibocor.compiler.fixtures import OBJECTIVES, demo_families
-from antibocor.studio.drafts import Attempt, Draft, Revision
+from antibocor.studio.drafts import Attempt, Draft, Revision, snapshot
 from antibocor.studio.gates import failed
 from antibocor.studio.retrieval import RetrievedChunk
 from antibocor.studio.service import NumericProposal, assess
@@ -26,11 +26,13 @@ def draft(status="validated"):
         family, validation, notes = assess(NumericProposal.model_validate(GOOD), objective=OBJECTIVES[1], family_id="ai.variation.001", source=DEFAULT_SOURCE,
                                            retrieved=retrieved, existing=demo_families(), marks=3)
     now = datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)
+    inventory = snapshot(demo_families())
     attempt = Attempt(attempt=1, kind="draft", fields=["quantities", "context", "source_chunk_ids", "steps"], patch=None, model="qwen3:8b", model_digest=DIGEST, temperature=0.2, seed=1, latency_ms=61000, prompt_tokens=900, output_tokens=210,
                       proposal=GOOD, errors=[c.detail for c in validation.checks if not c.passed])
-    return Draft(id="draft-1", objective_id="relations.variation", family_id="ai.variation.001", format="numeric", brief=None, status=status, source=summarize(DEFAULT_SOURCE), retrieved=retrieved,
-                 embedding_model="bge-m3", attempts=[attempt], revisions=[Revision(version=1, author="model", at=now, notes=notes, family=family, validation=validation)],
-                 created_at=now, decided_at=None, approved_version=None, family_record_id=None)
+    return Draft(id="draft-1", objective_id="relations.variation", family_id="ai.variation.001", format="numeric", brief=None, status=status, source=summarize(DEFAULT_SOURCE),
+                 inventory=inventory, retrieved=retrieved, embedding_model="bge-m3", attempts=[attempt],
+                 revisions=[Revision(version=1, author="model", at=now, notes=notes, family=family, validation=validation, inventory_sha256=inventory.sha256)],
+                 created_at=now, decided_at=None, approved_version=None, approved_inventory_sha256=None, family_record_id=None)
 
 
 def components(d):

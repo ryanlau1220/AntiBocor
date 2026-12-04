@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import hashlib
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from ag_ui.core import RunAgentInput
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -19,7 +20,7 @@ from antibocor.domain.models import QuestionFamily
 from antibocor.persistence import artifacts, repository
 from antibocor.persistence.db import Session
 from antibocor.studio import StudioError, drafts
-from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, Preview, PreviewRequest, RevisionRequest
+from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, Preview, PreviewRequest, RevisionDiff, RevisionRequest
 from antibocor.studio.service import author
 from antibocor.studio.sources import DEFAULT_SOURCE, SourceSummary, make_source, summarize
 from antibocor.studio.pdf_worker import extract_pdf
@@ -144,6 +145,29 @@ def studio_review_run(input: RunAgentInput):
     with Session() as session:
         draft = _draft(session, props.draft_id)
     return StreamingResponse(stream_review(draft, input.thread_id, input.run_id), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/api/drafts", response_model=list[Draft])
+def list_drafts(objective_id: str | None = None, status: Literal["failed", "validated", "approved", "rejected"] | None = None):
+    """Drafts, newest first."""
+    with Session() as session:
+        found = [Draft.model_validate(data) for data in reversed(repository.drafts(session))]
+    return [d for d in found if (objective_id is None or d.objective_id == objective_id) and (status is None or d.status == status)]
+
+
+@router.get("/api/drafts/{draft_id}", response_model=Draft)
+def get_draft(draft_id: str):
+    with Session() as session:
+        return _draft(session, draft_id)
+
+
+@router.get("/api/drafts/{draft_id}/compare", response_model=RevisionDiff)
+def compare_draft(draft_id: str, base: Annotated[int, Query(ge=1)], head: Annotated[int, Query(ge=1)]):
+    """Field, check and flag changes from version ``base`` to version ``head``."""
+    with Session() as session:
+        draft = _draft(session, draft_id)
+    with _http_errors():
+        return drafts.compare(draft, base, head)
 
 
 @router.post("/api/drafts/{draft_id}/revisions", response_model=Draft)

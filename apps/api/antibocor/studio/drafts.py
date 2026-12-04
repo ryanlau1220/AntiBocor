@@ -9,14 +9,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
+import hashlib
+import json
 from typing import Annotated, Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field, JsonValue, ValidationError
 
-from antibocor.compiler.service import family_report
+from antibocor.compiler.service import family_report, generate_instances
 from antibocor.domain.expressions import ExpressionError
 from antibocor.domain.models import MultipleChoiceFamily, Parameter, QuestionFamily, QuestionInstance, parse_family
-from antibocor.studio.gates import Validation, samples, validate
+from antibocor.studio.gates import ReviewFlag, Validation, validate
 from antibocor.studio.retrieval import RetrievedChunk
 from antibocor.studio.sources import SourceSummary, StrictModel
 
@@ -45,6 +47,23 @@ class Attempt(StrictModel):
     errors: list[str]
 
 
+class FamilyKey(StrictModel):
+    family_id: str
+    version: int
+
+
+class InventorySnapshot(StrictModel):
+    """The approved family versions a draft was checked against; ``sha256`` hashes the sorted list."""
+    families: list[FamilyKey]
+    sha256: str
+
+
+def snapshot(existing: Sequence[QuestionFamily]) -> InventorySnapshot:
+    families = sorted(({"family_id": f.family_id, "version": f.version} for f in existing), key=lambda k: (k["family_id"], k["version"]))
+    digest = hashlib.sha256(json.dumps(families, separators=(",", ":")).encode()).hexdigest()
+    return InventorySnapshot(families=families, sha256=digest)
+
+
 class Revision(StrictModel):
     version: int = Field(ge=1)
     author: Literal["model", "examiner"]
@@ -52,6 +71,7 @@ class Revision(StrictModel):
     notes: list[str]
     family: QuestionFamily | None
     validation: Validation
+    inventory_sha256: str  # the inventory the validation ran against
 
 
 class Draft(StrictModel):
@@ -62,6 +82,7 @@ class Draft(StrictModel):
     brief: Brief | None
     status: Literal["failed", "validated", "approved", "rejected"]
     source: SourceSummary
+    inventory: InventorySnapshot
     retrieved: list[RetrievedChunk]
     embedding_model: str
     attempts: list[Attempt]
@@ -69,6 +90,7 @@ class Draft(StrictModel):
     created_at: datetime
     decided_at: datetime | None
     approved_version: int | None
+    approved_inventory_sha256: str | None
     family_record_id: str | None
 
     @property
@@ -118,6 +140,7 @@ class RevisionRequest(FamilyEdit):
 
 class PreviewRequest(FamilyEdit):
     seed: int = Field(ge=0, le=2**31 - 1)
+    count: int = Field(3, ge=1, le=12)
 
 
 class Preview(StrictModel):
@@ -130,6 +153,27 @@ class Preview(StrictModel):
 
 class Approval(StrictModel):
     version: int
+
+
+class FieldChange(StrictModel):
+    field: str
+    before: JsonValue
+    after: JsonValue
+
+
+class CheckChange(StrictModel):
+    name: str
+    before: bool | None
+    after: bool | None
+
+
+class RevisionDiff(StrictModel):
+    base: int
+    head: int
+    changes: list[FieldChange]
+    checks: list[CheckChange]
+    flags_before: list[ReviewFlag]
+    flags_after: list[ReviewFlag]
 
 
 class DraftError(Exception):
@@ -231,16 +275,49 @@ def revise(draft: Draft, request: RevisionRequest, existing: Sequence[QuestionFa
     if family == current.family:
         return draft
     validation = validate(family, retrieved_ids=_retrieved_ids(draft), existing=existing)
-    revision = Revision(version=current.version + 1, author="examiner", at=now, notes=_changes(current.family, family), family=family, validation=validation)
+    revision = Revision(version=current.version + 1, author="examiner", at=now, notes=_changes(current.family, family), family=family, validation=validation,
+                        inventory_sha256=snapshot(existing).sha256)
     return draft.model_copy(update={"revisions": [*draft.revisions, revision], "status": "validated" if validation.passed else "failed"})
 
 
 def preview(draft: Draft, request: PreviewRequest) -> Preview:
-    """Seeded sample instances and counts for unsaved edits."""
+    """``count`` seeded sample instances and the counts for unsaved edits; a new seed resamples.
+    No samples when the bounded report found no valid combination (see gates.samples).
+    """
     family = candidate(draft, request)
     report = family_report(family)
-    return Preview(samples=samples(family, request.seed, report), combinations=report["combinations"], checked=report["checked"], valid=report["valid"],
+    instances = generate_instances(family, seed=request.seed, limit=request.count) if report["valid"] else []
+    return Preview(samples=instances, combinations=report["combinations"], checked=report["checked"], valid=report["valid"],
                    distinct_answers=report["distinct_answers"])
+
+
+def _flatten(value, path: str = "") -> dict[str, JsonValue]:
+    """Leaf values by dotted path; list items with a ``name`` are keyed by it, others by position."""
+    if isinstance(value, dict):
+        return {k: v for key, item in value.items() for k, v in _flatten(item, f"{path}{key}.").items()}
+    if isinstance(value, list) and value:
+        return {k: v for i, item in enumerate(value)
+                for k, v in _flatten(item, f"{path}{item['name'] if isinstance(item, dict) and 'name' in item else i}.").items()}
+    return {path.removesuffix("."): value}
+
+
+def _revision(draft: Draft, version: int) -> Revision:
+    found = next((r for r in draft.revisions if r.version == version), None)
+    if found is None:
+        raise DraftError(404, f"Version {version} does not exist; the draft has versions 1 to {draft.current.version}.")
+    return found
+
+
+def compare(draft: Draft, base: int, head: int) -> RevisionDiff:
+    """Field, check and flag differences from version ``base`` to version ``head``."""
+    old, new = _revision(draft, base), _revision(draft, head)
+    before = _flatten(old.family.model_dump(mode="json")) if old.family else {}
+    after = _flatten(new.family.model_dump(mode="json")) if new.family else {}
+    changes = [FieldChange(field=f, before=before.get(f), after=after.get(f)) for f in dict.fromkeys([*before, *after]) if before.get(f) != after.get(f)]
+    old_checks, new_checks = ({c.name: c.passed for c in r.validation.checks} for r in (old, new))
+    checks = [CheckChange(name=n, before=old_checks.get(n), after=new_checks.get(n)) for n in dict.fromkeys([*old_checks, *new_checks])
+              if old_checks.get(n) != new_checks.get(n)]
+    return RevisionDiff(base=base, head=head, changes=changes, checks=checks, flags_before=old.validation.flags, flags_after=new.validation.flags)
 
 
 def approve(draft: Draft, version: int, existing: Sequence[QuestionFamily], now: datetime) -> tuple[Draft, QuestionFamily]:
@@ -254,13 +331,15 @@ def approve(draft: Draft, version: int, existing: Sequence[QuestionFamily], now:
     if version != current.version:
         raise DraftError(409, f"Version {version} is not the current version {current.version}; review the current version before approving.")
     validation = validate(current.family, retrieved_ids=_retrieved_ids(draft), existing=existing)
+    inventory_sha256 = snapshot(existing).sha256
+    rechecked = current.model_copy(update={"validation": validation, "inventory_sha256": inventory_sha256})
+    revisions = [*draft.revisions[:-1], rechecked]
     if not validation.passed:
-        rechecked = current.model_copy(update={"validation": validation})
         raise DraftError(422, "; ".join(c.detail for c in validation.checks if not c.passed),
-                         draft=draft.model_copy(update={"status": "failed", "revisions": [*draft.revisions[:-1], rechecked]}))
+                         draft=draft.model_copy(update={"status": "failed", "revisions": revisions}))
     family = current.family.model_copy(update={"approval_status": "approved"})
-    return draft.model_copy(update={"status": "approved", "approved_version": version, "decided_at": now,
-                                    "family_record_id": f"family:{family.family_id}:v{family.version}"}), family
+    return draft.model_copy(update={"status": "approved", "approved_version": version, "decided_at": now, "revisions": revisions,
+                                    "approved_inventory_sha256": inventory_sha256, "family_record_id": f"family:{family.family_id}:v{family.version}"}), family
 
 
 def reject(draft: Draft, now: datetime) -> Draft:
