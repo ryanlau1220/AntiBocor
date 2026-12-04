@@ -108,24 +108,64 @@ def blueprint_satisfied(form: ExamForm, blueprint: BlueprintContent) -> bool:
 def shortages(specs: Sequence[SlotSpec], items: Sequence[QuestionInstance], nforms: int, max_shared_families: int) -> list[dict]:
     """Slots with fewer usable independent families than the papers need.
 
-    Without family sharing every paper needs its own families. Several slots on
-    one objective and mark value are also checked together, since one family
-    can fill only one of them.
+    Without family sharing every paper needs its own families, so a family
+    fills at most one question place across all papers; with sharing, at most
+    one per paper. Within each (objective, marks) group, families are matched
+    to the slots' places. A short slot is reported on its own. Otherwise, when
+    the matching leaves a place empty, the slots reachable from it by
+    alternating paths are reported together: their matching families are too
+    few (Hall's condition). The check is exact without sharing and necessary with it.
     """
     def needed(count: int) -> int:
         return count * nforms if max_shared_families == 0 else count
 
-    def available(group: Sequence[SlotSpec]) -> int:
-        return len({item.family_id for item in items if any(matches(item, spec) for spec in group)})
+    def common(values: list):
+        return values[0] if len(set(values)) == 1 else None
 
     result = []
-    for (objective, marks), group in groups(specs).items():
-        short = [{"section_id": spec.section_id, "objective_id": objective, "marks": marks, "kind": spec.kind, "cognitive_level": spec.cognitive_level,
-                  "needed": needed(spec.count), "available": available([spec])} for spec in group]
-        short = [s for s in short if s["available"] < s["needed"]]
-        if not short and len(group) > 1 and available(group) < needed(sum(spec.count for spec in group)):
-            short = [{"section_id": None, "objective_id": objective, "marks": marks, "kind": None, "cognitive_level": None,
-                      "needed": needed(sum(spec.count for spec in group)), "available": available(group)}]
+    for group in groups(specs).values():
+        # The slots each usable family can fill, from any of its instances.
+        fills: dict[str, set[int]] = defaultdict(set)
+        for item in items:
+            fills[item.family_id].update(j for j, spec in enumerate(group) if matches(item, spec))
+        families = [slots for slots in fills.values() if slots]
+
+        def entry(slots: Sequence[int]) -> dict:
+            chosen = [group[j] for j in slots]
+            return {"section_id": common([s.section_id for s in chosen]), "objective_id": chosen[0].objective_id, "marks": chosen[0].marks,
+                    "kind": common([s.kind for s in chosen]), "cognitive_level": common([s.cognitive_level for s in chosen]),
+                    "needed": needed(sum(s.count for s in chosen)), "available": sum(1 for f in families if f & set(slots))}
+
+        short = [s for s in (entry([j]) for j in range(len(group))) if s["available"] < s["needed"]]
+        if not short:
+            # Capacitated bipartite matching of families to slots (augmenting paths).
+            holders: list[list[int]] = [[] for _ in group]
+
+            def augment(f: int, seen: set[int]) -> bool:
+                for j in families[f]:
+                    if j in seen:
+                        continue
+                    seen.add(j)
+                    if len(holders[j]) < needed(group[j].count):
+                        holders[j].append(f)
+                        return True
+                    for n, g in enumerate(holders[j]):
+                        if augment(g, seen):
+                            holders[j][n] = f
+                            return True
+                return False
+
+            for f in range(len(families)):
+                augment(f, set())
+            open_slots = [j for j, spec in enumerate(group) if len(holders[j]) < needed(spec.count)]
+            if open_slots:
+                reached, frontier = set(), list(open_slots)
+                while frontier:
+                    j = frontier.pop()
+                    if j not in reached:
+                        reached.add(j)
+                        frontier.extend(k for f, slots in enumerate(families) if j in slots for k, held in enumerate(holders) if f in held)
+                short = [entry(sorted(reached))]
         result.extend(short)
     return result
 

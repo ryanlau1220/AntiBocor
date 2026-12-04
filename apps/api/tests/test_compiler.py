@@ -515,6 +515,13 @@ def test_slot_shortages_are_reported_before_solving():
     # Each slot alone has enough families for four papers; together they need eight of the six.
     together = sectioned([{"objective_id": LINEAR, "marks": 3}], [{"objective_id": LINEAR, "marks": 3, "kind": "numeric"}])
     assert [(i.section_id, i.needed, i.available) for i in check(together, batches=2).issues] == [(None, 8, 6)]
+    # Each slot alone and the whole group fit; the two numeric slots together need five of the four numeric families.
+    subset = sectioned([{"objective_id": LINEAR, "marks": 3, "count": 3, "kind": "numeric"}],
+                       [{"objective_id": LINEAR, "marks": 3, "count": 2, "kind": "numeric"}, {"objective_id": LINEAR, "marks": 3}], max_shared_families=1)
+    assert [(i.section_id, i.kind, i.needed, i.available) for i in check(subset).issues] == [(None, "numeric", 5, 4)]
+    with pytest.raises(CompilationError) as exc:
+        compile_exam(two_papers(subset))
+    assert exc.value.code == "infeasible" and exc.value.shortages[0]["needed"] == 5
     assert check(demo_blueprint()).feasible
     unknown = sectioned([{"objective_id": "geometry.area", "marks": 3}])
     assert [(i.code, i.objective_id) for i in check(unknown).issues] == [("unknown_objective", "geometry.area")]
