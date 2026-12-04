@@ -357,6 +357,8 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             ref={fileInput}
             id={inputId}
             type="file"
+            aria-label="CSV file"
+            tabIndex={-1}
             accept=".csv,text/csv"
             className="sr-only"
             disabled={disabled}

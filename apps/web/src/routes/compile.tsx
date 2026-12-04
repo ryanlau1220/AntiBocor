@@ -70,7 +70,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   const allForms = c ? [...c.forms, ...replacements] : []
   return (
     <>
-      <PageTitle title={t.pages.compile} />
+      <PageTitle title={t.pages.compile} actions={<Button size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">
@@ -106,7 +106,6 @@ function CompileWorkspace({ data }: { data: Scenario }) {
                   : null}
               </div>
             )}
-            <Button className="mt-2 w-full" size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>
             {c && <a href="#resilience-lab" className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">{t.resilience.title} <span aria-hidden="true">↓</span></a>}
             {c && (
               <div className="mt-3 space-y-2">

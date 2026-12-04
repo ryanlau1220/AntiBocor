@@ -79,7 +79,7 @@ function Forensics() {
       {!data.compilation ? (
         <EmptyState title={u.compileFirst} action={<Button asChild><Link to="/compile">{u.goCompiler}</Link></Button>} />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
           <aside className="space-y-4">
             <form onSubmit={submit} className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">{u.submit}</p>
@@ -136,7 +136,7 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
   const highlight = picked && focus ? focus.spans : incident.report ? leadSpans(incident.report.fusion) : []
   return (
     <section className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} highlight={reviewable ? highlight : []} />
         <div className="space-y-4">
           {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? u.earlier : sameCompilation ? u.papersChanged : u.earlierCompilation}</div>}

@@ -5,15 +5,15 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from '@playwright/test'
 
-const { values } = parseArgs({ options: { base: { type: 'string' }, out: { type: 'string' } } })
+const { values } = parseArgs({ options: { base: { type: 'string' }, out: { type: 'string' }, routes: { type: 'string' }, viewports: { type: 'string' } } })
 if (!values.base || !values.out) {
-  console.error('Usage: node scripts/screenshots.mjs --base <url> --out <dir>')
+  console.error('Usage: node scripts/screenshots.mjs --base <url> --out <dir> [--routes control-room,compile] [--viewports 1440x900,390x844]')
   process.exit(2)
 }
 const base = values.base.replace(/\/$/, '')
 const out = resolve(values.out)
 
-const routes = [
+const allRoutes = [
   { name: 'control-room', path: '/' },
   { name: 'network', path: '/network' },
   { name: 'studio', path: '/studio' },
@@ -21,12 +21,15 @@ const routes = [
   { name: 'forensics', path: '/forensics' },
   { name: 'recovery', path: '/recovery' },
 ]
-const viewports = [
+const allViewports = [
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
   { width: 390, height: 844, mobile: true },
 ]
+
+const routes = values.routes ? allRoutes.filter((route) => values.routes.split(',').includes(route.name)) : allRoutes
+const viewports = values.viewports ? allViewports.filter(({ width, height }) => values.viewports.split(',').includes(`${width}x${height}`)) : allViewports
 
 // Measured against the requested width: a mobile browser widens innerWidth to fit content that overflows.
 function overflow(width) {

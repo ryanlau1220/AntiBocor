@@ -30,7 +30,7 @@ export function ExposureWhatIf({ scenario, scope, name }: { scenario: Scenario; 
         {fresh && reserves && (
           <>
             <p className="font-mono text-[11px] text-muted-foreground">{name} · {t.whatIf.snapshot(fresh.view_version)}</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4">
               <Impact title={t.resilience.currentPapers} impact={fresh.current} />
               {fresh.shared_baseline ? <Impact title={t.resilience.sharedBaseline} impact={fresh.shared_baseline} /> : <div className="border-t-2 border-rule pt-2"><h3 className="font-display text-lg">{t.resilience.sharedBaseline}</h3><p className="mt-2 text-xs text-ink-soft">{fresh.shared_baseline_reason ?? t.whatIf.noBaseline}</p></div>}
             </div>

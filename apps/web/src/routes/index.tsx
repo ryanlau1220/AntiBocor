@@ -18,7 +18,8 @@ function ControlRoom() {
   const compileShared = useAction('Shared-paper baseline compiled')
   if (!data) return <Loading />
   const busy = compileIsolated.isPending || compileShared.isPending
-  const latest = [...data.incidents].reverse().find((i) => i.impact && i.compilation_id === data.compilation?.id)
+  // A resolved incident no longer describes live exposure: the atlas shows the papers now in force.
+  const latest = [...data.incidents].reverse().find((i) => i.impact && i.status !== 'resolved' && i.compilation_id === data.compilation?.id)
   const latestConfirmed = [...data.incidents].reverse().find((i) => i.scope)
   return (
     <>
