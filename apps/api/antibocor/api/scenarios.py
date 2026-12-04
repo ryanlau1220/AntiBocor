@@ -1,7 +1,7 @@
 """Scenario management: presets, create, duplicate, activate and the editable network."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from pydantic import Field
 
 from antibocor.api import state
@@ -10,6 +10,7 @@ from antibocor.api.contracts import ScenarioSummary
 from antibocor.domain.network import Network
 from antibocor.persistence import repository
 from antibocor.persistence.db import Session
+from antibocor.scenarios.network_csv import MAX_CSV_BYTES, NetworkPreview, network_to_csv, parse_network_csv
 from antibocor.scenarios.presets import PRESETS, PresetId
 
 router = APIRouter(prefix="/api")
@@ -93,3 +94,17 @@ def replace_network(scenario_id: str, network: Network):
         repository.replace_network(session, scenario_id, network.storage_sites, network.batches)
         session.commit()
         return network
+
+
+@router.post("/scenarios/{scenario_id}/network/csv-preview", response_model=NetworkPreview)
+def preview_network_csv(scenario_id: str, file: UploadFile = File(...)):
+    """Parse a network CSV without saving it; commit the previewed network with PUT /network."""
+    with Session() as session:
+        require(repository.scenario(session, scenario_id), 404, "Scenario not found")
+    return parse_network_csv(file.file.read(MAX_CSV_BYTES + 1))
+
+
+@router.get("/network-csv/sample")
+def sample_network_csv():
+    return Response(network_to_csv(PRESETS["quick"].network()), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="sample-network.csv"'})
