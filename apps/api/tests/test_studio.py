@@ -254,10 +254,12 @@ def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
         return fake_embed(model, texts)
     monkeypatch.setattr(ollama, "embed", counting)
     pool = candidates(DEFAULT_SOURCE, VARIATION)
-    assert embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")[1] == len(pool)
+    first, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
+    assert embedded == len(pool) and calls == [[query(VARIATION), *(c.text for c in pool)]]
     vector, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
-    assert embedded == 0 and calls[1] == [query(VARIATION)] and len(vector) == 64
-    assert embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v2")[1] == len(pool)
+    # A repeated objective embeds nothing: the query vector is cached like a chunk's.
+    assert embedded == 0 and len(calls) == 1 and vector == pytest.approx(first, abs=1e-6) and len(vector) == 64
+    assert embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v2")[1] == len(pool) and len(calls) == 2
 
 
 def test_pdf_learning_standards_are_chunked_by_code_and_page(tmp_path):

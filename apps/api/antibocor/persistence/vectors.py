@@ -29,6 +29,11 @@ class VectorCache:
             session.execute(insert(self.table).values(rows).on_conflict_do_nothing())
             session.commit()
 
+    def vector(self, model: str, key: str) -> list[float] | None:
+        with Session() as session:
+            found = session.scalar(select(self.table.embedding).where(self.table.model == model, self.table.sha256 == key))
+            return None if found is None else [float(x) for x in found]
+
     def similarities(self, model: str, query: Sequence[float], keys: Iterable[str]) -> dict[str, float]:
         keys = set(keys)
         if not keys:

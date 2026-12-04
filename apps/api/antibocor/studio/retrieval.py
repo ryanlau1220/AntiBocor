@@ -2,13 +2,14 @@
 
 Chunks tagged with another objective are never candidates. Each candidate is
 scored by the mean of RapidFuzz lexical similarity and BGE-M3 cosine
-similarity. Chunk vectors are cached in pgvector by model weights and chunk sha256,
-so unchanged chunks are embedded once. Retrieved text is untrusted data, and
+similarity. Chunk and query vectors are cached in pgvector by model weights and
+text sha256, so unchanged chunks and repeated objectives are embedded once. Retrieved text is untrusted data, and
 the context budget bounds the prompt.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+import hashlib
 
 from rapidfuzz import fuzz
 
@@ -44,17 +45,19 @@ def candidates(source: Source, objective: Objective) -> list[Chunk]:
 
 
 def embed_candidates(chunks: Sequence[Chunk], query_text: str, model: str, cache_key: str) -> tuple[list[float], int]:
-    """Embed the query and only the chunks the cache lacks, in one request.
+    """Embed only the query and chunks the cache lacks, in at most one request.
 
+    The query vector is cached like a chunk's, by the sha256 of its text.
     Returns the query vector and the number of chunks embedded.
     """
+    query_key = hashlib.sha256(query_text.encode()).hexdigest()
     keys = list(dict.fromkeys(chunk.sha256 for chunk in chunks))
-    missing = chunk_vectors.missing(cache_key, keys)
+    missing = chunk_vectors.missing(cache_key, [query_key, *keys])
     new = {chunk.sha256: chunk.text for chunk in chunks if chunk.sha256 in missing}
-    vectors = ollama.embed(model, [query_text, *new.values()])
-    if new:
-        chunk_vectors.add(cache_key, dict(zip(new, vectors[1:])))
-    return vectors[0], len(new)
+    texts = {**({query_key: query_text} if query_key in missing else {}), **new}
+    vectors = dict(zip(texts, ollama.embed(model, list(texts.values())))) if texts else {}
+    chunk_vectors.add(cache_key, vectors)
+    return vectors[query_key] if query_key in vectors else chunk_vectors.vector(cache_key, query_key), len(new)
 
 
 def rank(objective: Objective, chunks: Sequence[Chunk], similarities: Mapping[str, float]) -> list[RetrievedChunk]:
