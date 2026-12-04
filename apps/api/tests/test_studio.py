@@ -189,6 +189,22 @@ def test_code_computes_a_sampled_value_the_relation_determines():
     assert notes == ["Code computes r = k*p from the relation instead of sampling it."] and {d.name for d in family.derived} == {"r", "z"}
 
 
+def test_an_answer_restated_as_computed_is_dropped_and_a_given_derived():
+    restated = {**GOOD, "givens": GOOD["givens"] + [{"name": "r", "min": 4, "max": 180, "step": 2, "unit": "RM", "label_ms": "kos", "label_en": "cost"}],
+                "computed": [{"name": "k", "expression": "r/p", "unit": "RM", "label_ms": "pemalar ubahan k", "label_en": "constant of variation k", "shown": False}],
+                "relation": "k = r/p"}
+    family, validation, notes = assessed(restated)
+    assert validation.passed and family.unknown == "k" and [(d.name, d.expression) for d in family.derived] == [("r", "k*p")]
+    assert notes == ["Code removed a computed value that repeated the answer k.", "Code computes r = k*p from the relation instead of sampling it."]
+
+
+def test_step_marks_that_miss_the_total_are_normalised_with_a_note():
+    steps = [{"expression": "r", "marks": 2, "label_ms": "kos", "label_en": "cost"}, {**GOOD["steps"][0], "marks": 2}]
+    family, validation, notes = assessed({**GOOD, "steps": steps})
+    assert validation.passed and [s.marks for s in family.steps] == [1, 2]
+    assert notes == ["Code set the step marks to 1, 2 so they sum to 3; the model's marks summed to 4."]
+
+
 QUANTITIES = ("answer", "givens", "computed", "relation", "show_relation")
 DRAFT_FIELDS = ["quantities", "context", "source_chunk_ids", "steps"]
 ASKS = {**GOOD, "context_ms": "Hitung sesuatu. " + GOOD["context_ms"], "context_en": "Calculate something. " + GOOD["context_en"]}

@@ -367,6 +367,19 @@ def assess(proposal: NumericProposal, *, objective: Objective, family_id: str, s
         letter = proposal.answer.name
         proposal = proposal.model_copy(update={"context_ms": proposal.context_ms.replace(token, letter), "context_en": proposal.context_en.replace(token, letter)})
         notes.append(f"Code wrote the answer as the symbol {letter} instead of a value placeholder.")
+    restated = [c for c in proposal.computed if c.name == proposal.answer.name]
+    if restated:
+        # The answer written again as a computed value (t = d/v) duplicates its name. The answer is
+        # sampled, so code drops the copy and derive() computes one given from the relation instead.
+        proposal = proposal.model_copy(update={"computed": [c for c in proposal.computed if c.name != proposal.answer.name]})
+        notes.append(f"Code removed a computed value that repeated the answer {proposal.answer.name}.")
+    total = sum(s.marks for s in proposal.steps)
+    if total != marks and len(proposal.steps) <= marks:
+        # A wrong mark total is the most frequent slip; one mark per step and the rest on the last keeps the model's steps.
+        steps = [s.model_copy(update={"marks": 1}) for s in proposal.steps[:-1]]
+        steps.append(proposal.steps[-1].model_copy(update={"marks": marks - len(steps)}))
+        proposal = proposal.model_copy(update={"steps": steps})
+        notes.append(f"Code set the step marks to {', '.join(str(s.marks) for s in steps)} so they sum to {marks}; the model's marks summed to {total}.")
     messages: list[str] = []
     try:
         family = _family(proposal, objective, family_id, source, retrieved, marks)
