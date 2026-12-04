@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from antibocor.api import incidents, state, studio
+from antibocor.api import incidents, scenarios, state, studio
 from antibocor.api.common import Strict, active_scenario, lock
 from antibocor.api.contracts import Deployment, Incident, Plan, ScenarioState, ScenarioSummary
 from antibocor.api.compiler_routes import router as compiler_router
@@ -15,7 +15,7 @@ from antibocor.studio.drafts import Draft
 from antibocor.studio.sources import SourceSummary, summarize
 
 
-class Network(Strict):
+class WorkspaceNetwork(Strict):
     storage_sites: list[StorageSite]
     batches: list[Batch]
     reserve_storage_site_id: str
@@ -25,7 +25,7 @@ class ScenarioResponse(Strict):
     scenario: ScenarioSummary
     blueprint: Blueprint
     objectives: list[Objective]
-    network: Network
+    network: WorkspaceNetwork
     sources: list[SourceSummary]
     families: list[QuestionFamily]
     drafts: list[Draft]
@@ -43,6 +43,7 @@ app = FastAPI(title="AntiBocor", version="0.2.0")
 app.include_router(incidents.router)
 app.include_router(studio.router)
 app.include_router(compiler_router)
+app.include_router(scenarios.router)
 
 
 @app.get("/api/health")
@@ -66,13 +67,11 @@ def scenario():
     """The active scenario's workspace."""
     with Session() as session:
         scenario_id = active_scenario(session)
-        summary = repository.scenario(session, scenario_id)
         current = repository.current(session, scenario_id)
         base = repository.compilation(session, scenario_id, current["compilation_id"]) if current else None
         storage_sites, batches = repository.network(session, scenario_id)
         return {
-            "scenario": {**{key: summary[key] for key in ("id", "name", "preset")}, "created_at": summary["created_at"].isoformat(),
-                         "issued": repository.issued(session, scenario_id)},
+            "scenario": scenarios.summary(session, scenario_id),
             "blueprint": repository.blueprint(session, scenario_id),
             "objectives": state.objectives(),
             "network": {"storage_sites": storage_sites, "batches": batches, "reserve_storage_site_id": state.reserve_storage_site_id(storage_sites)},

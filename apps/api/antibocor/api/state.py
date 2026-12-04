@@ -7,33 +7,53 @@ the papers actually in use, including activated reserves and replacements.
 from __future__ import annotations
 from uuid import uuid4
 
-from antibocor.compiler.fixtures import OBJECTIVES, demo_batches, demo_blueprint, demo_families, demo_sites
-from antibocor.domain.models import BlueprintContent, Compilation, CompileRequest, Objective, StorageSite
+from antibocor.compiler.fixtures import OBJECTIVES, demo_families
+from antibocor.domain.models import BlueprintContent, Compilation, CompileRequest, Objective, StorageSite, parse_family
 from antibocor.persistence import artifacts, db, repository
+from antibocor.scenarios.presets import PRESETS
 from antibocor.studio.sources import DEFAULT_SOURCE
 
 OPEN_STATUSES = {"confirmed", "planned", "resolved"}
-DEFAULT_SCENARIO = ("quick", "Quick demonstration")
+DEFAULT_SCENARIO = ("quick", "Quick demonstration", "quick")
 
 
-def _seed_records(session, scenario_id: str) -> None:
-    """The quick preset: its network, demo families and blueprint version 1."""
-    repository.add_network(session, scenario_id, demo_sites(), demo_batches())
+def _seed_records(session, scenario_id: str, preset: str) -> None:
+    """The preset's network, the demo families and blueprint version 1."""
+    network = PRESETS[preset].network()
+    repository.add_network(session, scenario_id, network.storage_sites, network.batches)
     for family in demo_families():
         repository.add_family(session, scenario_id, family)
-    repository.add_blueprint(session, scenario_id, BlueprintContent.model_validate(demo_blueprint().model_dump(exclude={"version"})))
+    repository.add_blueprint(session, scenario_id, PRESETS[preset].blueprint())
 
 
-def seed_scenario(session, scenario_id: str, name: str, preset: str = "quick") -> None:
+def seed_scenario(session, scenario_id: str, name: str, preset: str) -> None:
     repository.add_scenario(session, scenario_id, name, preset)
-    _seed_records(session, scenario_id)
+    _seed_records(session, scenario_id, preset)
+
+
+def create_scenario(session, name: str, preset: str) -> str:
+    scenario_id = f"scn-{uuid4().hex[:12]}"
+    seed_scenario(session, scenario_id, name, preset)
+    return scenario_id
+
+
+def duplicate_scenario(session, source_id: str, name: str) -> str:
+    """A new scenario with the source's network, blueprint versions and family versions; no papers, drafts or incidents."""
+    scenario_id = f"scn-{uuid4().hex[:12]}"
+    repository.add_scenario(session, scenario_id, name, repository.scenario(session, source_id)["preset"])
+    repository.add_network(session, scenario_id, *repository.network(session, source_id))
+    for blueprint in repository.blueprint_versions(session, source_id):
+        repository.add_blueprint(session, scenario_id, BlueprintContent.model_validate(blueprint.model_dump(exclude={"version"})))
+    for data in repository.family_records(session, source_id):
+        repository.add_family(session, scenario_id, parse_family(data))
+    return scenario_id
 
 
 def reset_scenario(session, scenario_id: str) -> None:
     """Return one scenario to its preset and delete the files only it used. Callers hold db.lock."""
     hashes = repository.stored_hashes(session, scenario_id)
     repository.delete_scenario_records(session, scenario_id)
-    _seed_records(session, scenario_id)
+    _seed_records(session, scenario_id, repository.scenario(session, scenario_id)["preset"])
     repository.bump_generation(session, scenario_id)
     session.commit()
     artifacts.remove(hashes - repository.stored_hashes(session, None))

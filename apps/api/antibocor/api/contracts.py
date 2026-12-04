@@ -308,6 +308,7 @@ class ScenarioSummary(Document):
     preset: str
     created_at: str
     issued: bool
+    active: bool
 
 
 class ScenarioState(Document):
