@@ -7,11 +7,13 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator,
 from typing_extensions import TypeAliasType
 
 from antibocor.domain.expressions import PLACEHOLDER, names, parse_expression, parse_relation
+from antibocor.domain.units import UNITS, UnitId
 
 IDENTIFIER = r"^[a-zA-Z0-9_.-]{1,80}$"
 NAME = r"^[a-z][a-z0-9_]{0,15}$"
 MAX_COMBINATIONS = 20_000
 OPTION_LABELS = ("A", "B", "C", "D")
+QuantityRole = Literal["target", "given", "constant", "intermediate"]
 
 PaperMode = Literal["isolated", "shared"]
 
@@ -60,13 +62,76 @@ class SourceRef(StrictModel):
     chunk_id: str
 
 
+class Label(StrictModel):
+    """The bilingual name of a quantity, used to write and check the question."""
+    ms: str = Field(min_length=1, max_length=80)
+    en: str = Field(min_length=1, max_length=80)
+
+
+class Quantity(StrictModel):
+    """One named quantity of a family, with its semantic role, unit and bilingual label."""
+    name: str = Field(pattern=NAME)
+    role: QuantityRole
+    unit: UnitId | None = None
+    label: Label
+
+
+def _short(text: BilingualText) -> BilingualText:
+    if len(text.ms) > 200 or len(text.en) > 200:
+        raise ValueError("At most 200 characters per language")
+    return text
+
+
+class MarkingStep(StrictModel):
+    """One line of worked solution: an expression of shown values, its mark and bilingual label."""
+    expression: str
+    marks: int = Field(ge=1)
+    label: BilingualText
+
+    @field_validator("expression")
+    @classmethod
+    def parses(cls, value: str) -> str:
+        parse_expression(value)
+        return value
+
+    @field_validator("label")
+    @classmethod
+    def bounded(cls, value: BilingualText) -> BilingualText:
+        return _short(value)
+
+
+class Distractor(StrictModel):
+    """A wrong multiple-choice option and the misconception it models."""
+    expression: str
+    rationale: BilingualText
+
+    @field_validator("expression")
+    @classmethod
+    def parses(cls, value: str) -> str:
+        parse_expression(value)
+        return value
+
+    @field_validator("rationale")
+    @classmethod
+    def bounded(cls, value: BilingualText) -> BilingualText:
+        return _short(value)
+
+
+class WorkingStep(StrictModel):
+    """A rendered marking-scheme step for one instance."""
+    label: BilingualText
+    text: str
+    value: str
+    marks: int
+
+
 class FamilyBase(StrictModel):
     """A reusable question structure written in the typed expression language.
 
     Values are chosen answer-first: parameters are sampled, derived values are
     computed exactly, and the unknown is hidden from the candidate.
     """
-    schema_version: Literal["3.0"] = "3.0"
+    schema_version: Literal["4.0"] = "4.0"
     family_id: str = Field(pattern=IDENTIFIER)
     version: int = Field(default=1, ge=1)
     subject: str = "Mathematics"
@@ -76,10 +141,11 @@ class FamilyBase(StrictModel):
     stem: BilingualText
     parameters: list[Parameter] = Field(min_length=1, max_length=5)
     derived: list[Derived] = Field(default_factory=list, max_length=4)
+    quantities: list[Quantity] = Field(min_length=1)
     unknown: str = Field(pattern=r"^[a-z]$")
     relation: str
     show_relation: bool = False
-    answer_unit: str | None = Field(default=None, max_length=12)
+    steps: list[MarkingStep] = Field(default_factory=list, max_length=4)
     source_refs: list[SourceRef] = Field(min_length=1)
     calibration_status: Literal["uncalibrated"] = "uncalibrated"
     approval_status: Literal["draft", "validated", "approved", "rejected"] = "draft"
@@ -87,6 +153,19 @@ class FamilyBase(StrictModel):
     def declared(self) -> list[str]:
         """Parameter names, then derived names, in declaration order."""
         return [p.name for p in self.parameters] + [d.name for d in self.derived]
+
+    def quantity(self, name: str) -> Quantity:
+        return next(q for q in self.quantities if q.name == name)
+
+    @property
+    def target(self) -> Quantity:
+        return next(q for q in self.quantities if q.role == "target")
+
+    @property
+    def answer_unit(self) -> str | None:
+        """The printed symbol of the target's unit, or None when it prints no unit."""
+        unit = self.target.unit
+        return UNITS[unit].symbol if unit else None
 
     def shown_names(self) -> set[str]:
         """Names whose values the candidate sees: stem placeholders, plus the displayed relation's."""
@@ -124,6 +203,22 @@ class FamilyBase(StrictModel):
             raise ValueError(f"The candidate cannot see {', '.join(sorted(hidden))}; show it in the stem or display the relation")
         if prod(len(p.values()) for p in self.parameters) > MAX_COMBINATIONS:
             raise ValueError(f"Parameter domains exceed {MAX_COMBINATIONS} combinations")
+        if [q.name for q in self.quantities] != declared:
+            raise ValueError("Quantities must list every declared name once, in declaration order")
+        targets = [q for q in self.quantities if q.role == "target"]
+        if len(targets) != 1 or targets[0].name != self.unknown:
+            raise ValueError(f"Exactly one quantity must have role 'target' and it must be the unknown {self.unknown}")
+        shown = self.shown_names()
+        given_not_shown = [q.name for q in self.quantities if q.role == "given" and q.name not in shown]
+        if given_not_shown:
+            raise ValueError(f"Given quantities must be shown to the candidate: {', '.join(sorted(given_not_shown))}")
+        for step in self.steps:
+            step_names = names(parse_expression(step.expression))
+            not_shown = step_names - shown
+            if not_shown:
+                raise ValueError(f"A marking step may use only shown values: {', '.join(sorted(not_shown))}")
+        if self.steps and sum(step.marks for step in self.steps) != self.marks:
+            raise ValueError("Marking step marks must sum to the family's marks")
         return self
 
 
@@ -135,12 +230,12 @@ class NumericFamily(FamilyBase):
 class MultipleChoiceFamily(FamilyBase):
     """Four options: the answer and three distractors computed from common-error expressions."""
     kind: Literal["multiple_choice"] = "multiple_choice"
-    distractors: list[str] = Field(min_length=3, max_length=3)
+    distractors: list[Distractor] = Field(min_length=3, max_length=3)
 
     @field_validator("distractors")
     @classmethod
-    def distinct_expressions(cls, value: list[str]) -> list[str]:
-        trees = [parse_expression(text) for text in value]
+    def distinct_expressions(cls, value: list[Distractor]) -> list[Distractor]:
+        trees = [parse_expression(d.expression) for d in value]
         if len(set(trees)) != len(trees):
             raise ValueError("Distractors must be distinct expressions")
         return value
@@ -148,10 +243,10 @@ class MultipleChoiceFamily(FamilyBase):
     @model_validator(mode="after")
     def distractors_declared(self):
         declared = set(self.declared())
-        for text in self.distractors:
-            missing = names(parse_expression(text)) - declared
+        for distractor in self.distractors:
+            missing = names(parse_expression(distractor.expression)) - declared
             if missing:
-                raise ValueError(f"The distractor {text} uses undefined values: {', '.join(sorted(missing))}")
+                raise ValueError(f"The distractor {distractor.expression} uses undefined values: {', '.join(sorted(missing))}")
         return self
 
 
@@ -235,6 +330,7 @@ class InstanceBase(StrictModel):
     cognitive_level: Literal["knowledge", "application", "reasoning"]
     operations: int  # operators and negations in the relation
     shown_values: int  # values the candidate is given
+    working: list[WorkingStep] = Field(default_factory=list)
     fingerprint: str
     validation_passed: bool
 
