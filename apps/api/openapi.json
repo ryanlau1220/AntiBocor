@@ -220,6 +220,43 @@
         }
       }
     },
+    "/api/incidents/{incident_id}/report": {
+      "get": {
+        "summary": "Report",
+        "operationId": "report_api_incidents__incident_id__report_get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/incidents/{incident_id}/impact-preview": {
       "post": {
         "summary": "Preview Impact",
@@ -368,6 +405,25 @@
         }
       }
     },
+    "/api/recovery/exposure": {
+      "get": {
+        "summary": "Recovery Exposure",
+        "description": "Exposure confirmed by every incident so far and the reserves it compromises or already used.",
+        "operationId": "recovery_exposure_api_recovery_exposure_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CumulativeExposure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/incidents/{incident_id}/plan": {
       "post": {
         "summary": "Make Plan",
@@ -400,6 +456,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/options": {
+      "post": {
+        "summary": "Recovery Options",
+        "description": "Reserve, fresh compilation and reschedule side by side; nothing is saved.",
+        "operationId": "recovery_options_api_incidents__incident_id__options_post",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryOptions"
                 }
               }
             }
@@ -450,6 +556,66 @@
                 "schema": {
                   "$ref": "#/components/schemas/Plan"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recovery-plans/{plan_id}/forms/{form_id}/{kind}": {
+      "get": {
+        "summary": "Plan Form Pdf",
+        "description": "Typeset a replacement paper from an unapplied plan for review; nothing is stored.",
+        "operationId": "plan_form_pdf_api_recovery_plans__plan_id__forms__form_id___kind__get",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "form_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Form Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "paper",
+                "marking-scheme"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -2374,6 +2540,62 @@
         ],
         "title": "Assignment"
       },
+      "AssignmentPreview": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "before_form_id": {
+            "type": "string",
+            "title": "Before Form Id"
+          },
+          "after_form_id": {
+            "type": "string",
+            "title": "After Form Id"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionChange"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "retained_family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Retained Family Ids"
+          },
+          "removed_family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed Family Ids"
+          },
+          "added_family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added Family Ids"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "before_form_id",
+          "after_form_id",
+          "questions",
+          "retained_family_ids",
+          "removed_family_ids",
+          "added_family_ids"
+        ],
+        "title": "AssignmentPreview"
+      },
       "AssistantMessage": {
         "properties": {
           "metadata": {
@@ -3747,6 +3969,77 @@
           "message"
         ],
         "title": "CsvError"
+      },
+      "CumulativeExposure": {
+        "properties": {
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentExposure"
+            },
+            "type": "array",
+            "title": "Incidents"
+          },
+          "instance_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Instance Ids"
+          },
+          "family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Family Ids"
+          },
+          "affected_batch_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected Batch Ids"
+          },
+          "affected_candidate_count": {
+            "type": "integer",
+            "title": "Affected Candidate Count"
+          },
+          "compromised_reserve_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Compromised Reserve Ids"
+          },
+          "allocated_reserve_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allocated Reserve Ids"
+          },
+          "structural_siblings": {
+            "items": {
+              "$ref": "#/components/schemas/StructuralSibling"
+            },
+            "type": "array",
+            "title": "Structural Siblings"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "incidents",
+          "instance_ids",
+          "family_ids",
+          "affected_batch_ids",
+          "affected_candidate_count",
+          "compromised_reserve_ids",
+          "allocated_reserve_ids",
+          "structural_siblings"
+        ],
+        "title": "CumulativeExposure",
+        "description": "Confirmed exposure across incidents; structural siblings are uncertain and stay usable."
       },
       "Decision": {
         "properties": {
@@ -5224,6 +5517,17 @@
               }
             ],
             "title": "Decisions"
+          },
+          "analysed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysed At"
           }
         },
         "additionalProperties": true,
@@ -5240,6 +5544,54 @@
           "impact"
         ],
         "title": "Incident"
+      },
+      "IncidentExposure": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "planned",
+              "resolved"
+            ],
+            "title": "Status"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ConfirmedScope"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "title": "Confirmed At"
+          },
+          "instance_count": {
+            "type": "integer",
+            "title": "Instance Count"
+          },
+          "family_count": {
+            "type": "integer",
+            "title": "Family Count"
+          },
+          "affected_candidate_count": {
+            "type": "integer",
+            "title": "Affected Candidate Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "incident_id",
+          "status",
+          "scope",
+          "confirmed_at",
+          "instance_count",
+          "family_count",
+          "affected_candidate_count"
+        ],
+        "title": "IncidentExposure"
       },
       "IncludableItem": {
         "properties": {
@@ -6694,6 +7046,123 @@
         "title": "OperationalAssumptions",
         "description": "Facts only the operator can establish; the software never infers them, not even from a successful compile."
       },
+      "OptionExposure": {
+        "properties": {
+          "candidates_switched": {
+            "type": "integer",
+            "title": "Candidates Switched"
+          },
+          "candidates_delayed": {
+            "type": "integer",
+            "title": "Candidates Delayed"
+          },
+          "uncertain_related_candidates": {
+            "type": "integer",
+            "title": "Uncertain Related Candidates"
+          },
+          "reserves_with_uncertain_overlap": {
+            "type": "integer",
+            "title": "Reserves With Uncertain Overlap"
+          },
+          "excluded_family_count": {
+            "type": "integer",
+            "title": "Excluded Family Count"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "candidates_switched",
+          "candidates_delayed",
+          "uncertain_related_candidates",
+          "reserves_with_uncertain_overlap",
+          "excluded_family_count"
+        ],
+        "title": "OptionExposure"
+      },
+      "OptionTiming": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "computed",
+              "user_entered",
+              "not_entered",
+              "undetermined"
+            ],
+            "title": "Source"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "label",
+          "at",
+          "hours",
+          "source"
+        ],
+        "title": "OptionTiming"
+      },
+      "OptionsRequest": {
+        "properties": {
+          "reserve_lead_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 720.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Lead Hours"
+          },
+          "replacement_lead_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 720.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Lead Hours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OptionsRequest"
+      },
       "Overlap": {
         "properties": {
           "form_id": {
@@ -7018,7 +7487,8 @@
             "enum": [
               "reserve",
               "replacement",
-              "resit"
+              "resit",
+              "reschedule"
             ],
             "title": "Kind"
           },
@@ -7127,6 +7597,20 @@
                 "type": "null"
               }
             ]
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AssignmentPreview"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
           }
         },
         "additionalProperties": true,
@@ -7428,6 +7912,93 @@
         ],
         "title": "QuantityEdit"
       },
+      "QuestionChange": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "objective_id": {
+            "type": "string",
+            "title": "Objective Id"
+          },
+          "marks": {
+            "type": "integer",
+            "title": "Marks"
+          },
+          "before_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Instance Id"
+          },
+          "after_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Instance Id"
+          },
+          "before_family_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Family Id"
+          },
+          "after_family_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Family Id"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "retained",
+              "renumbered",
+              "replaced"
+            ],
+            "title": "Change"
+          },
+          "exposed": {
+            "type": "boolean",
+            "title": "Exposed"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "number",
+          "objective_id",
+          "marks",
+          "before_instance_id",
+          "after_instance_id",
+          "before_family_id",
+          "after_family_id",
+          "change",
+          "exposed"
+        ],
+        "title": "QuestionChange"
+      },
       "QuestionFamily": {
         "oneOf": [
           {
@@ -7596,6 +8167,153 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RecompileRequest"
+      },
+      "RecoveryOption": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reserve",
+              "replacement",
+              "reschedule"
+            ],
+            "title": "Kind"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "recommended": {
+            "type": "boolean",
+            "title": "Recommended"
+          },
+          "disabled_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled Reason"
+          },
+          "required_assumptions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "printing_feasible",
+                "delivery_feasible",
+                "reserve_available",
+                "reserve_separately_protected"
+              ]
+            },
+            "type": "array",
+            "title": "Required Assumptions"
+          },
+          "timings": {
+            "items": {
+              "$ref": "#/components/schemas/OptionTiming"
+            },
+            "type": "array",
+            "title": "Timings"
+          },
+          "exposure": {
+            "$ref": "#/components/schemas/OptionExposure"
+          },
+          "eligible_reserve_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eligible Reserve Ids"
+          },
+          "shortages": {
+            "items": {
+              "$ref": "#/components/schemas/Shortage"
+            },
+            "type": "array",
+            "title": "Shortages"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "kind",
+          "available",
+          "recommended",
+          "disabled_reason",
+          "required_assumptions",
+          "timings",
+          "exposure",
+          "eligible_reserve_ids",
+          "shortages"
+        ],
+        "title": "RecoveryOption"
+      },
+      "RecoveryOptions": {
+        "properties": {
+          "sitting_starts_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sitting Starts At"
+          },
+          "hours_until_sitting": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Until Sitting"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "reserve",
+                  "replacement",
+                  "reschedule"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "recommendation_reason": {
+            "type": "string",
+            "title": "Recommendation Reason"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "sitting_starts_at",
+          "hours_until_sitting",
+          "options",
+          "recommendation",
+          "recommendation_reason"
+        ],
+        "title": "RecoveryOptions",
+        "description": "A comparison for the operator; it never chooses or applies anything."
       },
       "Related": {
         "properties": {
@@ -8829,6 +9547,50 @@
           "available": {
             "type": "integer",
             "title": "Available"
+          },
+          "inventory_families": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Families"
+          },
+          "exposed_families": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposed Families"
+          },
+          "in_use_families": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Use Families"
+          },
+          "remaining_instances": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Instances"
           }
         },
         "additionalProperties": true,
@@ -9199,6 +9961,25 @@
           "region"
         ],
         "title": "StorageSite"
+      },
+      "StructuralSibling": {
+        "properties": {
+          "family_id": {
+            "type": "string",
+            "title": "Family Id"
+          },
+          "sibling_of": {
+            "type": "string",
+            "title": "Sibling Of"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "family_id",
+          "sibling_of"
+        ],
+        "title": "StructuralSibling"
       },
       "SystemMessage": {
         "properties": {
