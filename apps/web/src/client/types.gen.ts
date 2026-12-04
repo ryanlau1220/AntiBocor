@@ -5,6 +5,52 @@ export type ClientOptions = {
 };
 
 /**
+ * ActiveDeployments
+ *
+ * The papers each batch will sit now, the state of every reserve and how far one leaked paper in use reaches.
+ */
+export type ActiveDeployments = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Mode
+     */
+    mode: 'isolated' | 'shared';
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
+    /**
+     * Batches
+     */
+    batches: Array<BatchDeployment>;
+    /**
+     * Reserves
+     */
+    reserves: Array<ReserveState>;
+    /**
+     * Reach
+     */
+    reach: Array<PaperReach>;
+    /**
+     * Worst Reach Candidate Count
+     */
+    worst_reach_candidate_count: number;
+    /**
+     * Shared Families Between Papers
+     */
+    shared_families_between_papers: number;
+    shared_baseline: SharedBaseline | null;
+    [key: string]: unknown;
+};
+
+/**
  * ActivityMessage
  *
  * An activity progress message emitted between chat messages.
@@ -68,10 +114,7 @@ export type AffectedCentre = {
  * ApplyRequest
  */
 export type ApplyRequest = {
-    /**
-     * Printing Feasible
-     */
-    printing_feasible?: boolean;
+    assumptions: OperationalAssumptions;
 };
 
 /**
@@ -266,6 +309,54 @@ export type Batch = {
 };
 
 /**
+ * BatchDeployment
+ */
+export type BatchDeployment = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Batch Name
+     */
+    batch_name: string;
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Centres
+     */
+    centres: Array<CentrePopulation>;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    /**
+     * Original Form Id
+     */
+    original_form_id: string;
+    /**
+     * Active Form Id
+     */
+    active_form_id: string;
+    /**
+     * Active Form Source
+     */
+    active_form_source: 'original' | 'reserve' | 'replacement';
+    /**
+     * Active Form Storage Site Id
+     */
+    active_form_storage_site_id: string;
+    sitting: Sitting;
+    /**
+     * History
+     */
+    history: Array<DeploymentChange>;
+    [key: string]: unknown;
+};
+
+/**
  * BilingualText
  */
 export type BilingualText = {
@@ -439,6 +530,25 @@ export type Centre = {
 };
 
 /**
+ * CentrePopulation
+ */
+export type CentrePopulation = {
+    /**
+     * Centre Id
+     */
+    centre_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    [key: string]: unknown;
+};
+
+/**
  * Channels
  */
 export type Channels = {
@@ -575,6 +685,33 @@ export type Confirmation = {
      * Sitting Status
      */
     sitting_status?: 'not_yet_sat' | 'sat';
+};
+
+/**
+ * ConfirmedAssumptions
+ */
+export type ConfirmedAssumptions = {
+    /**
+     * Printing Feasible
+     */
+    printing_feasible: boolean;
+    /**
+     * Delivery Feasible
+     */
+    delivery_feasible: boolean;
+    /**
+     * Reserve Available
+     */
+    reserve_available: boolean;
+    /**
+     * Reserve Separately Protected
+     */
+    reserve_separately_protected: boolean;
+    /**
+     * At
+     */
+    at: string;
+    [key: string]: unknown;
 };
 
 /**
@@ -1956,6 +2093,30 @@ export type OcrTransform = {
 };
 
 /**
+ * OperationalAssumptions
+ *
+ * Facts only the operator can establish; the software never infers them, not even from a successful compile.
+ */
+export type OperationalAssumptions = {
+    /**
+     * Printing Feasible
+     */
+    printing_feasible?: boolean;
+    /**
+     * Delivery Feasible
+     */
+    delivery_feasible?: boolean;
+    /**
+     * Reserve Available
+     */
+    reserve_available?: boolean;
+    /**
+     * Reserve Separately Protected
+     */
+    reserve_separately_protected?: boolean;
+};
+
+/**
  * Overlap
  */
 export type Overlap = {
@@ -2034,6 +2195,33 @@ export type PaperProfile = {
      * Questions
      */
     questions: Array<QuestionProfile>;
+};
+
+/**
+ * PaperReach
+ */
+export type PaperReach = {
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Batch Ids
+     */
+    batch_ids: Array<string>;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+    /**
+     * Reach Batch Ids
+     */
+    reach_batch_ids: Array<string>;
+    /**
+     * Reach Candidate Count
+     */
+    reach_candidate_count: number;
+    [key: string]: unknown;
 };
 
 /**
@@ -2159,7 +2347,7 @@ export type Plan = {
     /**
      * Status
      */
-    status: 'reserve_available' | 'recompilation_available' | 'intervention_required' | 'no_primary_affected' | 'resit_scope';
+    status: 'reserve_available' | 'reserve_selection_required' | 'recompilation_available' | 'intervention_required' | 'no_primary_affected' | 'resit_scope';
     /**
      * Reason
      */
@@ -2168,6 +2356,15 @@ export type Plan = {
      * Assignments
      */
     assignments: Array<Assignment>;
+    /**
+     * Required Assumptions
+     */
+    required_assumptions: Array<'printing_feasible' | 'delivery_feasible' | 'reserve_available' | 'reserve_separately_protected'>;
+    confirmed_assumptions?: ConfirmedAssumptions | null;
+    /**
+     * Reserve Ids
+     */
+    reserve_ids?: Array<string> | null;
     /**
      * Eligible Reserve Ids
      */
@@ -2185,9 +2382,9 @@ export type Plan = {
  */
 export type PlanRequest = {
     /**
-     * Independently Protected Reserve Ids
+     * Reserve Ids
      */
-    independently_protected_reserve_ids?: Array<string>;
+    reserve_ids?: Array<string>;
 };
 
 /**
@@ -2468,6 +2665,29 @@ export type Report = {
 };
 
 /**
+ * ReserveState
+ */
+export type ReserveState = {
+    /**
+     * Form Id
+     */
+    form_id: string;
+    /**
+     * Storage Site Id
+     */
+    storage_site_id: string;
+    /**
+     * Status
+     */
+    status: 'sealed' | 'assigned' | 'retired';
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+    [key: string]: unknown;
+};
+
+/**
  * ResitSitting
  */
 export type ResitSitting = {
@@ -2703,6 +2923,7 @@ export type ScenarioResponse = {
      * Deployments
      */
     deployments: Array<Deployment>;
+    active_deployments: ActiveDeployments | null;
     /**
      * Incidents
      */
@@ -2845,6 +3066,25 @@ export type SemanticCandidate = {
      * Cosine Similarity
      */
     cosine_similarity: number;
+    [key: string]: unknown;
+};
+
+/**
+ * SharedBaseline
+ */
+export type SharedBaseline = {
+    /**
+     * Compilation Id
+     */
+    compilation_id: string;
+    /**
+     * Reach Candidate Count
+     */
+    reach_candidate_count: number;
+    /**
+     * Total Candidate Count
+     */
+    total_candidate_count: number;
     [key: string]: unknown;
 };
 
@@ -3720,7 +3960,7 @@ export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponses = {
 export type RecompilePlanApiIncidentsIncidentIdRecompilePostResponse = RecompilePlanApiIncidentsIncidentIdRecompilePostResponses[keyof RecompilePlanApiIncidentsIncidentIdRecompilePostResponses];
 
 export type ApplyPlanApiRecoveryPlansPlanIdApplyPostData = {
-    body?: ApplyRequest;
+    body: ApplyRequest;
     path: {
         /**
          * Plan Id
@@ -4411,6 +4651,24 @@ export type ScenarioApiScenarioGetResponses = {
 };
 
 export type ScenarioApiScenarioGetResponse = ScenarioApiScenarioGetResponses[keyof ScenarioApiScenarioGetResponses];
+
+export type ActiveDeploymentsApiActiveDeploymentsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/active-deployments';
+};
+
+export type ActiveDeploymentsApiActiveDeploymentsGetResponses = {
+    /**
+     * Response Active Deployments Api Active Deployments Get
+     *
+     * Successful Response
+     */
+    200: ActiveDeployments | null;
+};
+
+export type ActiveDeploymentsApiActiveDeploymentsGetResponse = ActiveDeploymentsApiActiveDeploymentsGetResponses[keyof ActiveDeploymentsApiActiveDeploymentsGetResponses];
 
 export type ResetApiResetPostData = {
     body?: never;
