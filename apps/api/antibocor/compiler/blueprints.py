@@ -37,12 +37,25 @@ class BlueprintIssue(StrictModel):
     available: int | None
 
 
+class SlotRequirement(StrictModel):
+    """The independent families one slot needs across the papers, and how many usable families match it."""
+    section_id: str
+    objective_id: str
+    marks: int
+    count: int
+    kind: QuestionKind | None
+    cognitive_level: CognitiveLevel | None
+    needed: int
+    available: int
+
+
 class BlueprintCheck(StrictModel):
     feasible: bool
     total_marks: int
     question_count: int
     papers: int
     issues: list[BlueprintIssue]
+    requirements: list[SlotRequirement]
 
 
 def slot_specs(blueprint: BlueprintContent) -> list[SlotSpec]:
@@ -105,6 +118,19 @@ def blueprint_satisfied(form: ExamForm, blueprint: BlueprintContent) -> bool:
             and None not in assign(form.instances, specs))
 
 
+def needed_families(count: int, nforms: int, max_shared_families: int) -> int:
+    """Independent families a slot needs: one per place on every paper without sharing, one per place with it."""
+    return count * nforms if max_shared_families == 0 else count
+
+
+def requirements(specs: Sequence[SlotSpec], items: Sequence[QuestionInstance], nforms: int, max_shared_families: int) -> list[SlotRequirement]:
+    """Each slot on its own, in blueprint order; whether the slots can all be filled together is the job of ``shortages``."""
+    return [SlotRequirement(section_id=spec.section_id, objective_id=spec.objective_id, marks=spec.marks, count=spec.count, kind=spec.kind,
+                            cognitive_level=spec.cognitive_level, needed=needed_families(spec.count, nforms, max_shared_families),
+                            available=len({item.family_id for item in items if matches(item, spec)}))
+            for spec in specs]
+
+
 def shortages(specs: Sequence[SlotSpec], items: Sequence[QuestionInstance], nforms: int, max_shared_families: int) -> list[dict]:
     """Slots with fewer usable independent families than the papers need.
 
@@ -117,7 +143,7 @@ def shortages(specs: Sequence[SlotSpec], items: Sequence[QuestionInstance], nfor
     few (Hall's condition). The check is exact without sharing and necessary with it.
     """
     def needed(count: int) -> int:
-        return count * nforms if max_shared_families == 0 else count
+        return needed_families(count, nforms, max_shared_families)
 
     def common(values: list):
         return values[0] if len(set(values)) == 1 else None
