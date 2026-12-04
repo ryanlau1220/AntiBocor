@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from antibocor.api import incidents, scenarios, state, studio
 from antibocor.api.common import Strict, active_scenario, lock
-from antibocor.api.contracts import Deployment, Incident, Plan, ScenarioState, ScenarioSummary
+from antibocor.api.contracts import ActiveDeployments, Deployment, Incident, Plan, ScenarioState, ScenarioSummary
 from antibocor.api.compiler_routes import router as compiler_router
 from antibocor.domain.models import Batch, Blueprint, Compilation, Objective, QuestionFamily, Sitting, StorageSite
 from antibocor.persistence import db, repository
@@ -34,6 +34,7 @@ class ScenarioResponse(Strict):
     active_sittings: dict[str, Sitting]
     state: ScenarioState | None
     deployments: list[Deployment]
+    active_deployments: ActiveDeployments | None
     incidents: list[Incident]
     recovery_plans: list[Plan]
     artifacts: list[dict]
@@ -79,9 +80,17 @@ def scenario():
             "drafts": repository.drafts(session, scenario_id), "compilation": base, "active": state.active_view(session, scenario_id),
             "active_sittings": state.active_sittings(session, scenario_id), "state": current,
             "deployments": repository.deployments(session, scenario_id, base.id) if base else [],
+            "active_deployments": state.active_deployments(session, scenario_id),
             "incidents": repository.incidents(session, scenario_id), "recovery_plans": repository.plans(session, scenario_id),
             "artifacts": repository.artifacts(session, scenario_id),
         }
+
+
+@app.get("/api/active-deployments", response_model=ActiveDeployments | None, response_model_exclude_unset=True)
+def active_deployments():
+    """The active scenario's papers in use per batch, reserve states and reach metrics; null before the first compilation."""
+    with Session() as session:
+        return state.active_deployments(session, active_scenario(session))
 
 
 @app.post("/api/reset")

@@ -6,7 +6,7 @@ frontend and persisted documents on the same contract.
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-from antibocor.domain.models import Compilation
+from antibocor.domain.models import Compilation, PaperMode, Sitting
 
 
 class Document(BaseModel):
@@ -314,6 +314,61 @@ class Deployment(Document):
     active_form_id: str
     superseded_form_ids: list[str]
     history: list[DeploymentChange]
+
+
+class CentrePopulation(Document):
+    centre_id: str
+    name: str
+    candidate_count: int
+
+
+class BatchDeployment(Document):
+    batch_id: str
+    batch_name: str
+    storage_site_id: str
+    centres: list[CentrePopulation]
+    candidate_count: int
+    original_form_id: str
+    active_form_id: str
+    active_form_source: Literal["original", "reserve", "replacement"]
+    active_form_storage_site_id: str
+    sitting: Sitting
+    history: list[DeploymentChange]
+
+
+class ReserveState(Document):
+    form_id: str
+    storage_site_id: str
+    status: Literal["sealed", "assigned", "retired"]
+    batch_id: str | None
+
+
+class PaperReach(Document):
+    form_id: str
+    batch_ids: list[str]
+    candidate_count: int
+    reach_batch_ids: list[str]
+    reach_candidate_count: int
+
+
+class SharedBaseline(Document):
+    compilation_id: str
+    reach_candidate_count: int
+    total_candidate_count: int
+
+
+class ActiveDeployments(Document):
+    """The papers each batch will sit now, the state of every reserve and how far one leaked paper in use reaches."""
+    compilation_id: str
+    mode: PaperMode
+    version: int
+    total_candidate_count: int
+    batches: list[BatchDeployment]
+    reserves: list[ReserveState]
+    reach: list[PaperReach]
+    worst_reach_candidate_count: int
+    shared_families_between_papers: int
+    shared_baseline: SharedBaseline | None
 
 
 class ScenarioSummary(Document):

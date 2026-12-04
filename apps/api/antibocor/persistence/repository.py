@@ -210,6 +210,14 @@ def compilation(session, scenario_id: str, compilation_id: str) -> Compilation |
     return Compilation.model_validate(manifest) if manifest is not None else None
 
 
+def latest_compilation(session, scenario_id: str, mode: str) -> Compilation | None:
+    """The scenario's most recently issued compilation in ``mode``; recovery replacements are not issues."""
+    table = schema.Compilation
+    manifest = session.scalar(select(table.manifest).where(table.scenario_id == scenario_id, table.mode == mode, table.base_compilation_id.is_(None))
+                              .order_by(table.created_at.desc(), table.id.desc()).limit(1))
+    return Compilation.model_validate(manifest) if manifest is not None else None
+
+
 def issued(session, scenario_id: str) -> bool:
     """Whether the scenario has any compilation."""
     return session.scalar(select(select(schema.Compilation.id).where(schema.Compilation.scenario_id == scenario_id).exists()))

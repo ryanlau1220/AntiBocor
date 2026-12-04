@@ -10,6 +10,7 @@ from uuid import uuid4
 from antibocor.compiler.fixtures import OBJECTIVES, demo_families
 from antibocor.domain.models import BlueprintContent, Compilation, CompileRequest, Objective, StorageSite, parse_family
 from antibocor.persistence import artifacts, db, repository
+from antibocor.recovery import deployments
 from antibocor.scenarios.presets import PRESETS
 from antibocor.studio.sources import DEFAULT_SOURCE
 
@@ -126,6 +127,17 @@ def active_sittings(session, scenario_id: str) -> dict:
     if set(sittings) != form_ids:
         raise ValueError("Missing sitting for an active paper")
     return sittings
+
+
+def active_deployments(session, scenario_id: str) -> dict | None:
+    """Original and active paper per batch, reserve states and reach metrics of the papers in use."""
+    current = repository.current(session, scenario_id)
+    if current is None:
+        return None
+    base = repository.compilation(session, scenario_id, current["compilation_id"])
+    return deployments.active_deployments(base, active_view(session, scenario_id), repository.deployments(session, scenario_id, base.id),
+                                          active_sittings(session, scenario_id), version=current["version"],
+                                          shared=repository.latest_compilation(session, scenario_id, "shared"))
 
 
 def confirmed_exposure(session, scenario_id: str) -> tuple[set[str], set[str]]:
