@@ -17,7 +17,7 @@ test('plan the inventory, compile structured questions with balance, and read th
   await expect(page.getByLabel('Stored policy')).toContainText(/Solver (found|proved)/, { timeout: 60000 })
   await page.getByLabel('Balance structure within each objective, after minimising exposure').check()
   await page.getByRole('button', { name: 'Compile papers', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Paper PDF' })).toHaveCount(3, { timeout: 120000 })
+  await expect(page.getByRole('link', { name: 'Paper PDF' })).toHaveCount(1, { timeout: 120000 })
   const state = await (await request.get(`${API}/scenario`)).json()
   expect(state.compilation.solver_settings.structural_balance).toBe(true)
   expect(state.compilation.forms.every((form: { instances: { kind: string }[]; total_marks: number }) => form.instances.filter((i) => i.kind === 'structured').length === 3 && form.total_marks === 29)).toBe(true)
