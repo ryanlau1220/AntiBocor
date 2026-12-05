@@ -24,6 +24,7 @@ test('a resit requires its own sitting and later evidence does not inherit the o
   const reserve = scenario.active.forms.find((entry: { is_reserve: boolean }) => entry.is_reserve)
   expect(scenario.active_sittings[reserve.id].paper_code).not.toBe('MATH-RESIT')
   await page.getByRole('link', { name: /Compile/ }).click()
+  await page.getByRole('button', { name: 'Sabah replacement' }).click()
   await expect(page.getByText(/MATH-RESIT.*15 Dec 2026/)).toBeVisible()
   const later = await (await request.post(`${API}/evidence`, { multipart: { file: { name: 'later.txt', mimeType: 'text/plain', buffer: Buffer.from(deployed.instances[0].stem.en) } } })).json()
   expect(later.timing.position).toBe('undetermined')
