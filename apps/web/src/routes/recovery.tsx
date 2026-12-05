@@ -291,7 +291,7 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
         <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />Resolved · {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
-        <p className="mt-2 text-sm text-ink-soft">Printing and delivery remain the authority's responsibility.</p>
+        <p className="mt-2 text-sm text-ink-soft">The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
         <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight aria-hidden="true" /></Link></Button>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />

@@ -318,6 +318,7 @@ const en = {
     overlapTitle: 'Shared families between papers',
     fairness: 'Structural fairness',
     uncalibrated: 'Uncalibrated',
+    uncalibratedNote: 'Items are uncalibrated: structural checks do not establish psychometric equivalence.',
     marks: 'Marks',
     balanced: 'No structural imbalance beyond the tolerances.',
   },
@@ -442,6 +443,7 @@ const en = {
   // --- end ux block ---
   sample: {
     curriculum: 'Use sample curriculum',
+    curriculumAttribution: 'Synthetic sample for the AntiBocor demonstration',
     network: 'Use sample network CSV',
     photo: 'Use sample leaked photo',
     message: 'Use sample leaked message',
@@ -774,6 +776,7 @@ const ms: Messages = {
     overlapTitle: 'Keluarga dikongsi antara kertas',
     fairness: 'Keadilan struktur',
     uncalibrated: 'Tidak ditentukur',
+    uncalibratedNote: 'Item tidak ditentukur: semakan struktur tidak membuktikan kesetaraan psikometrik.',
     marks: 'Markah',
     balanced: 'Tiada ketidakseimbangan struktur melebihi toleransi.',
   },
@@ -898,6 +901,7 @@ const ms: Messages = {
   // --- end ux block ---
   sample: {
     curriculum: 'Guna kurikulum contoh',
+    curriculumAttribution: 'Sampel sintetik untuk demonstrasi AntiBocor',
     network: 'Guna CSV rangkaian contoh',
     photo: 'Guna foto bocor contoh',
     message: 'Guna mesej bocor contoh',
