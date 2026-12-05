@@ -6,7 +6,6 @@ import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, nf, type Incident, type RecoveryOption, type RecoveryOptions } from '@/lib/api'
-import { assumptionLabels } from '@/lib/assumptions'
 import { useLocale, useT } from '@/lib/i18n'
 import { timingSourceLabel } from '@/lib/recovery'
 import { formatMyt } from '@/lib/time'
@@ -80,7 +79,7 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
                 </tr>
                 <tr className="border-t">
                   <th scope="row" className="py-2 text-left text-xs font-normal text-muted-foreground">{ms ? 'Semakan pengendali' : 'Operator checks'}</th>
-                  {result.options.map((o) => <td key={o.kind} className="py-2 pr-3"><ul className="space-y-1 text-xs text-ink-soft">{o.required_assumptions.map((name) => <li key={name}>{assumptionLabels[name]}</li>)}</ul></td>)}
+                  {result.options.map((o) => <td key={o.kind} className="py-2 pr-3"><ul className="space-y-1 text-xs text-ink-soft">{o.required_assumptions.map((name) => <li key={name}>{t.assumptions[name]}</li>)}</ul></td>)}
                 </tr>
                 <tr className="border-t">
                   <th scope="row" className="py-2 text-left text-xs font-normal text-muted-foreground">{ms ? 'Masa' : 'Timings'}</th>

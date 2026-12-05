@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { assumptionLabels, missing, unconfirmed } from './assumptions'
+import { messages } from './i18n'
+import { missing, unconfirmed } from './assumptions'
 
 describe('missing', () => {
   it('lists every required assumption while nothing is confirmed', () => {
@@ -13,6 +14,6 @@ describe('missing', () => {
   })
 
   it('has a label for every assumption', () => {
-    expect(Object.keys(assumptionLabels).sort()).toEqual(Object.keys(unconfirmed).sort())
+    for (const locale of Object.values(messages)) for (const name of Object.keys(unconfirmed)) expect(locale.assumptions).toHaveProperty(name)
   })
 })

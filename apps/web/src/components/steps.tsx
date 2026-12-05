@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import { ApprovalIcon, AuthorIcon, CodeIcon, EvidenceIcon, LanguageIcon, LeadIcon, ReadIcon, RecordIcon, RefusalIcon, ScopeIcon, SourcesIcon } from '@/components/icons'
 import { Meta } from '@/components/paper'
 import { Spinner } from '@/components/ui/spinner'
-import { stepLabel, type AgentRun } from '@/lib/agent'
+import type { AgentRun } from '@/lib/agent'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +30,7 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm text-ink">{stepLabel(step.name)}<span className="sr-only"> ({step.status === 'done' ? t.steps.done : step.status === 'failed' ? t.steps.failed : t.steps.running})</span></span>
+                <span className="text-sm text-ink">{(t.steps.labels as Record<string, string>)[step.name] ?? step.name.replaceAll('_', ' ')}<span className="sr-only"> ({step.status === 'done' ? t.steps.done : step.status === 'failed' ? t.steps.failed : t.steps.running})</span></span>
                 <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : t.steps.running}</span>
               </div>
               {step.detail?.summary && <p className="text-xs text-muted-foreground">{step.detail.summary}</p>}

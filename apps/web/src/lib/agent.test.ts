@@ -1,6 +1,6 @@
 import { EventType, type AGUIEvent } from '@ag-ui/core'
 import { describe, expect, it } from 'vitest'
-import { applyEvent, stepLabel, type AgentRun, type Step } from './agent'
+import { applyEvent, type AgentRun, type Step } from './agent'
 
 const run = (steps: Step[] = []): AgentRun => ({ steps, running: true, error: null, activity: null, result: null })
 const running = (name: string, startedAt = 1000): Step => ({ name, status: 'running', startedAt })
@@ -85,9 +85,4 @@ describe('applyEvent', () => {
     expect(applyEvent(before, started, 0)).toBe(before)
     expect(applyEvent(before, snapshot, 0)).toBe(before)
   })
-})
-
-describe('stepLabel', () => {
-  it('names a known step', () => expect(stepLabel('save_report')).toBe('Save forensic report'))
-  it('spells out an unknown step', () => expect(stepLabel('draft_attempt_4')).toBe('draft attempt 4'))
 })

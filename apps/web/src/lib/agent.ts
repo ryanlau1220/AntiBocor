@@ -61,39 +61,3 @@ export function useAgentRun(url: string) {
   const reset = useCallback(() => setRun(idle), [])
   return { run, start, reset, cancel }
 }
-
-const stepLabels: Record<string, string> = {
-  embed_sources: 'Embed curriculum chunks (BGE-M3)',
-  retrieve_sources: 'Retrieve curriculum sources',
-  interpret_intent: 'Interpret the assessment brief',
-  validate_intent: 'Check the requested structure',
-  interpret_intent_retry: 'Clarify the interpretation',
-  validate_intent_retry: 'Recheck the requested structure',
-  draft_wording_1: 'Draft the bilingual wording',
-  validate_wording_1: 'Check the generated family',
-  draft_wording_2: 'Revise the bilingual wording',
-  validate_wording_2: 'Recheck the generated family',
-  draft_attempt_1: 'Local model drafts a family',
-  validate_attempt_1: 'Code checks the draft',
-  draft_attempt_2: 'Model revises using the failed checks',
-  validate_attempt_2: 'Code checks the revision',
-  draft_attempt_3: 'Model revises again',
-  validate_attempt_3: 'Code checks the second revision',
-  save_draft: 'Save draft for examiner review',
-  compose_review_surface: 'Compose review surface',
-  decode_codes: 'Decode printed codes',
-  ocr_original: 'OCR the evidence as received',
-  derive_copy: 'Derive a corrected copy with OpenCV',
-  ocr_corrected: 'OCR the corrected copy',
-  ocr_flipped: 'OCR the copy turned 180°',
-  read_text: 'Read text evidence',
-  read_pdf: 'Read PDF pages',
-  match_channels: 'Match wording, numbers, equations and codes',
-  semantic_retrieval: 'Multilingual semantic retrieval',
-  fuse_evidence: 'Fuse channels into ranked leads',
-  save_report: 'Save forensic report',
-}
-
-export function stepLabel(name: string) {
-  return stepLabels[name] ?? name.replaceAll('_', ' ')
-}
