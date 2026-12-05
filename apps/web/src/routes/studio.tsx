@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { A2uiSurface } from '@/components/a2ui-surface'
 import { LocalAiPanel } from '@/components/local-ai'
 import { DraftEditor, editOf, formOf } from '@/components/draft-editor'
@@ -18,9 +18,11 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useAgentRun } from '@/lib/agent'
+import { applyEvent, useAgentRun, type AgentRun } from '@/lib/agent'
+import { browserAuthoringServices, runBrowserAuthoring } from '@/lib/browser-authoring'
 import { useScenario, type Draft, type FamilyEdit } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { useLocalAi } from '@/lib/local-ai/store'
 
 export const Route = createFileRoute('/studio')({
   component: Studio,
@@ -35,6 +37,11 @@ function Studio() {
   const [sourceId, setSourceId] = useState<string>()
   const [format, setFormat] = useState<'numeric' | 'multiple_choice'>('numeric')
   const [brief, setBrief] = useState('')
+  const [runtime, setRuntime] = useState<'ollama' | 'browser'>('ollama')
+  const [browserRun, setBrowserRun] = useState<{ running: boolean; stage: string; error: string | null }>({ running: false, stage: '', error: null })
+  const [browserTrace, setBrowserTrace] = useState<AgentRun>({ steps: [], running: false, error: null, activity: null, result: null })
+  const browserAbort = useRef<AbortController | null>(null)
+  const ai = useLocalAi()
   const [selectedId, setSelectedId] = useState<string>()
   const [pendingEdit, setPendingEdit] = useState<{ key: string; edit: FamilyEdit | null; changed: boolean }>()
   const onEdit = useCallback((key: string, edit: FamilyEdit | null, changed: boolean) => setPendingEdit({ key, edit, changed }), [])
@@ -43,6 +50,7 @@ function Studio() {
   const { run, start, cancel } = useAgentRun('/api/agents/studio/run')
   const { run: review, start: startReview } = useAgentRun('/api/agents/studio/review')
   const client = useQueryClient()
+  useEffect(() => () => { browserAbort.current?.abort() }, [])
   useEffect(() => { if (requested) setSelected(requested) }, [requested])
   useEffect(() => {
     if (!run.result) return
@@ -50,6 +58,7 @@ function Studio() {
     void client.invalidateQueries({ queryKey: ['scenario'] })
   }, [run.result, client])
   useEffect(() => { if (run.activity) setSurface(run.activity) }, [run.activity])
+  useEffect(() => { if (browserTrace.activity) setSurface(browserTrace.activity) }, [browserTrace.activity])
   useEffect(() => { if (review.activity) setSurface(review.activity) }, [review.activity])
   const draft = data?.drafts.find((d) => d.id === selectedId)
   const revision = draft?.revisions[draft.revisions.length - 1]
@@ -62,6 +71,27 @@ function Studio() {
   if (!data) return <Loading />
   const focus = selected ?? data.objectives[0].id
   const source = data.sources.some((s) => s.id === sourceId) ? sourceId! : data.sources[0].id
+  const running = run.running || browserRun.running
+  async function draftInBrowser() {
+    if (browserAbort.current) return
+    const controller = new AbortController()
+    browserAbort.current = controller
+    setBrowserRun({ running: true, stage: t.ai.authoring.preparing, error: null })
+    setBrowserTrace({ steps: [], running: true, error: null, activity: null, result: null })
+    try {
+      const result = await runBrowserAuthoring({ objective_id: focus, source_id: source, format, ...(brief.trim() ? { brief: brief.trim() } : {}) }, controller.signal, (step) => {
+        setBrowserRun({ running: true, stage: step.stage === 'intent' ? t.ai.authoring.interpreting : step.stage === 'wording' ? t.ai.authoring.wording : t.ai.authoring.saved, error: null })
+      }, browserAuthoringServices((event) => setBrowserTrace((current) => applyEvent(current, event, Date.now()))))
+      setSelectedId(result.draft_id ?? undefined)
+      await client.invalidateQueries({ queryKey: ['scenario'] })
+      setBrowserRun({ running: false, stage: t.ai.authoring.saved, error: null })
+    } catch (error) {
+      setBrowserRun({ running: false, stage: '', error: controller.signal.aborted ? t.ai.authoring.cancelled : error instanceof Error ? error.message : t.ai.authoring.failed })
+    } finally {
+      browserAbort.current = null
+      setBrowserTrace((current) => ({ ...current, running: false }))
+    }
+  }
   function select(id: string | undefined) {
     if (id === selectedId) return
     setSurface(null)
@@ -93,22 +123,26 @@ function Studio() {
                   <div><p className="eyebrow">Draft with the local model</p><p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title.en}</p></div>
                 </div>
                 <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-source">Curriculum source</Label><Select value={source} onValueChange={setSourceId} disabled={run.running}>
+                  <div className="grid min-w-0 gap-1.5 sm:col-span-2"><Label htmlFor="studio-runtime">{t.ai.authoring.model}</Label><Select value={runtime} onValueChange={(value) => setRuntime(value as 'ollama' | 'browser')} disabled={running}>
+                    <SelectTrigger id="studio-runtime" aria-label={t.ai.authoring.model}><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="ollama">{t.ai.authoring.server}</SelectItem><SelectItem value="browser">{t.ai.authoring.browser}</SelectItem></SelectContent>
+                  </Select></div>
+                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-source">Curriculum source</Label><Select value={source} onValueChange={setSourceId} disabled={running}>
                     <SelectTrigger id="studio-source" aria-label="Curriculum source" className="min-w-0 w-full bg-card [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
                     <SelectContent>{data.sources.map((s) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}</SelectContent>
                   </Select></div>
-                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-format">Question format</Label><Select value={format} onValueChange={(value) => setFormat(value as 'numeric' | 'multiple_choice')} disabled={run.running}>
+                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-format">Question format</Label><Select value={format} onValueChange={(value) => setFormat(value as 'numeric' | 'multiple_choice')} disabled={running}>
                     <SelectTrigger id="studio-format" aria-label="Question format" className="min-w-0 w-full bg-card [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="numeric">Numeric</SelectItem><SelectItem value="multiple_choice">Multiple choice</SelectItem></SelectContent>
                   </Select></div>
-                  <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="studio-brief">Brief <span className="font-normal text-ink-soft">(optional)</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={run.running} placeholder="Describe a context for the question" className="min-h-16 resize-y bg-card" /></div>
-                  {format === 'numeric' && focus === 'algebra.linear' && <p className="text-sm text-ink-soft sm:col-span-2">Guided numeric questions find the number of items from a unit price, fixed fee and total.</p>}
-                  {format === 'numeric' && focus === 'relations.variation' && <p className="text-sm text-ink-soft sm:col-span-2">Guided numeric questions find the unit price from a quantity and total cost.</p>}
+                  <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="studio-brief">Brief <span className="font-normal text-ink-soft">(optional)</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={running} placeholder="Describe a context for the question" className="min-h-16 resize-y bg-card" /></div>
                 </div>
-                <Button size="lg" className="mt-4" disabled={run.running} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles /> {run.running ? 'Drafting…' : 'Draft a new family'}</Button>
-                {run.running && <Button type="button" variant="outline" className="mt-4 ml-2" onClick={cancel}>Cancel drafting</Button>}
+                <Button size="lg" className="mt-4" disabled={running || (runtime === 'browser' && ai.status !== 'ready' && ai.status !== 'cancelled')} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); if (runtime === 'browser') void draftInBrowser(); else void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles /> {running ? 'Drafting…' : 'Draft a new family'}</Button>
+                {running && <Button type="button" variant="outline" className="mt-4 ml-2" onClick={() => { if (runtime === 'browser') { browserAbort.current?.abort(); setBrowserRun((current) => ({ ...current, stage: t.ai.authoring.cancelling })) } else cancel() }}>Cancel drafting</Button>}
+                {runtime === 'browser' && browserRun.stage && <p role="status" className="mt-3 text-sm text-ink-soft">{browserRun.stage}</p>}
+                {runtime === 'browser' && browserRun.error && <Alert variant="destructive" className="mt-3"><AlertDescription>{browserRun.error}</AlertDescription></Alert>}
               </div>
-              <StepTimeline run={run} title="Authoring run" />
+              <StepTimeline run={runtime === 'browser' ? browserTrace : run} title="Authoring run" />
               <A2uiSurface messages={surface} />
               {review.error && <Alert variant="destructive"><AlertDescription>{review.error}</AlertDescription></Alert>}
               {draft && <DraftEditor draft={draft} onEdit={onEdit} />}

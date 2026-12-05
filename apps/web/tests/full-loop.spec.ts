@@ -26,7 +26,7 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
   const surface = page.getByRole('region', { name: 'Agent review surface' })
   await expect(editor.getByText('passes checks')).toBeVisible({ timeout: 60_000 })
   await expect(surface.getByText('Synthetic notes for the full-loop test')).toBeVisible()
-  await editor.getByLabel('p max').fill('11')
+  await editor.getByLabel('p max').fill('15')
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   const decision = page.getByRole('region', { name: 'Decision' })
   await expect(decision.getByText('Version 2 passes every check')).toBeVisible({ timeout: 15000 })

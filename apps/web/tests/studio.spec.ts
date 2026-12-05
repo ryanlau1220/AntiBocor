@@ -24,23 +24,23 @@ test('draft a family in two stages, edit and re-check it, then approve it withou
   await expect(page.getByRole('region', { name: 'Decision' }).getByRole('button', { name: 'Approve family' })).toBeDisabled()
   const livePreview = page.waitForRequest((request) => request.url().includes('/preview') && request.method() === 'POST' && request.postDataJSON().quantities?.some((q: { name: string; label_en: string }) => q.name === 'p' && q.label_en === 'number of printed sheets'))
   await livePreview
-  await editor.getByLabel('p max').fill('11')
+  await editor.getByLabel('p max').fill('15')
   await editor.getByRole('button', { name: 'Resample' }).click()
-  await expect(editor.getByText('80 of 80 valid · 8 answers')).toBeVisible()
+  await expect(editor.getByText('48 of 48 valid · 8 answers')).toBeVisible()
   await expect(editor.getByText(/^Answer RM \d+$/)).toHaveCount(3)
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   const decision = page.getByRole('region', { name: 'Decision' })
   await expect(decision.getByText('Version 2 passes every check')).toBeVisible({ timeout: 15000 })
   // Only the review run can deliver version 2's surface; the authoring run composed version 1.
   await expect(surface.getByText('Version 2 · passes every check')).toBeVisible()
-  await expect(surface.getByText('p from 2 to 11')).toBeVisible()
+  await expect(surface.getByText('p from 10 to 15')).toBeVisible()
   await editor.getByText('Quantities and units').click()
   await expect(editor.locator('fieldset').filter({ has: page.getByText('p · given') }).getByLabel('English')).toHaveValue('number of printed sheets')
 
   await editor.getByLabel('k max').fill('2')
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   await expect(editor.getByText('failed checks')).toBeVisible()
-  await expect(editor.getByText(/Only 10 parameter combinations exist/)).toBeVisible()
+  await expect(editor.getByText(/Only 6 parameter combinations exist/)).toBeVisible()
   await expect(editor.getByRole('button', { name: 'Approve family' })).toBeDisabled()
   await expect(surface.getByText('Version 3 · fails a check')).toBeVisible()
 

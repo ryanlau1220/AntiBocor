@@ -25,6 +25,8 @@ export type Progress = { progress: number; text: string }
 
 /** Everything environment-specific, so the lifecycle can be tested with deterministic fakes. */
 export type Host = {
+  /** An explicit test-only identity when the host does not run the real model. */
+  identity?: ClientGenerationResult['model']
   probe(): Promise<Capability>
   storage(): Promise<StorageState>
   hasCache(): Promise<boolean>
@@ -144,7 +146,7 @@ export class LocalAiAdapter {
     const started = this.host.now()
     const result = (patch: Partial<ClientGenerationResult>): ClientGenerationResult => ({
       run_id: request.run_id, stage: request.stage, attempt: request.attempt, text: '',
-      model: { id: ARTIFACT.id, runtime: ARTIFACT.runtime, revision: ARTIFACT.revision },
+      model: this.host.identity ?? { id: ARTIFACT.id, runtime: ARTIFACT.runtime, revision: ARTIFACT.revision },
       latency_ms: Math.round(this.host.now() - started), prompt_tokens: null, output_tokens: null, error: null, ...patch,
     })
     const failure = (code: LocalAiErrorCode, message: string) => result({ error: `${code}: ${message}` })

@@ -3,18 +3,20 @@ import type { LocalAiAdapter } from './adapter'
 import type { ClientGenerationRequest } from './types'
 
 /**
- * WG-01 harness. Cases use the two guided-authoring schemas of apps/api/antibocor/studio/service.py (GuidedIntent, GuidedWording),
+ * WG-01 harness. Cases use the guided-authoring schemas of apps/api/antibocor/studio/pipeline.py (GuidedIntent, GuidedWording),
  * written out as the JSON Schema Pydantic emits for them, with synthetic prompts. The schema keywords below are the ones the server
  * contract will send; unsupported keywords show up as errors in the exported file instead of being assumed away.
  */
 export const INTENT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['pattern', 'item_ms', 'item_en', 'reason'],
+  required: ['pattern', 'item_ms', 'item_en', 'setting_ms', 'setting_en', 'reason'],
   properties: {
-    pattern: { type: 'string', enum: ['linear_count', 'variation_price', 'unsupported'] },
+    pattern: { type: 'string', enum: ['linear_count', 'linear_rate', 'unsupported'] },
     item_ms: { type: 'string', maxLength: 48 },
     item_en: { type: 'string', maxLength: 48 },
+    setting_ms: { type: 'string', maxLength: 48 },
+    setting_en: { type: 'string', maxLength: 48 },
     reason: { type: 'string', maxLength: 160 },
   },
 } as const
@@ -29,7 +31,7 @@ export const WORDING_SCHEMA = {
   },
 } as const
 
-const intentPrompt = (brief: string) => `Choose the structure for a Form 3 algebra question. Brief: ${brief}. Patterns: linear_count (a fixed charge plus a price per item, find the number of items), variation_price (a total for a quantity, find the unit price), unsupported. Name the item in Malay and English.`
+const intentPrompt = (brief: string) => `Choose the structure for a Form 3 algebra question. Brief: ${brief}. Patterns: linear_count (a fixed charge plus a price per item, find the number of items), linear_rate (a fixed charge and item count, find the price per item), unsupported. Name the item and setting in Malay and English.`
 const wordingPrompt = (item: string) => `Write one setting sentence in Malay and one in English for a school mathematics question about ${item}. No numbers, no questions, no prices.`
 
 export const CASES = [
@@ -63,6 +65,7 @@ export type CaseResult = {
   text: string
   parsed: boolean
   schemaValid: boolean
+  emptyThinkingPrefix: boolean
   reasoningText: boolean
   truncated: boolean
   error: string | null
@@ -122,12 +125,13 @@ export function judge(cases: CaseResult[], longestLongTaskMs: number | null, pea
     { criterion: 'decodeTokensPerSecond', value: decode, pass: decode === null ? null : decode >= t.decodeTokensPerSecond.min, detail: t.decodeTokensPerSecond.note },
     { criterion: 'longFrameMs', value: longestLongTaskMs, pass: longestLongTaskMs === null ? null : longestLongTaskMs <= t.longFrameMs.max, detail: t.longFrameMs.note },
     { criterion: 'peakGpuMemoryMB', value: peakGpuMemoryMB, pass: peakGpuMemoryMB === null ? null : peakGpuMemoryMB <= t.peakGpuMemoryMB.max, detail: t.peakGpuMemoryMB.note },
-    { criterion: 'errors', value: errors, pass: errors <= t.errors.max, detail: t.errors.note },
+    { criterion: 'errors', value: cases.length ? errors : null, pass: cases.length ? errors <= t.errors.max : null, detail: t.errors.note },
   ]
 }
 
 /** Reasoning markup that would mean the model ignored the grammar. */
 const REASONING = /<\/?think>/i
+const EMPTY_THINK_PREFIX = '<think>\n\n</think>\n\n'
 
 /** Runs one case through the real adapter. `warmup` marks the first run, which pays shader compilation and is excluded from the verdict. */
 export async function runCase(adapter: LocalAiAdapter, spec: (typeof CASES)[number], warmup: boolean, seed: number): Promise<CaseResult> {
@@ -140,8 +144,10 @@ export async function runCase(adapter: LocalAiAdapter, spec: (typeof CASES)[numb
   const metrics = result.error && !truncated ? null : adapter.getSnapshot().metrics
   let parsed = false
   let schemaValid = false
+  const emptyThinkingPrefix = result.text.startsWith(EMPTY_THINK_PREFIX)
+  const normalized = emptyThinkingPrefix ? result.text.slice(EMPTY_THINK_PREFIX.length) : result.text
   try {
-    const value: unknown = JSON.parse(result.text)
+    const value: unknown = JSON.parse(normalized)
     parsed = true
     schemaValid = matchesSchema(value, spec.schema as unknown as Schema)
   } catch { /* recorded as parsed: false */ }
@@ -149,7 +155,7 @@ export async function runCase(adapter: LocalAiAdapter, spec: (typeof CASES)[numb
     id: spec.id, stage: spec.stage, warmup, wallMs: result.latency_ms,
     ttftMs: metrics?.timeToFirstTokenMs ?? null, prefillTokensPerSecond: metrics?.prefillTokensPerSecond ?? null, decodeTokensPerSecond: metrics?.decodeTokensPerSecond ?? null,
     promptTokens: result.prompt_tokens, outputTokens: result.output_tokens, text: result.text, parsed, schemaValid,
-    reasoningText: REASONING.test(result.text), truncated, error: result.error,
+    emptyThinkingPrefix, reasoningText: REASONING.test(normalized), truncated, error: result.error,
   }
 }
 

@@ -41,6 +41,11 @@ const en = {
       cached: 'Local AI downloaded, unloaded',
     },
     ollamaReady: 'Ollama ready',
+    authoring: {
+      model: 'Authoring model', server: 'Server model (Ollama)', browser: 'Browser model (experimental)',
+      preparing: 'Preparing the request', interpreting: 'Interpreting the brief', wording: 'Writing the situation',
+      saved: 'Draft saved for review', cancelling: 'Cancelling…', cancelled: 'Authoring cancelled.', failed: 'Authoring failed.',
+    },
     panel: {
       eyebrow: 'Local AI',
       title: 'Write questions with a model in this browser',
@@ -62,7 +67,7 @@ const en = {
       persisted: 'Storage is protected from automatic clean-up.',
       notPersisted: 'Storage may be cleared by the browser when space is short.',
       keepWorking: 'You can keep working while this runs.',
-      manual: 'Question families can still be written by hand, without AI, in the draft editor and the family library. Compiling, forensics and recovery do not need the model.',
+      manual: 'Existing approved families remain available for compiling, and existing drafts with a family can still be edited.',
       unsupported: {
         'insecure-context': 'This page is not a secure context. Open it from localhost or an https address.',
         'no-webgpu': 'This browser has no WebGPU. Use a current desktop Chrome or Edge.',
@@ -277,6 +282,11 @@ const ms: Messages = {
       cached: 'AI setempat dimuat turun, belum dimuatkan',
     },
     ollamaReady: 'Ollama sedia',
+    authoring: {
+      model: 'Model penulisan', server: 'Model pelayan (Ollama)', browser: 'Model pelayar (percubaan)',
+      preparing: 'Menyediakan permintaan', interpreting: 'Mentafsir arahan', wording: 'Menulis situasi',
+      saved: 'Draf disimpan untuk semakan', cancelling: 'Membatalkan…', cancelled: 'Penulisan dibatalkan.', failed: 'Penulisan gagal.',
+    },
     panel: {
       eyebrow: 'AI setempat',
       title: 'Tulis soalan dengan model dalam pelayar ini',
@@ -298,7 +308,7 @@ const ms: Messages = {
       persisted: 'Storan dilindungi daripada pembersihan automatik.',
       notPersisted: 'Pelayar boleh mengosongkan storan apabila ruang terhad.',
       keepWorking: 'Anda boleh terus bekerja semasa ini berjalan.',
-      manual: 'Keluarga soalan masih boleh ditulis dengan tangan, tanpa AI, dalam penyunting draf dan perpustakaan keluarga. Penyusunan, forensik dan pemulihan tidak memerlukan model.',
+      manual: 'Keluarga soalan yang telah diluluskan masih boleh digunakan untuk penyusunan, dan draf yang mempunyai keluarga masih boleh disunting.',
       unsupported: {
         'insecure-context': 'Halaman ini bukan konteks selamat. Buka dari localhost atau alamat https.',
         'no-webgpu': 'Pelayar ini tiada WebGPU. Gunakan Chrome atau Edge desktop terkini.',

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { LocalAiAdapter, type Host } from './adapter'
 import { CASES, INTENT_SCHEMA, WORDING_SCHEMA, judge, matchesSchema, runCase, type CaseResult } from './benchmark'
 
-const one = (patch: Partial<CaseResult> = {}): CaseResult => ({ id: 'c', stage: 'intent', warmup: false, wallMs: 20_000, ttftMs: 500, prefillTokensPerSecond: 50, decodeTokensPerSecond: 20, promptTokens: 60, outputTokens: 40, text: '{}', parsed: true, schemaValid: true, reasoningText: false, truncated: false, error: null, ...patch })
+const one = (patch: Partial<CaseResult> = {}): CaseResult => ({ id: 'c', stage: 'intent', warmup: false, wallMs: 20_000, ttftMs: 500, prefillTokensPerSecond: 50, decodeTokensPerSecond: 20, promptTokens: 60, outputTokens: 40, text: '{}', parsed: true, schemaValid: true, emptyThinkingPrefix: false, reasoningText: false, truncated: false, error: null, ...patch })
 
 describe('matchesSchema', () => {
   it('enforces the keywords the guided schemas use', () => {
-    const good = { pattern: 'linear_count', item_ms: 'tiket', item_en: 'tickets', reason: 'fee plus price' }
+    const good = { pattern: 'linear_count', item_ms: 'tiket', item_en: 'tickets', setting_ms: 'muzium', setting_en: 'museum', reason: 'fee plus price' }
     expect(matchesSchema(good, INTENT_SCHEMA)).toBe(true)
     expect(matchesSchema({ ...good, pattern: 'other' }, INTENT_SCHEMA)).toBe(false)
     expect(matchesSchema({ ...good, extra: 'x' }, INTENT_SCHEMA)).toBe(false)
@@ -31,6 +31,9 @@ describe('judge', () => {
     expect(by([one({ error: 'device-lost: x' })]).errors).toBe(false)
     expect(by([one()]).peakGpuMemoryMB).toBe(false)
   })
+  it('does not report zero errors as a pass when no model case ran', () => {
+    expect(judge([], null, null).find((v) => v.criterion === 'errors')).toMatchObject({ value: null, pass: null })
+  })
   it('has no verdict without warmed cases', () => {
     expect(judge([one({ warmup: true })], null, null).filter((v) => v.pass !== null && v.criterion !== 'errors')).toEqual([])
   })
@@ -47,7 +50,8 @@ describe('runCase', () => {
 
   it('records parse, schema and reasoning failures instead of hiding them', async () => {
     const run = async (text: string, finish?: string) => { const a = new LocalAiAdapter(host(text, finish)); await a.prepare(); return runCase(a, intent, false, 1) }
-    expect(await run('{"pattern":"linear_count","item_ms":"tiket","item_en":"tickets","reason":"ok"}')).toMatchObject({ parsed: true, schemaValid: true, decodeTokensPerSecond: 15, ttftMs: 100 })
+    expect(await run('{"pattern":"linear_count","item_ms":"tiket","item_en":"tickets","setting_ms":"muzium","setting_en":"museum","reason":"ok"}')).toMatchObject({ parsed: true, schemaValid: true, decodeTokensPerSecond: 15, ttftMs: 100 })
+    expect(await run('<think>\n\n</think>\n\n{"pattern":"linear_count","item_ms":"tiket","item_en":"tickets","setting_ms":"muzium","setting_en":"museum","reason":"ok"}')).toMatchObject({ parsed: true, schemaValid: true, emptyThinkingPrefix: true, reasoningText: false })
     expect(await run('<think>hmm</think>{}')).toMatchObject({ parsed: false, reasoningText: true })
     expect(await run('{"pattern":"x"}')).toMatchObject({ parsed: true, schemaValid: false })
     expect(await run('{"patt', 'length')).toMatchObject({ truncated: true, schemaValid: false })

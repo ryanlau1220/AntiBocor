@@ -1,6 +1,6 @@
 # Browser-local AI (WebLLM)
 
-Status: runtime, worker, lifecycle, UI and benchmark harness are built and unit tested with deterministic mocks. **No real-GPU measurement has been taken from this repository's environment (WSL cannot run WebGPU).** Every measured value below is `BLOCKED-ON-OWNER`. The go/no-go decision to make this the default is not made.
+Status: the experimental browser executor has been exercised in native Windows Chrome on an AMD WebGPU adapter. Its cached benchmark passed schema and timing checks after narrowly handling WebLLM's documented empty thinking prefix; independent examiner quality review and a reliable model-only GPU memory measurement remain open. Semantic mismatches were observed in a broader development screen, so browser authoring is not the default. See [evaluation](evaluation.md#native-windows-webgpu-authoring-5-december-2026).
 
 ## Pinned artifact (verified against the installed package)
 
@@ -16,7 +16,7 @@ Source of truth: `prebuiltAppConfig` of `@mlc-ai/web-llm` **0.2.82** (exact vers
 | Download | 83 files, 2.28 GB (Hugging Face tree API at the pinned commit) |
 | Quantization | q4f16_1 (needs the `shader-f16` adapter feature; no `required_features` is declared in the registry, so the probe states it) |
 | License | Base model `Qwen/Qwen3-4B`: Apache-2.0 (Hugging Face metadata). The MLC conversion repo declares none; WebLLM is Apache-2.0 |
-| Cache key | The pinned URLs. A new revision is a new cache entry; after loading, entries of other revisions in WebLLM's `webllm/*` caches are deleted |
+| Cache key | The pinned URLs. A new revision is a new cache entry; loading does not delete other revisions. |
 
 Other models: the registry contains Qwen3 0.6B/1.7B/4B/8B, Qwen2.5, Llama 3.2, Phi 3.5, Gemma 2 and others. It contains **no Qwen3.5 entry**, so Qwen3.5 4B is not evaluated (an ONNX or GGUF artifact is not an MLC artifact, and no conversion was attempted). `Qwen3-8B-q4f16_1-MLC` exists (5695.78 MB estimate, `low_resource_required: false`) and is an optional later comparison, not wired. Transformers.js and wllama were not evaluated; nothing found so far requires a second runtime.
 
@@ -29,9 +29,11 @@ Other models: the registry contains Qwen3 0.6B/1.7B/4B/8B, Qwen2.5, Llama 3.2, P
 - Storage: `navigator.storage.estimate()` is shown; `persist()` is requested from the Prepare click. Quota failure, failed download and device problems have distinct messages. Cache removal uses WebLLM's `deleteModelAllInfoInCache`.
 - Thinking: requests send `extra_body: { enable_thinking: false }` (documented for Qwen3 in WebLLM) together with the JSON schema grammar, so the output budget is not spent on reasoning.
 - No cross-origin isolation headers are added: WebLLM does not need them, and `measureUserAgentSpecificMemory` is therefore unavailable (see memory below).
-- `useLocalAi()` (`store.ts`) exposes the state and `generate`/`cancel` for the Studio wiring. **Not wired:** the staged server contract's generated client does not exist in this branch, so no "author with local AI" action exists and the call site (`runBrowserAuthoring`) is deliberately absent. The coordinator wires the staged run to `useLocalAi().generate` after merging. The existing Ollama draft button is unchanged.
+- The Studio offers an explicitly experimental browser executor alongside the existing Ollama path. `runBrowserAuthoring` sends the server's staged requests to `useLocalAi().generate`, submits each raw result through the generated API client, and opens the saved draft for examiner review. Server preparation and validation arrive as AG-UI events; local generation is shown separately. The server still performs grounding and validation; its embeddings currently require Ollama. Browser execution has not yet passed real Windows GPU acceptance and is not the default.
 
-## Owner steps for WG-01 (native Windows Chrome) — BLOCKED-ON-OWNER
+## Repeating WG-01 in native Windows Chrome
+
+On 5 December, PowerShell's web request timed out for both the isolated WSL server and the existing app, but Windows `curl.exe --noproxy '*'` reached both successfully. Check local proxy settings if a browser cannot open localhost. Mock browser tests are not GPU evidence.
 
 1. In WSL: `cd apps/web && pnpm dev` (and the API if you also want the app). Open `http://localhost:5173/dev/local-ai` in **Windows Chrome** (not headless, not WSL). It must be `localhost`, a secure context. The route renders nothing in a production build.
 2. Close other GPU-heavy applications. Open Chrome Task Manager (Shift+Esc) and Windows Task Manager, Performance, GPU (Dedicated and Shared GPU memory).
@@ -56,8 +58,8 @@ The page cannot see GPU memory. `performance.memory` (JS heap) is reported when 
 
 The report's `decision` is always `pending-owner-review`; criteria with no measurement are `null`, never a pass. Quality is not judged by this harness: schema validity says nothing about whether a context is good, and server gates plus examiner review still apply.
 
-Benchmark cases use the two server schemas (`GuidedIntent`, `GuidedWording` in `apps/api/antibocor/studio/service.py`) with synthetic prompts. Unsupported schema keywords or invalid output appear as `parsed: false` / `schemaValid: false` with the raw `text` kept.
+Benchmark cases use representative intent and wording schemas with synthetic prompts. Real acceptance must also test the current server-issued schemas in `apps/api/antibocor/studio/pipeline.py`. Unsupported schema keywords or invalid output appear as `parsed: false` / `schemaValid: false` with the raw `text` kept.
 
 ## Tests
 
-`pnpm test` (adapter lifecycle, capability probe, registry pinning, benchmark scoring, all with fake engines) and `tests/local-ai.spec.ts` (Playwright). The Playwright web server is built with `VITE_LOCAL_AI_HOST=mock`, which swaps in `mock-host.ts`: a labelled placeholder that downloads nothing and returns `{"mock":true}`. The mock is absent from builds without that variable.
+`pnpm test` covers adapter lifecycle, capability, registry pinning, benchmark scoring and staged orchestration with fake engines. `tests/local-ai.spec.ts` uses a production build with `VITE_LOCAL_AI_HOST=mock`: the mock downloads nothing and returns fixed test fixtures with an explicit `mock` runtime identity. The mock is absent from builds without that variable. This does not measure WebGPU or generated content quality.

@@ -4,15 +4,6 @@ import { browserEnvironment, probeCapability, readStorage } from './capability'
 
 const LOCK = 'antibocor-local-ai'
 
-/** Cache names WebLLM 0.2.82 writes (`webllm/model`, `webllm/config`, `webllm/wasm`). Entries are keyed by URL. */
-async function purgeOtherRevisions() {
-  const keep = [APP_CONFIG.model_list[0].model, APP_CONFIG.model_list[0].model_lib]
-  for (const name of (await caches.keys()).filter((n) => n.startsWith('webllm/'))) {
-    const cache = await caches.open(name)
-    for (const request of await cache.keys()) if (!keep.some((prefix) => request.url.startsWith(prefix))) await cache.delete(request)
-  }
-}
-
 /**
  * Whole-model presence check without loading WebLLM (a 6 MB chunk): tensor-cache.json lists every weight shard, and all must be cached.
  * Same logic as the library's hasModelInCache, which it would otherwise be imported for on every page.
@@ -58,7 +49,6 @@ export const browserHost: Host = {
         CreateWebWorkerMLCEngine(worker, ARTIFACT.id, { appConfig: APP_CONFIG, initProgressCallback: onProgress }),
         crashed,
       ])
-      await purgeOtherRevisions().catch(() => undefined)
       return {
         chat: engine.chat as unknown as Engine['chat'],
         interruptGenerate: () => engine.interruptGenerate(),
