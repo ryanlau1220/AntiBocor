@@ -187,7 +187,7 @@ h1,h2,h3,p{margin:0}
 .stat span{font-size:14px;line-height:1.28;color:var(--ink)}
 
 /* ---------- 5 architecture ---------- */
-.s5 .cols{display:grid;grid-template-columns:300px 36px 1fr 36px 330px;gap:0;margin-top:18px;align-items:stretch;flex:1;min-height:0}
+.s5 .cols{display:grid;grid-template-columns:300px 36px 1fr 36px 330px;gap:0;margin-top:14px;align-items:stretch;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 .s5 .col{border:1.5px solid var(--green-line);border-radius:20px;background:rgba(251,246,234,.75);padding:0 14px 14px;display:flex;flex-direction:column;gap:10px;position:relative}
 .s5 .col.mid{border-color:var(--red-line)}
 .s5 .col>.ribbon{align-self:flex-start;margin:-1px 0 2px -15px;border-radius:18px 0 0 0}
@@ -216,10 +216,26 @@ h1,h2,h3,p{margin:0}
 .resp{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--red)}
 .resp .flow{width:22px}
 .resp .ok{background:var(--green);color:#fff;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:7px;line-height:1.15}
-.s5 .base{display:flex;gap:12px;margin-top:14px;align-items:center;padding:10px 16px;border-radius:16px;background:#efe2bf;box-shadow:inset 0 0 0 1.5px #dcc88d}
+.s5 .base{display:flex;gap:12px;margin-top:12px;align-items:center;padding:10px 16px;border-radius:16px;background:#efe2bf;box-shadow:inset 0 0 0 1.5px #dcc88d}
 .s5 .base>div{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;color:#4d3a10}
 .s5 .base .ic{font-size:23px}
 .s5 .base i{width:1.5px;height:24px;background:#c9b269}
+
+
+.s5 .col>.sec{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-radius:14px;padding:10px 12px}
+.s5 .sec.g{background:var(--green-tint);border:1.5px solid var(--green-line)}
+.s5 .sec.r{background:var(--red-tint);border:1.5px solid var(--red-line);align-items:stretch;gap:2px}
+.s5 .sec .batches{gap:10px}
+.s5 .sec .batch{padding:10px 4px;font-size:14px}
+.s5 .sec .batch .ic{font-size:30px}
+.s5 .sec .cap{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--green);line-height:1.3}
+.s5 .sec .cap .ic{font-size:22px}
+.s5 .step-row{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;color:var(--red);background:var(--card);border-radius:12px;padding:6px 12px;line-height:1.2}
+.s5 .step-row .m{width:34px;height:34px;border-radius:10px;background:var(--red-tint);display:grid;place-items:center;font-size:20px;flex:none}
+.s5 .step-row.ok{background:var(--green);color:#fff}
+.s5 .step-row.ok .m{background:rgba(255,255,255,.18)}
+.s5 .sec .down{width:26px;height:14px;align-self:center;transform:rotate(90deg);color:var(--red);stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.s5 .col.in>.big-chip{flex:1}
 
 /* ---------- 6 limits ---------- */
 .s6 .two{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px;flex:1;min-height:0}
@@ -465,7 +481,7 @@ h1,h2,h3,p{margin:0}
   <h2 class="h h2 rv" style="--d:0">How AntiBocor <em>works</em></h2>
   <p class="sub rv" style="--d:1">The model writes the wording. Code builds and checks the maths.</p>
   <div class="cols">
-    <div class="col rv" style="--d:2"><span class="ribbon"><svg class="ic"><use href="#i-browser"/></svg>Examiner · Browser</span>
+    <div class="col in rv" style="--d:2"><span class="ribbon"><svg class="ic"><use href="#i-browser"/></svg>Examiner · Browser</span>
       <div class="user"><span class="bub"><svg class="ic"><use href="#i-laptop"/></svg></span><p><b>Examiner</b>reviews, approves and decides every scope</p></div>
       <div class="big-chip y"><svg class="ic"><use href="#i-spark"/></svg><span>Browser AI<small>Drafts question wording on the examiner's own device</small></span></div>
       <div class="big-chip g"><svg class="ic"><use href="#i-author"/></svg><span>Author and review<small>Approve each drafted family</small></span></div>
@@ -483,13 +499,21 @@ h1,h2,h3,p{margin:0}
     </div>
     <div class="arr rv" style="--d:4"><svg class="flow"><use href="#flow"/></svg></div>
     <div class="col rv" style="--d:4"><span class="ribbon"><svg class="ic"><use href="#i-compile"/></svg>Outputs</span>
-      <div class="batches">
-        <div class="batch"><svg class="ic"><use href="#i-paper"/></svg>Batch A</div>
-        <div class="batch hit"><svg class="ic"><use href="#i-alert"/></svg>Batch B</div>
-        <div class="batch"><svg class="ic"><use href="#i-paper"/></svg>Batch C</div>
+      <div class="sec g">
+        <div class="batches">
+          <div class="batch"><svg class="ic"><use href="#i-paper"/></svg>Batch A</div>
+          <div class="batch hit"><svg class="ic"><use href="#i-alert"/></svg>Batch B</div>
+          <div class="batch"><svg class="ic"><use href="#i-paper"/></svg>Batch C</div>
+        </div>
+        <p class="cap"><svg class="ic"><use href="#i-lock"/></svg>Isolated papers, marking schemes and sealed reserves</p>
       </div>
-      <div class="big-chip g" style="font-size:15px"><svg class="ic"><use href="#i-lock"/></svg><span>Papers, marking schemes and sealed reserves</span></div>
-      <div class="resp"><svg class="ic" style="font-size:24px"><use href="#i-alert"/></svg><svg class="flow"><use href="#flow"/></svg><svg class="ic" style="font-size:24px"><use href="#i-recover"/></svg><svg class="flow" style="color:var(--green)"><use href="#flow"/></svg><span class="ok"><svg class="ic"><use href="#i-check"/></svg>Only the affected batch changes</span></div>
+      <div class="sec r">
+        <div class="step-row"><span class="m"><svg class="ic"><use href="#i-alert"/></svg></span>Leak traced to Batch B</div>
+        <svg class="down"><use href="#flow"/></svg>
+        <div class="step-row"><span class="m"><svg class="ic"><use href="#i-recover"/></svg></span>Reserve or replacement</div>
+        <svg class="down"><use href="#flow"/></svg>
+        <div class="step-row ok"><span class="m"><svg class="ic"><use href="#i-check"/></svg></span>Only the affected batch changes</div>
+      </div>
     </div>
   </div>
   <div class="base rv" style="--d:6">
