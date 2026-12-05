@@ -1,4 +1,5 @@
-import { CircleHelp, LockKeyhole, ShieldAlert, Users, Vault } from 'lucide-react'
+import { CircleHelp, LockKeyhole, Users } from 'lucide-react'
+import { LeakIcon, VaultIcon } from '@/components/icons'
 import { StatusStamp } from '@/components/paper'
 import { candidates, nf, paperName, type Impact, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -47,9 +48,9 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                 siteBreached && 'border-compromise bg-compromise-soft pulse-ring', selected && 'outline-2 outline-offset-2 outline-ink')}
             >
               <span className="flex items-center gap-2">
-                <Vault className={cn('size-4', siteBreached ? 'text-compromise' : 'text-ink')} />
+                <VaultIcon aria-hidden="true" className={cn('size-4', siteBreached ? 'text-compromise' : 'text-ink')} />
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
-                {siteBreached && <StatusStamp tone="compromise" className="ml-auto">{t.network.breach}</StatusStamp>}
+                {siteBreached && <StatusStamp tone="compromise" icon={LeakIcon} className="ml-auto">{t.network.breach}</StatusStamp>}
               </span>
               {form && form.storage_site_id !== site.id && <span className="mt-1 block font-mono text-[11px] text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</span>}
             </button>
@@ -101,7 +102,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
       {reserveSite && (
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
           <div className="border border-control bg-card px-4 py-3">
-            <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
+            <div className="flex items-center gap-2"><LockKeyhole aria-hidden="true" className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
                       </div>
           <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
           <button
@@ -115,7 +116,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
             <ul className="mt-2 space-y-1">
               {sealed.map((form) => (
                 <li key={form.id} className={cn('flex items-center justify-between font-mono text-[11px]', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
-                  {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <ShieldAlert className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <CircleHelp className="size-3.5" aria-label={t.network.uncertainExposure} />}
+                  {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <LeakIcon className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <CircleHelp className="size-3.5" aria-label={t.network.uncertainExposure} />}
                 </li>
               ))}
               {!sealed.length && <li className="text-xs text-muted-foreground">{scenario.compilation ? t.network.allReservesInUse : t.network.compileToSeal}</li>}

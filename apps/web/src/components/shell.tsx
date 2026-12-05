@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLinkProps, useRouterState } from '@tanstack/react-router'
-import { CircleAlert, RotateCcw } from 'lucide-react'
+import { ChevronRight, CircleAlert, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LocalAiStatus } from '@/components/local-ai'
 import { ErrorState } from '@/components/page'
+import { stageIcons } from '@/components/icons'
 import { StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -133,10 +134,10 @@ function ResetScenario() {
   )
 }
 const stages = [
-  { to: '/studio', label: (t: Messages) => t.nav.author, status: () => null },
-  { to: '/compile', label: (t: Messages) => t.nav.compile, status: (s: Scenario, t: Messages) => (!s.compilation ? t.stage.notCompiled : s.compilation.mode === 'shared' ? t.stage.sharedBaseline : null) },
-  { to: '/forensics', label: (t: Messages) => t.nav.detect, status: (s: Scenario, t: Messages) => { const open = s.incidents.filter((i) => i.status === 'uploaded' || i.status === 'investigating').length; return open ? t.stage.underReview(open) : null } },
-  { to: '/recovery', label: (t: Messages) => t.nav.recover, status: (s: Scenario, t: Messages) => { const pending = s.incidents.filter((i) => i.status === 'confirmed' || i.status === 'planned').length; return pending ? t.stage.awaitingDecision(pending) : null } },
+  { to: '/studio', icon: stageIcons.author, label: (t: Messages) => t.nav.author, status: () => null },
+  { to: '/compile', icon: stageIcons.compile, label: (t: Messages) => t.nav.compile, status: (s: Scenario, t: Messages) => (!s.compilation ? t.stage.notCompiled : s.compilation.mode === 'shared' ? t.stage.sharedBaseline : null) },
+  { to: '/forensics', icon: stageIcons.detect, label: (t: Messages) => t.nav.detect, status: (s: Scenario, t: Messages) => { const open = s.incidents.filter((i) => i.status === 'uploaded' || i.status === 'investigating').length; return open ? t.stage.underReview(open) : null } },
+  { to: '/recovery', icon: stageIcons.recover, label: (t: Messages) => t.nav.recover, status: (s: Scenario, t: Messages) => { const pending = s.incidents.filter((i) => i.status === 'confirmed' || i.status === 'planned').length; return pending ? t.stage.awaitingDecision(pending) : null } },
 ] as const
 const navLink = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 border-transparent px-1 py-2.5 text-center text-xs text-ink-soft transition-colors hover:text-ink sm:items-start sm:px-3 sm:text-left sm:text-sm aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink'
 function StageNav({ scenario }: { scenario?: Scenario }) {
@@ -152,9 +153,9 @@ function StageNav({ scenario }: { scenario?: Scenario }) {
         </li>
         {stages.map((stage, index) => (
           <li key={stage.to} className="flex min-w-0 items-center sm:flex-1">
-            {index > 0 && <span aria-hidden="true" className="hidden px-1 text-ink-soft sm:block">→</span>}
+            {index > 0 && <ChevronRight aria-hidden="true" className="hidden size-4 text-ink-soft sm:block" />}
             <Link to={stage.to} activeOptions={{ includeSearch: false }} className={navLink}>
-              <span className="flex items-baseline gap-1.5"><span className="font-mono text-[11px]">{index + 1}</span>{stage.label(t)}</span>
+              <span className="flex items-center gap-1.5"><stage.icon aria-hidden="true" className="size-4" /><span className="font-mono text-[11px]">{index + 1}</span>{stage.label(t)}</span>
               {scenario && stage.status(scenario, t) && <span className="hidden max-w-full truncate text-[11px] font-normal text-ink-soft lg:block">{stage.status(scenario, t)}</span>}
             </Link>
           </li>

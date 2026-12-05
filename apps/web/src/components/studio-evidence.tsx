@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { GitCompare, Quote, Check, X } from 'lucide-react'
+import { ArrowRight, GitCompare, Quote, Check, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Draft, RetrievedChunk, Revision, RevisionDiff } from '@/client'
 import { DraftStatus } from '@/components/draft-editor'
-import { DocumentSheet, Folio, Rule } from '@/components/paper'
+import { DocumentSheet, Empty, Folio, Rule } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, useAction, type Draft as ApiDraft, type QuestionFamily } from '@/lib/api'
 import { useLocale } from '@/lib/i18n'
@@ -25,7 +25,7 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
           {typeof intent?.reason === 'string' && <p className="mt-1 text-xs text-ink-soft">Model interpretation: {intent.reason}</p>}
         </div>}
         <p className="mb-3 font-mono text-[11px] text-ink-soft">
-          v{revision.version} · {revision.validation.valid ?? '—'} of {revision.validation.checked ?? '—'} instances valid
+          v{revision.version} · {revision.validation.valid ?? <Empty />} of {revision.validation.checked ?? <Empty />} instances valid
           {revision.validation.combinations !== null && <> · {revision.validation.combinations} combinations</>}
         </p>
         <ul className="space-y-1">
@@ -116,7 +116,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
         </ol>
         {versions.length > 1 && (
           <div className="mt-3 border-t pt-3">
-            <p className="eyebrow mb-1"><GitCompare className="inline size-3 align-[-1px]" aria-hidden="true" /> v{compareBase} → v{head}</p>
+            <p className="eyebrow mb-1"><GitCompare className="inline size-3 align-[-1px]" aria-hidden="true" /> v{compareBase} <ArrowRight className="inline size-3 align-[-1px]" aria-hidden="true" /> v{head}</p>
             {diff.isError && <p role="alert" className="text-sm text-compromise">{diff.error.message}</p>}
             {diff.isPending && <p className="text-sm text-muted-foreground">Comparing revisions…</p>}
             {diff.data && (diff.data.changes.length === 0
@@ -134,7 +134,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
               <ul className="mt-2 space-y-0.5">
                 {diff.data.checks.map((change) => (
                   <li key={change.name} className="font-mono text-[10.5px] text-ink-soft">
-                    {change.name}: {formatCheck(change.before)} → {formatCheck(change.after)}
+                    {change.name}: {formatCheck(change.before)} <ArrowRight className="inline size-3 align-[-1px]" aria-hidden="true" /> {formatCheck(change.after)}
                   </li>
                 ))}
               </ul>
@@ -147,13 +147,13 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
 }
 
 function formatValue(value: unknown) {
-  if (value === null || value === undefined) return '—'
+  if (value === null || value === undefined) return <Empty />
   const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
   return text.length > 60 ? `${text.slice(0, 57)}…` : text
 }
 
 function formatCheck(value: boolean | null) {
-  if (value === null) return '—'
+  if (value === null) return <Empty />
   return value ? 'pass' : 'fail'
 }
 
@@ -177,8 +177,8 @@ export function ApprovalActions({ draft, unsaved = false }: { draft: Draft; unsa
           <p className="text-sm text-ink-soft">The current revision {draft.status === 'failed' ? 'fails checks — fix the failing fields before approving' : 'has already been decided'}.</p>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button disabled={!passing || busy || unsaved} onClick={() => approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, { onSuccess: refreshLibrary })}><Check /> Approve family</Button>
-          {open && <Button variant="ghost" disabled={busy} onClick={() => reject.mutate({ path: `/drafts/${draft.id}/reject` }, { onSuccess: refreshLibrary })}><X /> Reject</Button>}
+          <Button disabled={!passing || busy || unsaved} onClick={() => approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, { onSuccess: refreshLibrary })}><Check aria-hidden="true" /> Approve family</Button>
+          {open && <Button variant="ghost" disabled={busy} onClick={() => reject.mutate({ path: `/drafts/${draft.id}/reject` }, { onSuccess: refreshLibrary })}><X aria-hidden="true" /> Reject</Button>}
         </div>
         {unsaved && <p className="text-sm text-ink-soft">Save and re-check edits before approval.</p>}
       </div>

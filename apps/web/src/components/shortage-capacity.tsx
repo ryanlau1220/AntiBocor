@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { PenLine } from 'lucide-react'
+import { Empty } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { objectiveTitle, type Incident, type Scenario, type Shortage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { shortageGap } from '@/lib/recovery'
 
-const count = (value: number | null | undefined) => value ?? '—'
+const count = (value: number | null | undefined) => value ?? <Empty />
 
 /** REC-04: per short slot, how many families it needs against what is left, exposed or held by papers in use, with a link to author the gap. */
 export function ShortageCapacity({ incident, scenario, shortages }: { incident: Incident; scenario: Scenario; shortages: Shortage[] }) {
@@ -34,7 +35,7 @@ export function ShortageCapacity({ incident, scenario, shortages }: { incident: 
                 <td className="p-2 text-right font-mono text-xs">{count(s.exposed_families)}</td>
                 <td className="p-2 text-right font-mono text-xs">{count(s.in_use_families)}</td>
                 <td className="p-2 text-right">
-                  <Button asChild size="sm" variant="outline"><Link to="/studio" search={{ objective: s.objective_id, incident: incident.id }}><PenLine /> {t.author(gap, objectiveTitle(scenario, s.objective_id))}</Link></Button>
+                  <Button asChild size="sm" variant="outline"><Link to="/studio" search={{ objective: s.objective_id, incident: incident.id }}><PenLine aria-hidden="true" /> {t.author(gap, objectiveTitle(scenario, s.objective_id))}</Link></Button>
                 </td>
               </tr>
             )

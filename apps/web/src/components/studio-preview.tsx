@@ -29,7 +29,7 @@ export function DraftPreview({ draft, edit }: { draft: Draft; edit: FamilyEdit |
   return (
     <DocumentSheet as="section" title="Rendered preview"
       folio={data && ready ? <Folio>{data.valid} of {data.checked} valid · {data.distinct_answers} answer{data.distinct_answers === 1 ? '' : 's'}</Folio> : undefined}
-      actions={<Button variant="outline" size="sm" onClick={() => setSample(Math.floor(Math.random() * (2 ** 31 - 1)) + 1)} disabled={!ready || isFetching}><Shuffle /> Resample preview</Button>}>
+      actions={<Button variant="outline" size="sm" onClick={() => setSample(Math.floor(Math.random() * (2 ** 31 - 1)) + 1)} disabled={!ready || isFetching}><Shuffle aria-hidden="true" /> Resample preview</Button>}>
       <div className="px-5 py-4">
         {!key && <p className="text-sm text-ink-soft">Complete the parameter ranges to preview.</p>}
         {ready && error && <p role="alert" className="text-sm text-compromise">{error.message}</p>}

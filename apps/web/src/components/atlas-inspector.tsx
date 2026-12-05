@@ -1,7 +1,7 @@
 import { ArrowRight, FileSearch, Layers3 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { ExposureWhatIf } from '@/components/exposure-whatif'
-import { StatusStamp } from '@/components/paper'
+import { Empty, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { nf, paperName, totalCandidates, type Impact, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -36,9 +36,9 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
           <p className="mt-3 max-w-prose text-sm text-sheet/75">{detail}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             {!scenario.compilation || !isolated ? (
-              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Layers3 /> {busy ? '…' : t.atlas.compileIsolated}</Button>
+              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Layers3 aria-hidden="true" /> {busy ? '…' : t.atlas.compileIsolated}</Button>
             ) : (
-              <Button asChild className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Link to="/forensics" search={{ incident: undefined }}><FileSearch /> {t.atlas.investigate}</Link></Button>
+              <Button asChild className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Link to="/forensics" search={{ incident: undefined }}><FileSearch aria-hidden="true" /> {t.atlas.investigate}</Link></Button>
             )}
             {scenario.compilation && <Button variant="outline" disabled={busy} onClick={onCompileShared} className="border-sheet/40 bg-transparent text-sheet hover:bg-sheet/10 hover:text-sheet">{busy ? '…' : t.atlas.compileShared}</Button>}
           </div>
@@ -124,7 +124,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.currentPaper}</dt>
-              <dd className="min-w-0 text-right font-mono text-xs break-words text-ink">{body.paper ?? '—'}{body.paperSource && body.paperSource !== 'original' ? ` (${body.paperSource})` : ''}</dd>
+              <dd className="min-w-0 text-right font-mono text-xs break-words text-ink">{body.paper ?? <Empty />}{body.paperSource && body.paperSource !== 'original' ? ` (${body.paperSource})` : ''}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.population}</dt>
@@ -141,7 +141,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
           </dl>
           {body.exposure === 'exposed' && latestIncidentId && (
             <Link to="/recovery" search={{ incident: latestIncidentId }} className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-compromise bg-compromise-soft px-4 text-sm font-medium text-compromise hover:bg-compromise-soft/70">
-              {t.atlas.openRecovery} <ArrowRight className="size-4" />
+              {t.atlas.openRecovery} <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           )}
           {scenario.active && selection && (selection.kind === 'storage_site' || selection.kind === 'batch') && (

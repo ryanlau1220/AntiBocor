@@ -52,7 +52,7 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-center gap-3">
           <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs" />
           <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="h-8 max-w-72 text-xs" />
-          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><FileUp /> Import text or PDF</Button>
+          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><FileUp aria-hidden="true" /> Import text or PDF</Button>
         </form>
         <p className="mt-2 text-xs text-muted-foreground">Import only material you are permitted to use.</p>
       </div>

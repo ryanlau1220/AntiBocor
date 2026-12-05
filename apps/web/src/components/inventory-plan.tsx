@@ -45,7 +45,7 @@ export function InventoryPlanPanel({ scenario }: { scenario: Scenario }) {
                   <td className={cn('py-1 text-right font-mono', row.missing > 0 && 'font-semibold text-compromise')}>{row.missing}</td>
                   <td className="py-1 text-right">
                     {row.missing > 0 && !row.kinds.includes('structured') && (
-                      <Button asChild size="sm" variant="outline"><Link to="/studio" search={authoringSearch(row)}><PenLine /> Author {row.missing}</Link></Button>
+                      <Button asChild size="sm" variant="outline"><Link to="/studio" search={authoringSearch(row)}><PenLine aria-hidden="true" /> Author {row.missing}</Link></Button>
                     )}
                   </td>
                 </tr>

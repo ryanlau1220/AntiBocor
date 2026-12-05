@@ -14,7 +14,7 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
         {run.steps.map((step, index) => (
           <li key={`${step.name}-${index}`} className="rise flex gap-3" style={{ animationDelay: `${index * 40}ms` }}>
             <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', step.status === 'done' && 'border-verified bg-verified text-white', step.status === 'failed' && 'border-compromise bg-compromise text-white', step.status === 'running' && 'border-ink text-ink')}>
-              {step.status === 'running' ? <LoaderCircle className="size-3 animate-spin" /> : step.status === 'failed' ? <CircleAlert className="size-3" /> : <Check className="size-3" />}
+              {step.status === 'running' ? <LoaderCircle aria-hidden="true" className="size-3 animate-spin" /> : step.status === 'failed' ? <CircleAlert aria-hidden="true" className="size-3" /> : <Check aria-hidden="true" className="size-3" />}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">

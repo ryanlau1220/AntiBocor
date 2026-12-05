@@ -1,4 +1,5 @@
 import { ArrowRight, FileText } from 'lucide-react'
+import { LeakIcon } from '@/components/icons'
 import { DocumentSheet, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { batchOf, objectiveTitle, paperName, type Plan, type QuestionChange, type Scenario } from '@/lib/api'
@@ -38,7 +39,7 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
                       <td className="py-1.5 text-right font-mono text-xs">{q.marks}</td>
                       <td className="flex flex-wrap gap-1.5 py-1.5 pl-3">
                         <StatusStamp tone={changeTone[q.change]}>{changeText[q.change]}</StatusStamp>
-                        {q.exposed && <StatusStamp tone="compromise">Exposed</StatusStamp>}
+                        {q.exposed && <StatusStamp tone="compromise" icon={LeakIcon}>Exposed</StatusStamp>}
                       </td>
                     </tr>
                   ))}
@@ -47,7 +48,7 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
               <p className="text-xs text-ink-soft">{counts.retained} kept · {counts.renumbered} renumbered · {counts.replaced} replaced</p>
               <p className="text-xs text-ink-soft">{p.retained_family_ids.length} families kept · {p.removed_family_ids.length} removed · {p.added_family_ids.length} added</p>
               <div className="flex gap-2">
-                <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><FileText /> Paper PDF</a></Button>
+                <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> Paper PDF</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={pdf(p.after_form_id, 'marking-scheme')} target="_blank" rel="noreferrer">Marking scheme PDF</a></Button>
               </div>
             </div>

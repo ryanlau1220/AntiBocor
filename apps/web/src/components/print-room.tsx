@@ -1,5 +1,6 @@
-import { FileText, ScrollText } from 'lucide-react'
+import { FileText, ScrollText, X } from 'lucide-react'
 import { useState } from 'react'
+import { Empty } from '@/components/paper'
 import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -61,8 +62,8 @@ export function PrintRoom({ scenario, compilation, forms }: { scenario: Scenario
                     <span className="block font-mono text-[11px] text-muted-foreground">{siteOf(scenario, form.storage_site_id)?.name}{form.is_reserve ? ` · ${t.reserve}` : ''}</span>
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs">{form.total_marks} · {form.instances.length}</TableCell>
-                  <TableCell className="text-right font-mono text-xs">{facts.candidates === null ? '—' : nf.format(facts.candidates)}</TableCell>
-                  <TableCell className="text-right font-mono text-xs">{facts.reach === null ? '—' : nf.format(facts.reach)}</TableCell>
+                  <TableCell className="text-right font-mono text-xs">{facts.candidates === null ? <Empty /> : nf.format(facts.candidates)}</TableCell>
+                  <TableCell className="text-right font-mono text-xs">{facts.reach === null ? <Empty /> : nf.format(facts.reach)}</TableCell>
                   <TableCell className="text-right font-mono text-xs">{facts.overlap}</TableCell>
                   <TableCell className={cn('text-right font-mono text-xs', facts.flags && 'text-compromise')}>{facts.flags}</TableCell>
                   <TableCell className="text-right"><input type="checkbox" className="size-4" aria-label={t.compareWith(name)} checked={compared.includes(form.id)} onChange={() => toggle(form.id)} /></TableCell>
@@ -94,8 +95,8 @@ function PaperDetail({ form, scenario, compact = false }: { form: ExamForm; scen
         <div className="text-right"><p className="numeral text-2xl text-ink">{form.total_marks}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.marks}</p></div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="sm"><a href={`/api/forms/${form.id}/paper`} target="_blank" rel="noreferrer"><FileText /> {p.paperPdf}</a></Button>
-        <Button asChild variant="ghost" size="sm"><a href={`/api/forms/${form.id}/marking-scheme`} target="_blank" rel="noreferrer"><ScrollText /> {p.markingScheme}</a></Button>
+        <Button asChild variant="outline" size="sm"><a href={`/api/forms/${form.id}/paper`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> {p.paperPdf}</a></Button>
+        <Button asChild variant="ghost" size="sm"><a href={`/api/forms/${form.id}/marking-scheme`} target="_blank" rel="noreferrer"><ScrollText aria-hidden="true" /> {p.markingScheme}</a></Button>
         <ValidationReportDialog formId={form.id} scenario={scenario} />
       </div>
       <Tabs defaultValue="questions" className="mt-3 min-w-0">
@@ -122,7 +123,7 @@ function CompareView({ scenario, forms, onClose }: { scenario: Scenario; forms: 
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="eyebrow">{t.comparisonOf(paperName(scenario, a.id), paperName(scenario, b.id))}</p>
-        <Button variant="outline" size="sm" onClick={onClose}>{tt.paperRoom.closeComparison}</Button>
+        <Button variant="outline" size="sm" onClick={onClose}><X aria-hidden="true" /> {tt.paperRoom.closeComparison}</Button>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <PaperDetail form={a} scenario={scenario} compact />

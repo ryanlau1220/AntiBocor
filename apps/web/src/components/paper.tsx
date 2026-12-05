@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { X } from 'lucide-react'
+import { Minus, X } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
@@ -33,7 +33,7 @@ export function InspectorPanel({ title, children, onClose }: { title: string; ch
     <aside aria-label={title} className="border-t bg-sheet lg:border-t-0 lg:border-l">
       <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
         <h2 className="font-display text-title-3 font-medium text-ink">{title}</h2>
-        {onClose && <Button variant="ghost" size="icon-sm" aria-label={t.states.close} onClick={onClose}><X /></Button>}
+        {onClose && <Button variant="ghost" size="icon-sm" aria-label={t.states.close} onClick={onClose}><X aria-hidden="true" /></Button>}
       </div>
       <Rule />
       <div className="px-5 py-4">{children}</div>
@@ -48,6 +48,11 @@ const stampTones = {
   neutral: 'border-control text-ink-soft',
 }
 
+/** An empty value cell. */
+export function Empty() {
+  const t = useT()
+  return <><Minus aria-hidden="true" className="inline size-3 text-muted-foreground" /><span className="sr-only">{t.states.none}</span></>
+}
 /** A status that always carries visible text, so colour is never the only signal. Uncertain is dashed. */
 export function StatusStamp({ tone, icon: Icon, className, children }: { tone: keyof typeof stampTones; icon?: LucideIcon; className?: string; children: ReactNode }) {
   return (

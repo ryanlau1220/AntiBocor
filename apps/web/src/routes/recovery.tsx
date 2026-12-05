@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CircleCheck, Download, CircleHelp, FileText, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleCheck, Download, CircleHelp, FileText, Plus, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
@@ -13,6 +13,7 @@ import { IncidentTimeline } from '@/components/recovery-timeline'
 import { TimingStamp } from '@/components/incident-evidence'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
+import { RecoverIcon, stageIcons } from '@/components/icons'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, paperName, reasonText, scopeLabel, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
@@ -39,7 +40,7 @@ function Recovery() {
   const incident = confirmed.find((i) => i.id === (selected ?? requested)) ?? [...confirmed].reverse()[0]
   return (
     <>
-      <PageTitle title={t.pages.recovery} />
+      <PageTitle icon={stageIcons.recover} title={t.pages.recovery} />
       {!incident ? (
         <EmptyState title={t.recoveryUx.none} action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>{t.recoveryUx.goForensics}</Link></Button>} />
       ) : (
@@ -63,12 +64,12 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
   return (
     <div className="space-y-6">
       <IncidentTimeline incident={incident} scenario={scenario} />
-      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><Download /> {r.download}</a></Button>
+      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><Download aria-hidden="true" /> {r.download}</a></Button>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="stamp border-compromise text-compromise">{scopeLabel(incident, scenario)}</span>
-            {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><Plus className="size-3" />{itemLabel(scenario, item)}</span>)}
+            {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><Plus aria-hidden="true" className="size-3" />{itemLabel(scenario, item)}</span>)}
             <TimingStamp incident={incident} />
             <span className="text-sm text-ink-soft">{sat ? r.sat : r.notSat} · {incident.timing.first_seen_at ? r.firstSeen(formatMyt(incident.timing.first_seen_at)) : r.firstSeenUnknown}</span>
           </div>
@@ -131,7 +132,7 @@ function RelatedExposure({ incident, scenario, editable }: { incident: Incident;
   }
   return (
     <div className="rounded-lg border border-dashed border-uncertain bg-uncertain-soft/40 p-5">
-      <p className="eyebrow mb-2 flex items-center gap-1.5 text-uncertain"><CircleHelp className="size-3.5" /> Uncertain related exposure</p>
+      <p className="eyebrow mb-2 flex items-center gap-1.5 text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> Uncertain related exposure</p>
       <table className="w-full text-sm">
         <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Reason</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">Papers</th><th className="pb-1 text-right font-normal">Candidates</th>{editable && <th className="pb-1"><span className="sr-only">Decision</span></th>}</tr></thead>
         <tbody>
@@ -141,7 +142,7 @@ function RelatedExposure({ incident, scenario, editable }: { incident: Incident;
               <td className="py-2 pr-3 text-ink-soft">{itemLabel(scenario, item)}</td>
               <td className="py-2 pr-3 text-ink-soft">{item.form_ids.map((id) => paperName(scenario, id)).join(', ')}</td>
               <td className="py-2 pr-3 text-right font-mono text-xs text-uncertain">+{nf.format(item.candidate_count)} candidates, not counted</td>
-              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><Plus /> Include in confirmed scope</Button></td>}
+              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><Plus aria-hidden="true" /> Include in confirmed scope</Button></td>}
             </tr>
           ))}
         </tbody>
@@ -195,21 +196,21 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
               <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', picked && 'border-uncertain bg-uncertain-soft/50')}>
                 <input type={needed === 1 ? 'radio' : 'checkbox'} name="reserve" checked={picked} disabled={busy || (!picked && needed > 1 && affirmed.length >= needed)} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
                 <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure.</span>
-                  {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><CircleHelp className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
+                  {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
               </label>
             )
           })}
-          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert className="mr-1 inline size-4" />{chosen.reason}</p>}
+          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{chosen.reason}</p>}
           {chosen?.status === 'reserve_available' && <AssignmentChanges plan={chosen} scenario={scenario} />}
           {chosen?.status === 'reserve_available' && <AssumptionChecklist required={chosen.required_assumptions} value={assumptions} onChange={setAssumptions} />}
           <Button disabled={chosen?.status !== 'reserve_available' || missing(chosen.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => {
             await api(`/recovery-plans/${chosen!.id}/apply`, { assumptions })
             toast.success('Reserve activated for the affected centres')
             await refresh()
-          })}><CircleCheck /> Activate reserve</Button>
+          })}><CircleCheck aria-hidden="true" /> Activate reserve</Button>
         </div>
       ) : (
-        <p className="mt-4 rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert className="mr-1 inline size-4" />{check.reason}</p>
+        <p className="mt-4 rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{check.reason}</p>
       )}
     </div>
   )
@@ -262,12 +263,12 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
         <div className="mt-4 space-y-3">
           <AssignmentChanges plan={plan} scenario={scenario} />
           <AssumptionChecklist required={plan.required_assumptions} value={assumptions} onChange={setAssumptions} />
-          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success(text.done); await refresh() })}><CircleCheck /> {text.apply}</Button>
+          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success(text.done); await refresh() })}><CircleCheck aria-hidden="true" /> {text.apply}</Button>
         </div>
       )}
       {plan && plan.status !== 'recompilation_available' && (
         <div className="mt-4 space-y-2 rounded-md bg-compromise-soft p-3 text-sm text-compromise">
-          <p><TriangleAlert className="mr-1 inline size-4" />{plan.shortages?.length ? 'Not enough independent families remain. Authority intervention is required until more are approved.' : plan.reason}</p>
+          <p><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{plan.shortages?.length ? 'Not enough independent families remain. Authority intervention is required until more are approved.' : plan.reason}</p>
           {plan.shortages?.length ? <ShortageCapacity incident={incident} scenario={scenario} shortages={plan.shortages} /> : null}
           {plan.shortages?.length ? <Button size="sm" variant="ghost" className="text-compromise" onClick={() => setPlan(null)}>Try again after approval</Button> : null}
         </div>
@@ -285,10 +286,10 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   return (
     <div className="space-y-5">
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
-        <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
+        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />Resolved · {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">Printing and delivery remain the authority's responsibility.</p>
-        <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight /></Link></Button>
+        <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight aria-hidden="true" /></Link></Button>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />
     </div>
@@ -308,7 +309,7 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
             <li key={a.batch_id} className="paper-sheet p-4 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-display text-lg font-medium text-ink">{batchOf(scenario, a.batch_id)?.name}</p>
-                <StatusStamp tone="verified" icon={ShieldAlert}>Active</StatusStamp>
+                <StatusStamp tone="verified" icon={RecoverIcon}>Active</StatusStamp>
               </div>
               <p className="mt-2 font-mono text-xs">
                 <span className="text-compromise line-through">{paperName(scenario, a.superseded_form_id)}</span>
@@ -317,7 +318,7 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
               </p>
               {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
               <div className="mt-3 flex gap-2">
-                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText /> New paper</a></Button>
+                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> New paper</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>
               </div>
             </li>

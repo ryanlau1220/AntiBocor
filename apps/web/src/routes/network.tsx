@@ -67,7 +67,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
           <div className="flex items-center gap-3">
             {dirty && !problems.length && <StatusStamp tone="uncertain">Unsaved</StatusStamp>}
             <Button size="sm" disabled={issued || problems.length > 0 || save.isPending || !dirty} onClick={saveNetwork}>
-              <Save /> {save.isPending ? 'Saving…' : 'Save network'}
+              <Save aria-hidden="true" /> {save.isPending ? 'Saving…' : 'Save network'}
             </Button>
           </div>
         }

@@ -67,10 +67,10 @@ export function EvidenceViewer({ src, alt, overlays, badge, onImageError }: Prop
       <div className="flex items-center justify-between border-t px-3 py-1.5 text-xs" role="toolbar" aria-label={t.evidence.viewer}>
         <span role="status" className="font-mono text-muted-foreground">{t.evidenceUx.viewerState(Math.round(zoom * 100), rotation)}</span>
         <span className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" aria-label={`${t.evidence.zoom} +`} onClick={() => setZoom((z) => Math.min(z * 1.25, 5))}><ZoomIn className="size-4" /></Button>
-          <Button variant="ghost" size="sm" aria-label={`${t.evidence.zoom} −`} disabled={zoom === 1} onClick={() => setZoom((z) => Math.max(z / 1.25, 1))}><ZoomOut className="size-4" /></Button>
-          <Button variant="ghost" size="sm" aria-label={t.evidence.rotate} onClick={() => setRotation((r) => (r + 90) % 360)}><RotateCw className="size-4" /></Button>
-          <Button variant="ghost" size="sm" aria-label={t.evidence.reset} disabled={zoom === 1 && rotation === 0 && offset.x === 0 && offset.y === 0} onClick={reset}><Undo2 className="size-4" /></Button>
+          <Button variant="ghost" size="sm" aria-label={`${t.evidence.zoom} +`} onClick={() => setZoom((z) => Math.min(z * 1.25, 5))}><ZoomIn aria-hidden="true" className="size-4" /></Button>
+          <Button variant="ghost" size="sm" aria-label={`${t.evidence.zoom} −`} disabled={zoom === 1} onClick={() => setZoom((z) => Math.max(z / 1.25, 1))}><ZoomOut aria-hidden="true" className="size-4" /></Button>
+          <Button variant="ghost" size="sm" aria-label={t.evidence.rotate} onClick={() => setRotation((r) => (r + 90) % 360)}><RotateCw aria-hidden="true" className="size-4" /></Button>
+          <Button variant="ghost" size="sm" aria-label={t.evidence.reset} disabled={zoom === 1 && rotation === 0 && offset.x === 0 && offset.y === 0} onClick={reset}><Undo2 aria-hidden="true" className="size-4" /></Button>
         </span>
       </div>
     </div>

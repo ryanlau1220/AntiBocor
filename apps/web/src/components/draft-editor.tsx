@@ -174,12 +174,12 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
         ))}</div>
       </details>}
       <div className="flex flex-wrap items-start gap-3">
-        <Button variant="outline" disabled={!complete || resample.isPending} onClick={() => resample.mutate(Math.floor(Math.random() * 2 ** 31))}><RefreshCw /> Resample</Button>
+        <Button variant="outline" disabled={!complete || resample.isPending} onClick={() => resample.mutate(Math.floor(Math.random() * 2 ** 31))}><RefreshCw aria-hidden="true" /> Resample</Button>
         {open && (
           <>
-            <Button variant="outline" disabled={!complete || !changed || busy} onClick={saveRevision}><Save /> Save and re-check</Button>
-            <Button disabled={draft.status !== 'validated' || changed || !complete || busy} onClick={approveRevision}><Check /> Approve family</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => reject.mutate({ path: `/drafts/${draft.id}/reject` })}><X /> Reject</Button>
+            <Button variant="outline" disabled={!complete || !changed || busy} onClick={saveRevision}><Save aria-hidden="true" /> Save and re-check</Button>
+            <Button disabled={draft.status !== 'validated' || changed || !complete || busy} onClick={approveRevision}><Check aria-hidden="true" /> Approve family</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => reject.mutate({ path: `/drafts/${draft.id}/reject` })}><X aria-hidden="true" /> Reject</Button>
           </>
         )}
         <div className="min-w-48 flex-1"><Failures revision={revision} /></div>

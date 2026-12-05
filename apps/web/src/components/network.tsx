@@ -1,4 +1,5 @@
-import { ArrowDown, CircleHelp, LockKeyhole, ShieldAlert, Users, Vault } from 'lucide-react'
+import { ArrowDown, CircleHelp, LockKeyhole, Users } from 'lucide-react'
+import { LeakIcon, VaultIcon } from '@/components/icons'
 import { StatusStamp } from '@/components/paper'
 import { candidates, nf, paperName, type Impact, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -33,13 +34,13 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
           <div key={batch.id} className="rise flex flex-col" style={{ animationDelay: `${index * 80}ms` }}>
             <div className={cn('relative rounded-lg border bg-card px-4 py-3 transition-colors', siteBreached && 'border-compromise bg-compromise-soft pulse-ring')}>
               <div className="flex items-center gap-2">
-                <Vault className={cn('size-4', siteBreached ? 'text-compromise' : 'text-ink')} />
+                <VaultIcon aria-hidden="true" className={cn('size-4', siteBreached ? 'text-compromise' : 'text-ink')} />
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
-                {siteBreached && <StatusStamp tone="compromise" className="ml-auto">{t.network.breach}</StatusStamp>}
+                {siteBreached && <StatusStamp tone="compromise" icon={LeakIcon} className="ml-auto">{t.network.breach}</StatusStamp>}
               </div>
               {form && form.storage_site_id !== site.id && <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</p>}
             </div>
-            <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
+            <div className="flex justify-center py-1 text-border"><ArrowDown aria-hidden="true" className="size-4" /></div>
             <div className={cn('flex-1 rounded-lg border bg-card p-4 transition-colors', exposed && 'border-compromise/70 bg-compromise-soft/70', doubtful && 'border-dashed border-uncertain bg-uncertain-soft', !exposed && !doubtful && switched && 'border-verified/60 bg-verified-soft/60')}>
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -67,16 +68,16 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
       {reserveSite && (
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
           <div className="rounded-lg border border-control bg-card px-4 py-3">
-            <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
+            <div className="flex items-center gap-2"><LockKeyhole aria-hidden="true" className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
           </div>
-          <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
+          <div className="flex justify-center py-1 text-border"><ArrowDown aria-hidden="true" className="size-4" /></div>
           <div className="flex-1 rounded-lg border border-control bg-card p-4">
             <p className="eyebrow">{t.network.sealedReserves}</p>
             <p className="numeral text-3xl text-ink">{sealed.length}</p>
             <ul className="mt-2 space-y-1">
               {sealed.map((form) => (
                 <li key={form.id} className={cn('flex items-center justify-between font-mono text-[11px]', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
-                  {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <ShieldAlert className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <CircleHelp className="size-3.5" aria-label={t.network.uncertainExposure} />}
+                  {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <LeakIcon className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <CircleHelp className="size-3.5" aria-label={t.network.uncertainExposure} />}
                 </li>
               ))}
               {!sealed.length && <li className="text-xs text-muted-foreground">{scenario.compilation ? t.network.allReservesInUse : t.network.compileToSeal}</li>}

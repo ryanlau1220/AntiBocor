@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleHelp } from 'lucide-react'
-import { DocumentSheet } from '@/components/paper'
+import { DocumentSheet, Empty } from '@/components/paper'
 import { api, nf, paperName, scopeLabel, totalCandidates, type CumulativeExposure, type Scenario } from '@/lib/api'
 
 /** REC-05: exposure confirmed by every incident so far. Structural siblings share an exposed family's arithmetic but are not confirmed, so they stay usable. */
@@ -8,7 +8,7 @@ export function CumulativeExposurePanel({ scenario }: { scenario: Scenario }) {
   const { data } = useQuery({ queryKey: ['scenario', 'exposure'], queryFn: () => api<CumulativeExposure>('/recovery/exposure') })
   if (!data || (data.incidents.length < 2 && !data.allocated_reserve_ids.length && !data.compromised_reserve_ids.length)) return null
   const reserves = (label: string, ids: string[]) => (
-    <div><p className="text-[11px] text-muted-foreground">{label} ({ids.length})</p><p className="text-sm text-ink-soft">{ids.map((id) => paperName(scenario, id)).join(', ') || '—'}</p></div>
+    <div><p className="text-[11px] text-muted-foreground">{label} ({ids.length})</p><p className="text-sm text-ink-soft">{ids.map((id) => paperName(scenario, id)).join(', ') || <Empty />}</p></div>
   )
   return (
     <DocumentSheet title="Exposure across incidents" folio={`${nf.format(data.affected_candidate_count)} of ${nf.format(totalCandidates(scenario))}`}>
@@ -32,7 +32,7 @@ export function CumulativeExposurePanel({ scenario }: { scenario: Scenario }) {
         </div>
         {data.structural_siblings.length > 0 && (
           <div>
-            <p className="mb-1 flex items-center gap-1 text-[11px] text-uncertain"><CircleHelp className="size-3" /> Same structure, not confirmed; still usable ({data.structural_siblings.length})</p>
+            <p className="mb-1 flex items-center gap-1 text-[11px] text-uncertain"><CircleHelp aria-hidden="true" className="size-3" /> Same structure, not confirmed; still usable ({data.structural_siblings.length})</p>
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">

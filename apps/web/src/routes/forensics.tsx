@@ -4,6 +4,7 @@ import { ArrowRight, FileSearch, QrCode, ScanText, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { IncidentEvidence, reportIsCurrent } from '@/components/incident-evidence'
+import { stageIcons } from '@/components/icons'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { MatchedPaper } from '@/components/matched-paper'
 import { StepTimeline } from '@/components/steps'
@@ -78,7 +79,7 @@ function Forensics() {
   const busy = uploading || run.running
   return (
     <>
-      <PageTitle title={t.pages.forensics} />
+      <PageTitle icon={stageIcons.detect} title={t.pages.forensics} />
       {!data.compilation ? (
         <EmptyState title={u.compileFirst} action={<Button asChild><Link to="/compile">{u.goCompiler}</Link></Button>} />
       ) : (
@@ -87,7 +88,7 @@ function Forensics() {
             <form onSubmit={submit} className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">{u.submit}</p>
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
-                <Upload className="size-5 text-ink" />
+                <Upload aria-hidden="true" className="size-5 text-ink" />
                 <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
@@ -99,7 +100,7 @@ function Forensics() {
                 <Label htmlFor="reported-posted" className="text-xs">{t.evidenceUx.postedAt}</Label>
                 <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
-              <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><FileSearch /> {busy ? u.analysing : u.analyse}</Button>
+              <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><FileSearch aria-hidden="true" /> {busy ? u.analysing : u.analyse}</Button>
               <div className="mt-4 border-t pt-3">
                 <div className="grid gap-1.5">{samples.map((kind) => <Button key={kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy || unsavedEvidence} onClick={() => void useSample(kind)}>{u.samples[kind]}</Button>)}</div>
               </div>
@@ -146,7 +147,7 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
         </div>
       </div>
       {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
-      {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-4 text-sm"><span>{u.scopeConfirmed(scopeLabel(incident, scenario))}</span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>{u.planRecovery} <ArrowRight /></Link></Button></div>}
+      {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-4 text-sm"><span>{u.scopeConfirmed(scopeLabel(incident, scenario))}</span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>{u.planRecovery} <ArrowRight aria-hidden="true" /></Link></Button></div>}
     </section>
   )
 }
@@ -180,10 +181,10 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText className="size-3.5" /> Extraction</p>
+        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText aria-hidden="true" className="size-3.5" /> Extraction</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
-          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
+          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode aria-hidden="true" className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
         )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
       </div>
       <div className="rounded-lg border bg-card p-5">

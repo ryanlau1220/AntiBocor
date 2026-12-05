@@ -1,7 +1,7 @@
 import { Scale } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DocumentSheet, StatusStamp } from '@/components/paper'
+import { DocumentSheet, Empty, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, nf, type Incident, type RecoveryOption, type RecoveryOptions } from '@/lib/api'
 import { assumptionLabels } from '@/lib/assumptions'
@@ -17,7 +17,7 @@ function hours(value: string) {
 function when(timing: RecoveryOption['timings'][number]) {
   if (timing.at) return formatMyt(timing.at)
   if (timing.hours !== null) return `${nf.format(timing.hours)} h`
-  return '—'
+  return <Empty />
 }
 
 /** REC-02: reserve, fresh compilation and reschedule side by side for one not-yet-sat incident. Nothing is saved or applied. */
@@ -49,7 +49,7 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
         <div className="flex flex-wrap items-end gap-4">
           {input('Reserve delivery lead time (hours)', reserveLead, setReserveLead)}
           {input('Printing and delivery lead time (hours)', replacementLead, setReplacementLead)}
-          <Button variant="outline" disabled={busy} onClick={() => void compare()}><Scale /> Compare options</Button>
+          <Button variant="outline" disabled={busy} onClick={() => void compare()}><Scale aria-hidden="true" /> Compare options</Button>
         </div>
         {result && <>
           <p className="text-sm text-ink-soft">{result.recommendation_reason}</p>

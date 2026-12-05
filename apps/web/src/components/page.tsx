@@ -1,14 +1,15 @@
 import { CircleAlert } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/lib/i18n'
 
-export function PageTitle({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+export function PageTitle({ title, actions, icon: Icon }: { title: ReactNode; actions?: ReactNode; icon?: LucideIcon }) {
   return (
     <div className="mb-8">
       <div className="flex flex-wrap items-end justify-between gap-6 pb-4">
-        <h1 className="max-w-3xl text-title-1 font-medium text-ink">{title}</h1>
+        <h1 className="flex max-w-3xl items-center gap-3 text-title-1 font-medium text-ink">{Icon && <Icon aria-hidden="true" className="size-6 shrink-0" />}{title}</h1>
         {actions}
       </div>
       <Rule />

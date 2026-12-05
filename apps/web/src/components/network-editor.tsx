@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** The editable network: sites, the batches each vault holds, and the centres sitting each batch. */
@@ -83,6 +84,7 @@ type Props = {
 }
 
 export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Props) {
+  const t = useT()
   const reserve = network.storage_sites.find((s) => s.kind === 'reserve_store')
 
   const setSite = (index: number, patch: Partial<StorageSite>) => {
@@ -140,7 +142,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
       <DocumentSheet
         title="Storage sites"
         folio={`${network.storage_sites.length} ${network.storage_sites.length === 1 ? 'site' : 'sites'} · 1 reserve store`}
-        actions={<Button variant="outline" size="sm" onClick={addSite}><Plus /> Add site</Button>}
+        actions={<Button variant="outline" size="sm" onClick={addSite}><Plus aria-hidden="true" /> Add site</Button>}
       >
         <DataTable label="Storage sites">
           <TableHeader>
@@ -173,7 +175,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 <TableCell><CellInput value={site.region} label={`Region of ${site.name || site.id}`} onChange={(region) => setSite(index, { region })} /></TableCell>
                 <TableCell>
                   <span className="text-sm tabular-nums text-ink-soft">
-                    {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : '— sealed —'}
+                    {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><LockKeyhole className="inline size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
                   </span>
                   {site.id === reserveSiteId && <StatusStamp tone="neutral" className="ml-2"><LockKeyhole aria-hidden="true" /> Reserve</StatusStamp>}
                 </TableCell>
@@ -198,7 +200,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
       <DocumentSheet
         title="Batches & centres"
         folio={`${network.batches.length} ${network.batches.length === 1 ? 'batch' : 'batches'} · ${totalCandidates(network).toLocaleString('en-MY')} candidates`}
-        actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><Plus /> Add batch</Button>}
+        actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><Plus aria-hidden="true" /> Add batch</Button>}
       >
         <DataTable label="Batches and centres">
           <TableHeader>
@@ -249,7 +251,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                       </li>
                     ))}
                     <li>
-                      <Button variant="ghost" size="xs" onClick={() => addCentre(index)}><Plus /> Add centre</Button>
+                      <Button variant="ghost" size="xs" onClick={() => addCentre(index)}><Plus aria-hidden="true" /> Add centre</Button>
                     </li>
                   </ul>
                 </TableCell>
@@ -364,7 +366,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             }}
           />
           <Button variant="outline" size="sm" disabled={disabled || pending} onClick={() => fileInput.current?.click()}>
-            <Upload /> {pending ? 'Checking…' : 'Choose CSV file'}
+            <Upload aria-hidden="true" /> {pending ? 'Checking…' : 'Choose CSV file'}
           </Button>
           {fileName && <span className="font-mono text-xs text-ink-soft" role="status">{pending ? 'Reading' : 'Checked'}: {fileName}</span>}
         </div>

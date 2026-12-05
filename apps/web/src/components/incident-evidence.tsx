@@ -94,7 +94,7 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
   return <div className="space-y-4">
     <section aria-label={u.files} className="paper-sheet overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4"><h2 className="font-display text-title-3 text-ink">{u.files}</h2>
-        {open && <Button type="button" variant="outline" size="sm" disabled={dirty} aria-expanded={adding} onClick={() => { setAdding(!adding); setError(null) }}><FilePlus2 /> {adding ? u.close : u.add}</Button>}
+        {open && <Button type="button" variant="outline" size="sm" disabled={dirty} aria-expanded={adding} onClick={() => { setAdding(!adding); setError(null) }}><FilePlus2 aria-hidden="true" /> {adding ? u.close : u.add}</Button>}
       </div>
       <div className="flex flex-wrap gap-1 border-b p-2" role="group" aria-label={u.select}>
         {incident.evidence.map((entry) => <button key={entry.sha256} type="button" aria-pressed={entry.sha256 === evidence.sha256} onClick={() => select(entry.sha256)} className={cn('max-w-full truncate border px-3 py-2 text-left text-xs hover:bg-muted', entry.sha256 === evidence.sha256 ? 'border-ink bg-muted font-semibold' : 'border-transparent')}>{entry.filename} · {u.status[entry.analysis_status]}</button>)}

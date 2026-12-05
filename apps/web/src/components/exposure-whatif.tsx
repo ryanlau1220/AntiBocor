@@ -37,7 +37,7 @@ export function ExposureWhatIf({ scenario, scope, name }: { scenario: Scenario; 
             <p className="text-sm text-ink">
               {!reserves.required_reserves ? t.whatIf.nothingHeld : reserves.reserve_capacity_sufficient === false ? t.whatIf.reservesShort(reserves.eligible_reserve_ids.length, reserves.required_reserves) : t.whatIf.reservesCover}
             </p>
-            <a href={`/compile?simulation_type=${scope.type}&simulation_id=${encodeURIComponent(scope.id)}#resilience-lab`} className="inline-flex items-center gap-2 text-sm font-medium text-ink underline underline-offset-4 hover:text-verified">{t.whatIf.open} <ArrowRight className="size-4" /></a>
+            <a href={`/compile?simulation_type=${scope.type}&simulation_id=${encodeURIComponent(scope.id)}#resilience-lab`} className="inline-flex items-center gap-2 text-sm font-medium text-ink underline underline-offset-4 hover:text-verified">{t.whatIf.open} <ArrowRight aria-hidden="true" className="size-4" /></a>
           </>
         )}
       </div>

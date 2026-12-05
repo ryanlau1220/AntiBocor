@@ -44,14 +44,14 @@ export function ValidationReportDialog({ formId, scenario }: { formId: string; s
   const report = useQuery({ queryKey: ['validation', formId], queryFn: () => api<ValidationReport>(endpoint), enabled: open, retry: false })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="ghost" size="sm"><ListChecks /> {v.open}</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="ghost" size="sm"><ListChecks aria-hidden="true" /> {v.open}</Button></DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{v.title(paperName(scenario, formId))}</DialogTitle></DialogHeader>
         {report.isError ? <p role="alert" className="text-sm text-compromise">{report.error.message}</p>
           : report.data ? <ValidationBody report={report.data} scenario={scenario} />
           : <p className="text-sm text-muted-foreground">{v.checking}</p>}
         <DialogFooter>
-          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><Download /> {v.download}</a></Button>
+          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><Download aria-hidden="true" /> {v.download}</a></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

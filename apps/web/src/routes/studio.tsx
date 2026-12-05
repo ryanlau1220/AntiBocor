@@ -8,6 +8,7 @@ import { DraftEditor, editOf, formOf } from '@/components/draft-editor'
 import { objectiveCount, FamilyLibrary, ObjectiveCard, SourcePanel } from '@/components/studio-left'
 import { ApprovalActions, RevisionHistory, SourceCitations, ValidationEvidence } from '@/components/studio-evidence'
 import { DraftPreview } from '@/components/studio-preview'
+import { stageIcons } from '@/components/icons'
 import { Loading, PageTitle } from '@/components/page'
 import { RecoveryReturn } from '@/components/recovery-return'
 import { SplitPane } from '@/components/split-pane'
@@ -99,7 +100,7 @@ function Studio() {
   }
   return (
     <>
-      <PageTitle title={t.pages.studio} />
+      <PageTitle icon={stageIcons.author} title={t.pages.studio} />
       <RecoveryReturn incident={incident} />
       <div aria-label="Objectives" className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4 xl:gap-x-6">
         {data.objectives.map((objective) => (
@@ -137,7 +138,7 @@ function Studio() {
                   </Select></div>
                   <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="studio-brief">Brief <span className="font-normal text-ink-soft">(optional)</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={running} placeholder="Describe a context for the question" className="min-h-16 resize-y bg-card" /></div>
                 </div>
-                <Button size="lg" className="mt-4" disabled={running || (runtime === 'browser' && ai.status !== 'ready' && ai.status !== 'cancelled')} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); if (runtime === 'browser') void draftInBrowser(); else void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles /> {running ? 'Drafting…' : 'Draft a new family'}</Button>
+                <Button size="lg" className="mt-4" disabled={running || (runtime === 'browser' && ai.status !== 'ready' && ai.status !== 'cancelled')} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); if (runtime === 'browser') void draftInBrowser(); else void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles aria-hidden="true" /> {running ? 'Drafting…' : 'Draft a new family'}</Button>
                 {running && <Button type="button" variant="outline" className="mt-4 ml-2" onClick={() => { if (runtime === 'browser') { browserAbort.current?.abort(); setBrowserRun((current) => ({ ...current, stage: t.ai.authoring.cancelling })) } else cancel() }}>Cancel drafting</Button>}
                 {runtime === 'browser' && browserRun.stage && <p role="status" className="mt-3 text-sm text-ink-soft">{browserRun.stage}</p>}
                 {runtime === 'browser' && browserRun.error && <Alert variant="destructive" className="mt-3"><AlertDescription>{browserRun.error}</AlertDescription></Alert>}

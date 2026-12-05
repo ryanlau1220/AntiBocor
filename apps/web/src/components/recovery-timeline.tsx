@@ -1,4 +1,5 @@
 import { FileUp, Plus, ScanSearch, ShieldCheck, SquarePen, Stamp } from 'lucide-react'
+import { RecoverIcon } from '@/components/icons'
 import { Folio, StatusStamp } from '@/components/paper'
 import { paperName, scopeLabel, type Deployment, type Incident, type Plan, type Scenario } from '@/lib/api'
 import { useLocale } from '@/lib/i18n'
@@ -24,7 +25,7 @@ export function IncidentTimeline({ incident, scenario }: { incident: Incident; s
     <section aria-label="Incident timeline" className="paper-sheet">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 px-5 pt-4 pb-3">
         <h2 className="font-display text-title-3 font-medium text-ink">Incident timeline</h2>
-        <StatusStamp tone={stampByStatus[incident.status].tone}>{stampByStatus[incident.status].text}</StatusStamp>
+        <StatusStamp tone={stampByStatus[incident.status].tone} icon={incident.status === 'resolved' ? RecoverIcon : undefined}>{stampByStatus[incident.status].text}</StatusStamp>
       </header>
       <hr className="rule-hair" />
       <ol className="grid gap-6 px-5 py-5 md:auto-cols-[minmax(150px,1fr)] md:grid-flow-col">
