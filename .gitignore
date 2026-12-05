@@ -8,6 +8,7 @@ dist/
 .tanstack/
 .env
 artifacts/
+backups/
 
 test-results/
 playwright-report/

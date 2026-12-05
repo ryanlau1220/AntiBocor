@@ -13,7 +13,7 @@ from antibocor.api.compiler_routes import router as compiler_router
 from antibocor.domain.models import Batch, Blueprint, Compilation, Objective, QuestionFamily, Sitting, StorageSite
 from antibocor.persistence import db, repository
 from antibocor.persistence.db import Session
-from antibocor.studio import ollama
+from antibocor.studio import StudioError, ollama
 from antibocor.embeddings import provider
 from antibocor.studio.drafts import Draft
 from antibocor.studio.sources import SourceSummary, summarize
@@ -60,18 +60,18 @@ app.include_router(scenarios.router)
 @app.get("/api/health")
 def health():
     """Service status, including which configured local models Ollama can serve."""
-    import os
     import httpx
     wanted = {"authoring": ollama.authoring_model(), "embedding": ollama.embedding_model()}
     try:
-        tags = httpx.get(os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/") + "/api/tags", timeout=2, trust_env=False).json()
+        tags = httpx.get(ollama.endpoint() + "/api/tags", timeout=2, trust_env=False).json()
         installed = {m["name"] for m in tags.get("models", [])} | {m["name"].removesuffix(":latest") for m in tags.get("models", [])}
         models = {role: {"name": name, "available": name in installed} for role, name in wanted.items()}
         reachable = True
-    except (httpx.HTTPError, ValueError, KeyError):
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, StudioError):
         models, reachable = {role: {"name": name, "available": False} for role, name in wanted.items()}, False
     embedding = provider()
-    return {"status": "ok", "data": "synthetic demo only", "ollama": {"reachable": reachable, "models": models}, "embeddings": {"name": embedding.name, "available": embedding.available()}, "database": db.status()}
+    database = db.status()
+    return {"status": "ok" if database["reachable"] and database["migrated"] else "degraded", "data": "synthetic demo only", "ollama": {"reachable": reachable, "models": models}, "embeddings": {"name": embedding.name, "available": embedding.available()}, "database": database}
 
 
 @app.get("/api/scenario", response_model=ScenarioResponse, response_model_exclude_unset=True)

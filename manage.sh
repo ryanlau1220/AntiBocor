@@ -18,6 +18,7 @@ Usage: ./manage.sh COMMAND [arguments]
   status            Show database and local API status
   models [pull]     List local models; pull the configured models only when requested
   embeddings pull   Download and verify the pinned local ONNX embedding model
+  backup [directory] Save a database snapshot and artifact archive (API stopped)
   check             Check Python imports, TypeScript and the frontend build
   test              Run backend and frontend unit/integration tests
   e2e [args...]     Run browser tests (install Chromium first if needed)
@@ -158,6 +159,48 @@ case "$command_name" in
     require_env; need uv
     [[ ${1:-} == pull ]] || { printf 'Usage: ./manage.sh embeddings pull\n' >&2; exit 2; }
     api python -m antibocor.embeddings.provision
+    ;;
+  backup)
+    require_env; need uv; need docker; need tar; need python3
+    if (($# > 1)); then printf 'Usage: ./manage.sh backup [directory]\n' >&2; exit 2; fi
+    api_port=${ANTIBOCOR_API_PORT:-8000}
+    if [[ ! $api_port =~ ^[0-9]{1,5}$ ]] || ((10#$api_port < 1 || 10#$api_port > 65535)); then
+      printf 'ANTIBOCOR_API_PORT must be a port number from 1 to 65535.\n' >&2; exit 2
+    fi
+    if python3 - "$api_port" <<'PYTHON'
+import socket
+import sys
+with socket.socket() as sock:
+    sock.settimeout(0.5)
+    raise SystemExit(0 if sock.connect_ex(("127.0.0.1", int(sys.argv[1]))) == 0 else 1)
+PYTHON
+    then
+      printf 'Port %s is occupied. Stop the API before taking a backup.\n' "$api_port" >&2; exit 1
+    fi
+    if command -v pgrep >/dev/null 2>&1 && pgrep -f '[u]vicorn.*antibocor[.]api[.]main:app' >/dev/null; then
+      printf 'An AntiBocor API process is running. Stop it before taking a backup.\n' >&2; exit 1
+    fi
+    backup_parent=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "${1:-$ROOT/backups}")
+    artifact_root=$(api python -c 'from antibocor.settings import artifact_dir; print(artifact_dir().resolve())')
+    # Never archive the archive itself, even when the caller supplies a symlink.
+    if [[ "$backup_parent/" == "$artifact_root/"* ]]; then
+      printf 'The backup directory must be outside the artifact directory.\n' >&2; exit 2
+    fi
+    [[ -d $artifact_root ]] || { printf 'Artifact directory does not exist: %s\n' "$artifact_root" >&2; exit 1; }
+    umask 077
+    mkdir -p "$backup_parent"
+    backup_tmp=$(mktemp -d "$backup_parent/.antibocor-backup.XXXXXXXX")
+    backup_final="$backup_parent/antibocor-$(date -u +%Y%m%dT%H%M%SZ)-${backup_tmp##*.}"
+    cleanup_backup() { [[ ! -d $backup_tmp ]] || rm -rf -- "$backup_tmp"; }
+    trap cleanup_backup EXIT
+    # The stopped API prevents resets from deleting files between the database
+    # snapshot and artifact archive. Other writers must be stopped separately.
+    "${COMPOSE[@]}" exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup_tmp/database.dump"
+    tar -C "$artifact_root" -cf "$backup_tmp/artifacts.tar" .
+    printf 'Created: %s\nDatabase: PostgreSQL custom-format dump\nArtifacts: content-addressed archive\n' "$(date -u +%FT%TZ)" > "$backup_tmp/README.txt"
+    mv -- "$backup_tmp" "$backup_final"
+    trap - EXIT
+    printf 'Backup saved to %s\n' "$backup_final"
     ;;
   check)
     require_env; need uv; need pnpm

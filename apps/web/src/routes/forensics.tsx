@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, questionLabel, scopeLabel, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
-import { useT } from '@/lib/i18n'
+import { useLocale, useT } from '@/lib/i18n'
 import { hasUnsavedEvidence, useUnsavedEvidence } from '@/lib/unsaved-evidence'
 import { cn } from '@/lib/utils'
 
@@ -83,7 +83,7 @@ function Forensics() {
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
                 <Upload aria-hidden="true" className="size-5 text-ink" />
                 <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
-                <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <input type="file" aria-label={t.evidenceUx.file} className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <div className="mt-2 flex justify-center gap-1"><EvidenceSamples onFile={setFile} disabled={busy || unsavedEvidence} /></div>
               <div className="mt-3 grid gap-1.5">
@@ -117,6 +117,7 @@ function Forensics() {
 
 function IncidentView({ incident, scenario, busy, onRerun }: { incident: Incident; scenario: Scenario; busy: boolean; onRerun: () => Promise<void> }) {
   const u = useT().forensicsUx
+  const { locale } = useLocale()
   const current = reportIsCurrent(incident)
   const analysedVersion = typeof incident.analysed_view_version === 'number' ? incident.analysed_view_version : incident.view_version
   const sameCompilation = scenario.state?.compilation_id === incident.compilation_id
@@ -134,7 +135,7 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
         <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} highlight={reviewable ? highlight : []} />
         <div className="space-y-4">
           {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? u.earlier : sameCompilation ? u.papersChanged : u.earlierCompilation}</div>}
-          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? u.changed : 'Analysis has not completed for this report.'}</div> : null}
+          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? u.changed : locale === 'ms' ? 'Analisis laporan ini belum selesai.' : 'Analysis has not completed for this report.'}</div> : null}
         </div>
       </div>
       {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
@@ -147,14 +148,15 @@ const chipTone = { agrees: 'bg-ink text-white', partial: 'bg-uncertain-soft text
 
 /** One chip per channel; agreeing channels are filled. */
 function Chips({ candidate }: { candidate: InstanceCandidate }) {
+  const { locale } = useLocale()
   const { channels: c, agreeing } = candidate
   const tone = (name: InstanceCandidate['agreeing'][number], otherwise: keyof typeof chipTone = 'weak') => (agreeing.includes(name) ? 'agrees' : otherwise)
   const chips: [string, keyof typeof chipTone, string?][] = []
-  if (c.code) chips.push(['Code', 'agrees'])
-  chips.push([`Wording ${Math.round(c.wording)}`, tone('wording'), `The aligned wording covers ${Math.round(c.coverage * 100)}% of the printed stem`])
-  if (c.numbers.expected) chips.push([`Numbers ${c.numbers.found}/${c.numbers.expected}`, tone('numbers', 'partial'), agreeing.includes('numbers') ? undefined : 'Not every printed number was read'])
-  if (c.equation === 'exact') chips.push(['Equation', 'agrees'])
-  if (c.semantic_rank !== null) chips.push([`Semantic #${c.semantic_rank}`, tone('semantic')])
+  if (c.code) chips.push([locale === 'ms' ? 'Kod' : 'Code', 'agrees'])
+  chips.push([`${locale === 'ms' ? 'Perkataan' : 'Wording'} ${Math.round(c.wording)}`, tone('wording'), locale === 'ms' ? `Padanan meliputi ${Math.round(c.coverage * 100)}% teks soalan bercetak` : `The aligned wording covers ${Math.round(c.coverage * 100)}% of the printed stem`])
+  if (c.numbers.expected) chips.push([`${locale === 'ms' ? 'Nombor' : 'Numbers'} ${c.numbers.found}/${c.numbers.expected}`, tone('numbers', 'partial'), agreeing.includes('numbers') ? undefined : locale === 'ms' ? 'Bukan semua nombor bercetak dibaca' : 'Not every printed number was read'])
+  if (c.equation === 'exact') chips.push([locale === 'ms' ? 'Persamaan' : 'Equation', 'agrees'])
+  if (c.semantic_rank !== null) chips.push([`${locale === 'ms' ? 'Semantik' : 'Semantic'} #${c.semantic_rank}`, tone('semantic')])
   return (
     <div className="mt-1.5 flex flex-wrap gap-1">
       {chips.map(([label, kind, title]) => <span key={label} title={title} className={cn('rounded px-1.5 py-0.5 font-mono text-[10.5px]', chipTone[kind])}>{label}</span>)}
