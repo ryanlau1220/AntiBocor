@@ -88,20 +88,68 @@ def _unit_values(text: str) -> dict[str, set[str]]:
     return found
 
 
+def _reading_order(lines: list[dict]) -> list[int]:
+    """Keep separate side-by-side OCR columns together when a clear gutter exists.
+
+    Coordinates are local to a file and page. A split is only used where no
+    OCR box crosses a substantial empty gutter and both sides contain several
+    substantial lines at overlapping heights. Unboxed or revised text keeps its
+    original order: its position on the image is unknown.
+    """
+    groups: dict[tuple, list[int]] = {}
+    for index, line in enumerate(lines):
+        groups.setdefault((line.get("file", 0), line.get("page", 0)), []).append(index)
+    ordered: list[int] = []
+    for indices in groups.values():
+        if any(not isinstance(lines[i].get("box"), (list, tuple)) or len(lines[i]["box"]) != 4 for i in indices):
+            ordered.extend(indices)
+            continue
+        boxes = [(lines[i]["box"], i) for i in indices]
+        boxes.sort(key=lambda item: item[0][0])
+        if not boxes:
+            continue
+        left_edge = min(box[0] for box, _ in boxes)
+        right_edge = max(box[2] for box, _ in boxes)
+        extent = right_edge - left_edge
+        rightmost = boxes[0][0][2]
+        best: tuple[float, int] | None = None
+        for position in range(1, len(boxes)):
+            gap = boxes[position][0][0] - rightmost
+            if gap > max(20, extent * 0.05) and (best is None or gap > best[0]):
+                best = (gap, position)
+            rightmost = max(rightmost, boxes[position][0][2])
+        if best is None:
+            ordered.extend(indices)
+            continue
+        position = best[1]
+        left, right = boxes[:position], boxes[position:]
+        substantial = lambda group: sum(len(lines[i].get("text", "").strip()) >= 12 for _, i in group)
+        vertical_overlap = min(max(box[3] for box, _ in left), max(box[3] for box, _ in right)) - max(min(box[1] for box, _ in left), min(box[1] for box, _ in right))
+        if (substantial(left) < 2 or substantial(right) < 2 or vertical_overlap <= 0
+                or max(box[2] for box, _ in left) - left_edge < extent * 0.2
+                or right_edge - min(box[0] for box, _ in right) < extent * 0.2):
+            ordered.extend(indices)
+            continue
+        for column in (left, right):
+            ordered.extend(i for _, i in sorted(column, key=lambda item: (item[0][1], item[0][0])))
+    return ordered
+
+
 def reading(lines: list[dict]) -> dict:
     """Normalised evidence lines joined by spaces, with each line's character range.
 
     ``words`` masks every digit with ``#`` so offsets stay aligned with ``text``.
     """
     parts: list[str] = []
-    ranges: list[tuple[int, int]] = []
+    ranges: list[tuple[int, int]] = [(0, 0)] * len(lines)
     position = 0
-    for line in lines:
+    for index in _reading_order(lines):
+        line = lines[index]
         text = _normalize(line["text"])
         if text:
             position += 1 if parts else 0
             parts.append(text)
-        ranges.append((position, position + len(text)))
+        ranges[index] = (position, position + len(text))
         position += len(text)
     text = " ".join(parts)
     return {"text": text, "words": re.sub(r"\d", "#", text), "ranges": ranges,

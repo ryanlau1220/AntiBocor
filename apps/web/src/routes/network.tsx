@@ -10,6 +10,7 @@ import { NetworkCsvImport, NetworkEditor, totalCandidates, validateNetwork, type
 import { Loading, PageTitle } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { ApiError, nf, useScenario, type Scenario } from '@/lib/api'
+import { useLocale } from '@/lib/i18n'
 
 export const Route = createFileRoute('/network')({ component: NetworkPage })
 
@@ -23,6 +24,7 @@ function NetworkPage() {
 /** PUT the network, with the invalidate-and-toast conventions of useAction but the method the endpoint needs. */
 function useSaveNetwork(scenarioId: string) {
   const client = useQueryClient()
+  const { locale } = useLocale()
   return useMutation({
     mutationFn: async (network: EditableNetwork) => {
       const response = await fetch(`/api/scenarios/${scenarioId}/network`, {
@@ -38,17 +40,20 @@ function useSaveNetwork(scenarioId: string) {
       return body as Network
     },
     onSuccess: (saved) => {
-      toast.success(`Network saved: ${saved.storage_sites.length} sites, ${nf.format(saved.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0))} candidates`)
+      const count = nf.format(saved.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0))
+      toast.success(locale === 'ms' ? `Rangkaian disimpan, ${saved.storage_sites.length} lokasi, ${count} calon` : `Network saved, ${saved.storage_sites.length} sites, ${count} candidates`)
       void client.invalidateQueries({ queryKey: ['scenario'] })
     },
   })
 }
 
 function NetworkWorkspace({ data }: { data: Scenario }) {
+  const { locale } = useLocale()
+  const tr = (en: string, ms: string) => locale === 'ms' ? ms : en
   const issued = data.scenario.issued
   const initial = data.network
   const [network, setNetwork] = useState<EditableNetwork>({ storage_sites: initial.storage_sites, batches: initial.batches })
-  const problems = useMemo(() => validateNetwork(network), [network])
+  const problems = useMemo(() => validateNetwork(network, locale), [network, locale])
   const reserveSiteId = network.storage_sites.find((s) => s.kind === 'reserve_store')?.id ?? null
 
   const save = useSaveNetwork(data.scenario.id)
@@ -64,12 +69,12 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
     <>
       <PageTitle
         icon={DistributionIcon}
-        title="Distribution network"
+        title={tr('Distribution network', 'Rangkaian pengedaran')}
         actions={
           <div className="flex items-center gap-3">
-            {dirty && !problems.length && <StatusStamp tone="uncertain">Unsaved</StatusStamp>}
+            {dirty && !problems.length && <StatusStamp tone="uncertain">{tr('Unsaved', 'Belum disimpan')}</StatusStamp>}
             <Button size="sm" disabled={issued || problems.length > 0 || save.isPending || !dirty} onClick={saveNetwork}>
-              {save.isPending ? <Spinner /> : <RecordIcon aria-hidden="true" />} {save.isPending ? 'Saving' : 'Save network'}
+              {save.isPending ? <Spinner /> : <RecordIcon aria-hidden="true" />} {save.isPending ? tr('Saving', 'Menyimpan…') : tr('Save network', 'Simpan rangkaian')}
             </Button>
           </div>
         }
@@ -77,20 +82,20 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
       {issued && (
         <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
-            <ReserveIcon aria-hidden="true" /> Papers are issued, so the network is locked
+            <ReserveIcon aria-hidden="true" /> {tr('Papers are issued, so the network is locked', 'Kertas telah dikeluarkan — rangkaian dikunci')}
           </p>
           <p className="mt-1 max-w-prose text-sm text-ink-soft">
-            Issued papers name this network's batches and centres, so it can no longer be changed. Duplicate the scenario to edit a copy of the network instead.
+            {tr("Issued papers name this network's batches and centres, so it can no longer be changed. Duplicate the scenario to edit a copy of the network instead.", 'Kertas yang telah dikeluarkan merujuk kepada kelompok dan pusat rangkaian ini, jadi rangkaian tidak boleh diubah. Gandakan senario untuk menyunting salinannya.')}
           </p>
         </div>
       )}
       {locked && !issued && (
         <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
-            <RefusalIcon aria-hidden="true" /> The server refused the change
+            <RefusalIcon aria-hidden="true" /> {tr('The server refused the change', 'Pelayan menolak perubahan')}
           </p>
           <p className="mt-1 max-w-prose text-sm text-ink-soft">
-            Papers were issued while you were editing, so the network is locked. {save.error instanceof Error ? save.error.message : ''}
+            {tr('Papers were issued while you were editing, so the network is locked.', 'Kertas telah dikeluarkan semasa anda menyunting, jadi rangkaian dikunci.')} {save.error instanceof Error ? save.error.message : ''}
           </p>
         </div>
       )}
@@ -98,15 +103,15 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
         <div className="space-y-6">
           <NetworkEditor network={network} onChange={setNetwork} problems={problems} reserveSiteId={reserveSiteId} />
         </div>
-        <aside className="space-y-6 xl:sticky xl:top-4 xl:self-start" aria-label="Network summary and import">
-          <DocumentSheet title="Summary">
+        <aside className="space-y-6 xl:sticky xl:top-4 xl:self-start" aria-label={tr('Network summary and import', 'Ringkasan dan import rangkaian')}>
+          <DocumentSheet title={tr('Summary', 'Ringkasan')}>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4">
-              <SummaryTerm label="Storage sites" value={network.storage_sites.length} />
-              <SummaryTerm label="Reserve store" value={reserveSiteId ? 1 : 0} />
-              <SummaryTerm label="Batches" value={network.batches.length} />
-              <SummaryTerm label="Centres" value={network.batches.reduce((n, b) => n + b.centres.length, 0)} />
+              <SummaryTerm label={tr('Storage sites', 'Lokasi simpanan')} value={network.storage_sites.length} />
+              <SummaryTerm label={tr('Reserve store', 'Stor simpanan')} value={reserveSiteId ? 1 : 0} />
+              <SummaryTerm label={tr('Batches', 'Kelompok')} value={network.batches.length} />
+              <SummaryTerm label={tr('Centres', 'Pusat')} value={network.batches.reduce((n, b) => n + b.centres.length, 0)} />
               <div className="col-span-2 border-t pt-3">
-                <SummaryTerm label="Total candidates" value={totalCandidates(network)} emphasized />
+                <SummaryTerm label={tr('Total candidates', 'Jumlah calon')} value={totalCandidates(network)} emphasized />
               </div>
             </dl>
           </DocumentSheet>

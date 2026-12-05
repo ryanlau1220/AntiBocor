@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, questionLabel, scopeLabel, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
-import { useT } from '@/lib/i18n'
+import { useLocale, useT } from '@/lib/i18n'
 import { hasUnsavedEvidence, useUnsavedEvidence } from '@/lib/unsaved-evidence'
 import { cn } from '@/lib/utils'
 
@@ -85,7 +85,7 @@ function Forensics() {
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
                 <EvidenceIcon aria-hidden="true" className="size-6 text-ink" />
                 <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
-                <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <input type="file" aria-label={t.evidenceUx.file} className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <div className="mt-3 flex flex-wrap justify-center gap-2"><EvidenceSamples onFile={setFile} disabled={busy || unsavedEvidence} /></div>
               <div className="mt-4 grid gap-2">
@@ -119,6 +119,7 @@ function Forensics() {
 
 function IncidentView({ incident, scenario, busy, onRerun }: { incident: Incident; scenario: Scenario; busy: boolean; onRerun: () => Promise<void> }) {
   const u = useT().forensicsUx
+  const { locale } = useLocale()
   const current = reportIsCurrent(incident)
   const analysedVersion = typeof incident.analysed_view_version === 'number' ? incident.analysed_view_version : incident.view_version
   const sameCompilation = scenario.state?.compilation_id === incident.compilation_id
@@ -136,7 +137,7 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
         <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} highlight={reviewable ? highlight : []} />
         <div className="space-y-6">
           {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? u.earlier : sameCompilation ? u.papersChanged : u.earlierCompilation}</div>}
-          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? u.changed : 'Analysis has not completed for this report.'}</div> : null}
+          {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? u.changed : locale === 'ms' ? 'Analisis laporan ini belum selesai.' : 'Analysis has not completed for this report.'}</div> : null}
         </div>
       </div>
       {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
@@ -149,14 +150,15 @@ const chipTone = { agrees: 'bg-ink text-white', partial: 'bg-uncertain-soft text
 
 /** One chip per channel; agreeing channels are filled. */
 function Chips({ candidate }: { candidate: InstanceCandidate }) {
+  const { locale } = useLocale()
   const { channels: c, agreeing } = candidate
   const tone = (name: InstanceCandidate['agreeing'][number], otherwise: keyof typeof chipTone = 'weak') => (agreeing.includes(name) ? 'agrees' : otherwise)
   const chips: [string, keyof typeof chipTone, string?][] = []
-  if (c.code) chips.push(['Code', 'agrees'])
-  chips.push([`Wording ${Math.round(c.wording)}`, tone('wording'), `The aligned wording covers ${Math.round(c.coverage * 100)}% of the printed stem`])
-  if (c.numbers.expected) chips.push([`Numbers ${c.numbers.found}/${c.numbers.expected}`, tone('numbers', 'partial'), agreeing.includes('numbers') ? undefined : 'Not every printed number was read'])
-  if (c.equation === 'exact') chips.push(['Equation', 'agrees'])
-  if (c.semantic_rank !== null) chips.push([`Semantic #${c.semantic_rank}`, tone('semantic')])
+  if (c.code) chips.push([locale === 'ms' ? 'Kod' : 'Code', 'agrees'])
+  chips.push([`${locale === 'ms' ? 'Perkataan' : 'Wording'} ${Math.round(c.wording)}`, tone('wording'), locale === 'ms' ? `Padanan meliputi ${Math.round(c.coverage * 100)}% teks soalan bercetak` : `The aligned wording covers ${Math.round(c.coverage * 100)}% of the printed stem`])
+  if (c.numbers.expected) chips.push([`${locale === 'ms' ? 'Nombor' : 'Numbers'} ${c.numbers.found}/${c.numbers.expected}`, tone('numbers', 'partial'), agreeing.includes('numbers') ? undefined : locale === 'ms' ? 'Bukan semua nombor bercetak dibaca' : 'Not every printed number was read'])
+  if (c.equation === 'exact') chips.push([locale === 'ms' ? 'Persamaan' : 'Equation', 'agrees'])
+  if (c.semantic_rank !== null) chips.push([`${locale === 'ms' ? 'Semantik' : 'Semantic'} #${c.semantic_rank}`, tone('semantic')])
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {chips.map(([label, kind, title]) => <span key={label} title={title} className={cn('rounded px-2 py-1 font-mono text-xs', chipTone[kind])}>{label}</span>)}
@@ -167,6 +169,8 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
 function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident; scenario: Scenario; focusId?: string; onFocus: (instanceId: string) => void }) {
   const u = useT().evidenceUx
   const f = useT().forensicsUx
+  const { locale } = useLocale()
+  const ms = locale === 'ms'
   const report = incident.report!
   const fusion = report.fusion
   const decoded = fusion.papers.filter((p) => p.code)
@@ -174,17 +178,17 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2 flex items-center gap-2"><ReadIcon aria-hidden="true" className="size-3.5" /> Extraction</p>
+        <p className="eyebrow mb-2 flex items-center gap-2"><ReadIcon aria-hidden="true" className="size-3.5" /> {ms ? 'Pengekstrakan' : 'Extraction'}</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
-          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><CodeIcon aria-hidden="true" className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
-        )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
+          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><CodeIcon aria-hidden="true" className="size-4" /> {ms ? 'Kod bercetak mengenal pasti' : 'Printed code identifies the'} {paperName(scenario, p.form_id)}, {ms ? 'disimpan di' : 'held at'} {siteOf(scenario, p.storage_site_id)?.name}</p>
+        )) : <p className="mt-3 text-xs text-muted-foreground">{ms ? 'Tiada kod bercetak dibaca; pengecaman bergantung pada kandungan soalan.' : 'No printed code decoded; identification relies on the question content.'}</p>}
       </div>
       <div className="rounded-lg border bg-card p-5">
         <div className={cn('rounded-md px-3 py-3', fusion.lead ? 'bg-uncertain-soft text-ink' : 'bg-muted text-ink-soft')}>
-          <p className="flex items-center gap-2 text-sm font-semibold"><LeadIcon aria-hidden="true" className="size-4 shrink-0" />{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
+          <p className="flex items-center gap-2 text-sm font-semibold"><LeadIcon aria-hidden="true" className="size-4 shrink-0" />{fusion.lead ? `${ms ? 'Petunjuk' : 'Lead'}: ${leadText(fusion.lead, fusion, scenario)}` : `${ms ? 'Tiada keputusan' : 'Abstained'}: ${fusion.abstention_reason}`}</p>
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
-          {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
+          {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">{ms ? 'Turut menunjukkan' : 'Also shows'}: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
         <div className="mt-3"><MatchedPaper incident={incident} scenario={scenario} candidates={fusion.instances} selectedId={focusId} onSelect={onFocus} /></div>
         <ul className="mt-3 space-y-2">
@@ -220,18 +224,18 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">{fusion.score_note}</p>
-        {report.semantic.status !== 'ok' && <p className="mt-1 text-xs text-muted-foreground"><Meta>Semantic matching unavailable{report.semantic.reason}</Meta></p>}
+        {report.semantic.status !== 'completed' && <p className="mt-1 text-xs text-muted-foreground"><Meta>{report.semantic.status === 'skipped' ? (ms ? 'Padanan semantik tidak digunakan' : 'Semantic matching not used') : (ms ? 'Padanan semantik tidak tersedia' : 'Semantic matching unavailable')}{report.semantic.reason}</Meta></p>}
       </div>
       {report.historical && <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2">Historical papers</p>
-        <p className="text-xs text-muted-foreground">{report.historical.complete ? `${report.historical.searched_forms} historical papers searched.` : 'Historical search incomplete: the archive exceeds the search limit.'} Possible matches do not confirm current exposure or the leak’s origin.</p>
+        <p className="eyebrow mb-2">{ms ? 'Kertas terdahulu' : 'Historical papers'}</p>
+        <p className="text-xs text-muted-foreground">{report.historical.complete ? ms ? `${report.historical.searched_forms} kertas terdahulu dicari.` : `${report.historical.searched_forms} historical papers searched.` : ms ? 'Carian terdahulu tidak lengkap: arkib melebihi had carian.' : 'Historical search incomplete: the archive exceeds the search limit.'} {ms ? 'Padanan yang mungkin tidak mengesahkan pendedahan semasa atau asal kebocoran.' : 'Possible matches do not confirm current exposure or the leak’s origin.'}</p>
         {report.historical.matches.length > 0 && <ul className="mt-3 space-y-2">{report.historical.matches.map((match) => <li key={match.form_id} className="rounded-md border p-3 text-xs">
           <p className="text-muted-foreground">{evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
-          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-ink underline">Open historical paper</a>
-          {match.current_content_matches.length > 0 && <p className="mt-1 text-uncertain">Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.</p>}
+          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-ink underline">{ms ? 'Buka kertas terdahulu' : 'Open historical paper'}</a>
+          {match.current_content_matches.length > 0 && <p className="mt-1 text-uncertain">{ms ? 'Kandungan kertas terdahulu ini juga terdapat dalam kertas semasa. Semak skop yang sepadan di bawah; pendedahan belum disahkan.' : 'Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.'}</p>}
           {match.contradictions.map((text) => <p key={text} className="mt-1 text-compromise">{text}</p>)}
         </li>)}</ul>}
-        {report.historical.complete && report.historical.searched_forms > 0 && report.historical.matches.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No evidence-backed historical matches met the thresholds.</p>}
+        {report.historical.complete && report.historical.searched_forms > 0 && report.historical.matches.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{ms ? 'Tiada padanan terdahulu yang disokong bukti mencapai ambang.' : 'No evidence-backed historical matches met the thresholds.'}</p>}
       </div>}
     </>
   )

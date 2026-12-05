@@ -1,5 +1,6 @@
 import type { ObjectivePlan, SolverProof } from '@/client'
 import type { Scenario } from '@/lib/api'
+import type { Locale } from '@/lib/i18n'
 
 /** A saved solver result applies only to the exact scenario and policy inputs. */
 export function inventorySnapshotKey(scenario: Scenario, variants: unknown): string {
@@ -12,7 +13,17 @@ export function authoringSearch(row: Pick<ObjectivePlan, 'objective_id' | 'kinds
   return { objective: row.objective_id, ...(only === 'numeric' || only === 'multiple_choice' ? { format: only } : {}) }
 }
 
-export function proofText(solver: SolverProof): string {
+export function proofText(solver: SolverProof, locale: Locale = 'en'): string {
+  if (locale === 'ms') {
+    switch (solver.verdict) {
+      case 'not_run': return 'Penyelesai belum dijalankan'
+      case 'optimal': return 'Penyelesai menemui kertas terbaik'
+      case 'feasible': return 'Penyelesai menemui kertas, tetapi tidak dibuktikan terbaik'
+      case 'infeasible': return 'Penyelesai membuktikan tiada kertas yang boleh disusun'
+      case 'unknown': return 'Penyelesai tidak dapat membuat keputusan dalam hadnya'
+      case 'invalid': return 'Inventori tidak sah untuk penyusunan'
+    }
+  }
   switch (solver.verdict) {
     case 'not_run': return 'Solver not run'
     case 'optimal': return 'Solver found the best papers'
