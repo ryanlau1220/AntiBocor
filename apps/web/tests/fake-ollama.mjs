@@ -40,10 +40,10 @@ function proposal(messages, responseFormat) {
   ] } : {}) }
 }
 
-/** Hashed bag-of-words vector with 64 dimensions, L2-normalised. */
+/** Hashed bag-of-words vector with the BGE-M3 dimension, L2-normalised. */
 function vector(text) {
-  const values = new Array(64).fill(0)
-  for (const word of text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []) values[parseInt(createHash('md5').update(word).digest('hex').slice(0, 8), 16) % 64] += 1
+  const values = new Array(1024).fill(0)
+  for (const word of text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []) values[parseInt(createHash('md5').update(word).digest('hex').slice(0, 8), 16) % values.length] += 1
   const norm = Math.hypot(...values) || 1
   return values.map((value) => value / norm)
 }

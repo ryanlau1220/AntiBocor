@@ -21,6 +21,11 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
 
   await page.getByRole('combobox', { name: 'Curriculum source' }).click()
   await page.getByRole('option', { name: 'variation-notes.txt' }).click()
+  await page.getByRole('button', { name: 'Map standards' }).click()
+  const grounding = page.getByRole('region', { name: 'Source grounding' })
+  await grounding.getByRole('checkbox').first().check()
+  await grounding.getByRole('button', { name: 'Save mapping' }).click()
+  await expect(grounding.getByText('Mapping saved.')).toBeVisible()
   await page.getByRole('button', { name: 'Draft a new family' }).click()
   const editor = page.getByRole('region', { name: 'Examiner review' })
   const surface = page.getByRole('region', { name: 'Agent review surface' })
