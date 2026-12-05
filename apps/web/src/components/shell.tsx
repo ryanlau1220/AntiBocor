@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { latestFamilies, totalCandidates, useAction, useScenario, type Scenario } from '@/lib/api'
 import { useLocale, useT, type Messages } from '@/lib/i18n'
+import { useUnsavedEvidence } from '@/lib/unsaved-evidence'
 /** The masthead, stage navigation and footer around every page. The sitting and scenario slots default to read-only context from the scenario. */
 export function AppShell({ children, sittingSlot, scenarioSlot }: { children: ReactNode; sittingSlot?: ReactNode; scenarioSlot?: ReactNode }) {
   const t = useT()
@@ -113,13 +114,14 @@ function LanguageSwitch() {
 }
 function ResetScenario() {
   const t = useT()
+  const unsavedEvidence = useUnsavedEvidence()
   const scenario = useScenario()
   const [open, setOpen] = useState(false)
   const reset = useAction(t.reset.done)
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!reset.isPending) setOpen(next) }}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={reset.isPending}><RotateCcw aria-hidden="true" />{t.reset.open}</Button>
+        <Button variant="outline" size="sm" title={unsavedEvidence ? t.evidenceUx.finishFirst : undefined} disabled={reset.isPending || unsavedEvidence}><RotateCcw aria-hidden="true" />{t.reset.open}</Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogHeader>

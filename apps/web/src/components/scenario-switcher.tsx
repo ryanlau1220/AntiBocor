@@ -5,6 +5,7 @@ import type { PresetSummary, ScenarioSummary } from '@/client'
 import { Button } from '@/components/ui/button'
 import { api, useScenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { useUnsavedEvidence } from '@/lib/unsaved-evidence'
 
 const selectClass = 'h-8 max-w-48 rounded-md border border-control bg-sheet px-2 text-sm text-ink disabled:opacity-50'
 
@@ -15,6 +16,7 @@ export function ScenarioSwitcher() {
 }
 function Switcher({ current }: { current: ScenarioSummary }) {
   const t = useT()
+  const unsavedEvidence = useUnsavedEvidence()
   const client = useQueryClient()
   const scenarios = useQuery({ queryKey: ['scenarios'], queryFn: () => api<ScenarioSummary[]>('/scenarios') })
   const presets = useQuery({ queryKey: ['presets'], queryFn: () => api<PresetSummary[]>('/presets'), staleTime: Infinity })
@@ -32,11 +34,11 @@ function Switcher({ current }: { current: ScenarioSummary }) {
   const presetOf = (id: string) => presets.data?.find((preset) => preset.id === id)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select aria-label={t.scenario.switch} className={selectClass} value={current.id} disabled={action.isPending}
+      <select aria-label={t.scenario.switch} title={unsavedEvidence ? t.evidenceUx.finishFirst : undefined} className={selectClass} value={current.id} disabled={action.isPending || unsavedEvidence}
         onChange={(event) => { const id = event.target.value; action.mutate(async () => ({ id })) }}>
         {(scenarios.data ?? [current]).map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.name}</option>)}
       </select>
-      <select aria-label={t.scenario.create} className={selectClass} value="" disabled={action.isPending || !presets.data}
+      <select aria-label={t.scenario.create} title={unsavedEvidence ? t.evidenceUx.finishFirst : undefined} className={selectClass} value="" disabled={action.isPending || !presets.data || unsavedEvidence}
         onChange={(event) => {
           const preset = presetOf(event.target.value)
           if (preset) action.mutate(() => api<ScenarioSummary>('/scenarios', { name: preset.name, preset: preset.id }))
@@ -44,7 +46,7 @@ function Switcher({ current }: { current: ScenarioSummary }) {
         <option value="" disabled>{t.scenario.create}</option>
         {presets.data?.map((preset) => <option key={preset.id} value={preset.id} title={preset.description}>{preset.name}</option>)}
       </select>
-      <Button variant="outline" size="sm" disabled={action.isPending}
+      <Button variant="outline" size="sm" title={unsavedEvidence ? t.evidenceUx.finishFirst : undefined} disabled={action.isPending || unsavedEvidence}
         onClick={() => action.mutate(() => api<ScenarioSummary>(`/scenarios/${current.id}/duplicate`, { name: `${current.name.slice(0, 75)} copy` }))}>
         <Copy aria-hidden="true" />{t.scenario.duplicate}
       </Button>

@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useBlocker } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Check, FilePlus2 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { EvidenceAdded, EvidenceFile, Incident } from '@/client'
 import { EvidenceViewer } from '@/components/evidence-viewer'
 import { StatusStamp } from '@/components/paper'
@@ -11,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { useLocale, useT } from '@/lib/i18n'
 import { formatMyt } from '@/lib/time'
+import { setUnsavedEvidence } from '@/lib/unsaved-evidence'
 import { cn } from '@/lib/utils'
 
 /** A report is usable only for exactly the evidence and corrections it analysed. */
@@ -37,6 +39,8 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
   const dateTime = (value: string | null) => (value ? formatMyt(value, locale) : u.unknown)
   const rerun = useRef<HTMLButtonElement>(null)
   const [dirty, setDirty] = useState(false)
+  const markDirty = useCallback((value: boolean) => { setDirty(value); setUnsavedEvidence(value) }, [])
+  useBlocker({ disabled: !dirty, enableBeforeUnload: false, shouldBlockFn: () => { toast.error(u.finishFirst); return true } })
   useEffect(() => {
     if (!dirty) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -90,7 +94,7 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
   return <div className="space-y-4">
     <section aria-label={u.files} className="paper-sheet overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4"><h2 className="font-display text-title-3 text-ink">{u.files}</h2>
-        {open && <Button type="button" variant="outline" size="sm" aria-expanded={adding} onClick={() => { setAdding(!adding); setError(null) }}><FilePlus2 /> {adding ? u.close : u.add}</Button>}
+        {open && <Button type="button" variant="outline" size="sm" disabled={dirty} aria-expanded={adding} onClick={() => { setAdding(!adding); setError(null) }}><FilePlus2 /> {adding ? u.close : u.add}</Button>}
       </div>
       <div className="flex flex-wrap gap-1 border-b p-2" role="group" aria-label={u.select}>
         {incident.evidence.map((entry) => <button key={entry.sha256} type="button" aria-pressed={entry.sha256 === evidence.sha256} onClick={() => select(entry.sha256)} className={cn('max-w-full truncate border px-3 py-2 text-left text-xs hover:bg-muted', entry.sha256 === evidence.sha256 ? 'border-ink bg-muted font-semibold' : 'border-transparent')}>{entry.filename} · {u.status[entry.analysis_status]}</button>)}
@@ -99,7 +103,7 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
         <div className="grid gap-1"><Label htmlFor="additional-evidence">{u.file}</Label><input id="additional-evidence" type="file" required accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="max-w-full text-sm" /></div>
         <div className="grid gap-1"><Label htmlFor="additional-seen">{u.firstSeen}</Label><input id="additional-seen" type="datetime-local" value={firstSeen} onChange={(event) => setFirstSeen(event.target.value)} className="h-9 rounded-sm border bg-background px-3 text-sm" /></div>
         <div className="grid gap-1"><Label htmlFor="additional-posted">{u.postedAt}</Label><input id="additional-posted" type="datetime-local" value={postedAt} onChange={(event) => setPostedAt(event.target.value)} className="h-9 rounded-sm border bg-background px-3 text-sm" /></div>
-        <Button type="submit" size="sm" disabled={!file || uploading || busy}>{uploading ? u.adding : u.addToIncident}</Button>
+        <Button type="submit" size="sm" disabled={!file || uploading || busy || dirty}>{uploading ? u.adding : u.addToIncident}</Button>
       </form>}
       {error && <p role="alert" className="p-3 text-sm text-compromise">{error}</p>}
       {(isImage || isPdf) ? <>
@@ -115,13 +119,13 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
         <TimingStamp incident={incident} />
         <div className="flex flex-wrap gap-2">{chosen && <Button type="button" variant="outline" size="sm" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? u.showCorrected : u.showOriginal}</Button>}
           <a href={original} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center underline underline-offset-4">{u.openOriginal}</a>
-          {open && evidence.analysis_status === 'completed' && <Button type="button" variant="outline" size="sm" aria-expanded={revisionOpen} onClick={() => { if (revisionOpen && dirty) return void toast.error(u.finishFirst); setRevisionOpen(!revisionOpen) }}>{revisionOpen ? u.closeCorrections : u.correct}</Button>}
+          {open && evidence.analysis_status === 'completed' && <Button type="button" variant="outline" size="sm" disabled={busy || uploading} aria-expanded={revisionOpen} onClick={() => { if (revisionOpen && dirty) return void toast.error(u.finishFirst); setRevisionOpen(!revisionOpen) }}>{revisionOpen ? u.closeCorrections : u.correct}</Button>}
           {open && <Button ref={rerun} type="button" size="sm" disabled={busy || uploading || dirty} onClick={() => void onRerun()}>{busy ? u.analysing : u.run}</Button>}
         </div>
         {evidence.failure_reason && <p role="alert" className="text-compromise">{evidence.failure_reason}</p>}
         {evidence.submissions.length > 1 && <p>{u.submissions(evidence.submissions.length)}</p>}
       </div>
-      {revisionOpen && <CorrectionEditor key={`${evidence.sha256}:${evidence.revisions.length}`} incidentId={incident.id} evidence={evidence} onDirty={setDirty} onClose={() => setRevisionOpen(false)} onSaved={() => { setRevisionOpen(false); toast.success(u.saved); window.setTimeout(() => rerun.current?.focus(), 0) }} />}
+      {revisionOpen && <CorrectionEditor key={`${evidence.sha256}:${evidence.revisions.length}`} incidentId={incident.id} evidence={evidence} onDirty={markDirty} onClose={() => setRevisionOpen(false)} onSaved={() => { setRevisionOpen(false); toast.success(u.saved); window.setTimeout(() => rerun.current?.focus(), 0) }} />}
     </section>
   </div>
 }

@@ -13,6 +13,7 @@ import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, questionLabel, scopeLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
+import { hasUnsavedEvidence, useUnsavedEvidence } from '@/lib/unsaved-evidence'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/forensics')({
@@ -38,11 +39,13 @@ function Forensics() {
   const [uploading, setUploading] = useState(false)
   const { run, start, cancel } = useAgentRun('/api/agents/forensics/run')
   const client = useQueryClient()
+  const unsavedEvidence = useUnsavedEvidence()
   useEffect(() => { if (requested) setSelected(requested) }, [requested])
   useEffect(() => { if (!run.running && run.result) void client.invalidateQueries({ queryKey: ['scenario'] }) }, [run.running, run.result, client])
   if (!data) return <Loading />
 
   async function analyse(evidence: File) {
+    if (hasUnsavedEvidence()) return void toast.error(t.evidenceUx.finishFirst)
     setUploading(true)
     try {
       const form = new FormData()
@@ -96,10 +99,10 @@ function Forensics() {
                 <Label htmlFor="reported-posted" className="text-xs">{t.evidenceUx.postedAt}</Label>
                 <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
-              <Button type="submit" className="mt-4 w-full" disabled={!file || busy}><FileSearch /> {busy ? u.analysing : u.analyse}</Button>
+              <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><FileSearch /> {busy ? u.analysing : u.analyse}</Button>
               <div className="mt-4 border-t pt-3">
                 <p className="mb-2 text-xs text-muted-foreground">{u.synthetic}</p>
-                <div className="grid gap-1.5">{samples.map((kind) => <Button key={kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy} onClick={() => void useSample(kind)}>{u.samples[kind]}</Button>)}</div>
+                <div className="grid gap-1.5">{samples.map((kind) => <Button key={kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy || unsavedEvidence} onClick={() => void useSample(kind)}>{u.samples[kind]}</Button>)}</div>
               </div>
             </form>
             {run.running && <Button type="button" variant="outline" onClick={cancel}>{u.cancel}</Button>}
@@ -108,7 +111,7 @@ function Forensics() {
               <p className="eyebrow mb-2">{u.reports}</p>
               <ul className="space-y-1">
                 {[...data.incidents].reverse().map((i) => (
-                  <li key={i.id}><button type="button" onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted', incident?.id === i.id && 'bg-muted')}><span className="truncate">{shortId(i.id)} · {i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
+                  <li key={i.id}><button type="button" disabled={unsavedEvidence && incident?.id !== i.id} onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50', incident?.id === i.id && 'bg-muted')}><span className="truncate">{shortId(i.id)} · {i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
                 ))}
                 {!data.incidents.length && <li className="text-sm text-muted-foreground">{u.noEvidence}</li>}
               </ul>
