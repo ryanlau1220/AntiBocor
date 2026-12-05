@@ -11,6 +11,7 @@ import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { MatchedPaper } from '@/components/matched-paper'
 import { StepTimeline } from '@/components/steps'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
 import { api, nf, paperName, questionLabel, scopeLabel, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
@@ -78,7 +79,7 @@ function Forensics() {
         <EmptyState icon={stageIcons.compile} title={u.compileFirst} action={<Button asChild><Link to="/compile">{u.goCompiler}</Link></Button>} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
-          <aside className="space-y-4">
+          <aside className="space-y-6">
             <form onSubmit={submit} className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">{u.submit}</p>
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
@@ -86,14 +87,14 @@ function Forensics() {
                 <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
-              <div className="mt-2 flex justify-center gap-1"><EvidenceSamples onFile={setFile} disabled={busy || unsavedEvidence} /></div>
-              <div className="mt-3 grid gap-1.5">
+              <div className="mt-3 flex flex-wrap justify-center gap-2"><EvidenceSamples onFile={setFile} disabled={busy || unsavedEvidence} /></div>
+              <div className="mt-4 grid gap-2">
                 <Label htmlFor="first-seen" className="text-xs">{t.evidenceUx.firstSeen}</Label>
-                <input id="first-seen" type="datetime-local" value={firstSeen} max={malaysiaNow()} onChange={(e) => setFirstSeen(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
+                <Input id="first-seen" type="datetime-local" value={firstSeen} max={malaysiaNow()} onChange={(e) => setFirstSeen(e.target.value)} />
               </div>
-              <div className="mt-3 grid gap-1.5">
+              <div className="mt-4 grid gap-2">
                 <Label htmlFor="reported-posted" className="text-xs">{t.evidenceUx.postedAt}</Label>
-                <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
+                <Input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} />
               </div>
               <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><stageIcons.detect aria-hidden="true" /> {busy ? u.analysing : u.analyse}</Button>
             </form>
@@ -103,7 +104,7 @@ function Forensics() {
               <p className="eyebrow mb-2">{u.reports}</p>
               <ul className="space-y-1">
                 {[...data.incidents].reverse().map((i) => (
-                  <li key={i.id}><button type="button" disabled={unsavedEvidence && incident?.id !== i.id} onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50', incident?.id === i.id && 'bg-muted')}><span className="truncate">{i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
+                  <li key={i.id}><button type="button" disabled={unsavedEvidence && incident?.id !== i.id} onClick={() => setSelected(i.id)} className={cn('flex min-h-10 w-full items-center justify-between rounded px-2 py-2 text-left text-sm hover:bg-muted disabled:opacity-50', incident?.id === i.id && 'bg-muted')}><span className="truncate">{i.evidence[0].filename}</span><span className="font-mono text-xs text-muted-foreground">{i.status}</span></button></li>
                 ))}
                 {!data.incidents.length && <li className="text-sm text-muted-foreground">{u.noEvidence}</li>}
               </ul>
@@ -130,16 +131,16 @@ function IncidentView({ incident, scenario, busy, onRerun }: { incident: Inciden
   const focus = supported.find((candidate) => candidate.instance_id === picked) ?? supported[0]
   const highlight = picked && focus ? focus.spans : incident.report ? leadSpans(incident.report.fusion) : []
   return (
-    <section className="space-y-4">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+    <section className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <IncidentEvidence incident={incident} busy={busy} onRerun={onRerun} highlight={reviewable ? highlight : []} />
-        <div className="space-y-4">
+        <div className="space-y-6">
           {incident.report && !papersCurrent && <div role="status" className="rounded-lg border border-uncertain bg-uncertain-soft p-4 text-sm text-ink">{incident.scope ? u.earlier : sameCompilation ? u.papersChanged : u.earlierCompilation}</div>}
           {incident.report && reviewable ? <Findings incident={incident} scenario={scenario} focusId={focus?.instance_id} onFocus={setPicked} /> : !incident.report || !current ? <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{incident.report ? u.changed : 'Analysis has not completed for this report.'}</div> : null}
         </div>
       </div>
       {incident.report && current && papersCurrent && !incident.scope && <ConfirmScope incident={incident} scenario={scenario} />}
-      {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-4 text-sm"><span>{u.scopeConfirmed(scopeLabel(incident, scenario))}</span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>{u.planRecovery} <ArrowRight aria-hidden="true" /></Link></Button></div>}
+      {incident.scope && <div className="flex items-center justify-between rounded-lg border bg-card p-5 text-sm"><span>{u.scopeConfirmed(scopeLabel(incident, scenario))}</span><Button asChild size="sm"><Link to="/recovery" search={{ incident: incident.id }}>{u.planRecovery} <ArrowRight aria-hidden="true" /></Link></Button></div>}
     </section>
   )
 }
@@ -157,8 +158,8 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
   if (c.equation === 'exact') chips.push(['Equation', 'agrees'])
   if (c.semantic_rank !== null) chips.push([`Semantic #${c.semantic_rank}`, tone('semantic')])
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1">
-      {chips.map(([label, kind, title]) => <span key={label} title={title} className={cn('rounded px-1.5 py-0.5 font-mono text-[10.5px]', chipTone[kind])}>{label}</span>)}
+    <div className="mt-2 flex flex-wrap gap-2">
+      {chips.map(([label, kind, title]) => <span key={label} title={title} className={cn('rounded px-2 py-1 font-mono text-xs', chipTone[kind])}>{label}</span>)}
     </div>
   )
 }
@@ -173,35 +174,35 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2 flex items-center gap-1.5"><ReadIcon aria-hidden="true" className="size-3.5" /> Extraction</p>
+        <p className="eyebrow mb-2 flex items-center gap-2"><ReadIcon aria-hidden="true" className="size-3.5" /> Extraction</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
           <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><CodeIcon aria-hidden="true" className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
         )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
       </div>
       <div className="rounded-lg border bg-card p-5">
-        <div className={cn('rounded-md px-3 py-2.5', fusion.lead ? 'bg-uncertain-soft text-ink' : 'bg-muted text-ink-soft')}>
-          <p className="flex items-center gap-1.5 text-sm font-semibold"><LeadIcon aria-hidden="true" className="size-4 shrink-0" />{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
+        <div className={cn('rounded-md px-3 py-3', fusion.lead ? 'bg-uncertain-soft text-ink' : 'bg-muted text-ink-soft')}>
+          <p className="flex items-center gap-2 text-sm font-semibold"><LeadIcon aria-hidden="true" className="size-4 shrink-0" />{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
           {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
         <div className="mt-3"><MatchedPaper incident={incident} scenario={scenario} candidates={fusion.instances} selectedId={focusId} onSelect={onFocus} /></div>
         <ul className="mt-3 space-y-2">
           {top.map((c) => (
-            <li key={c.instance_id} className={cn('rounded-md border p-2.5', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40', c.instance_id === focusId && 'outline-2 outline-offset-1 outline-ink')}>
+            <li key={c.instance_id} className={cn('rounded-md border p-3', c.level === 'instance' && 'border-ink/40 bg-ink/5', c.level === 'family' && 'border-uncertain/50 bg-uncertain-soft/40', c.instance_id === focusId && 'outline-2 outline-offset-1 outline-ink')}>
               <div className="flex items-baseline justify-between gap-2">
                 {c.level !== 'none' && c.form_ids.length > 0
-                  ? <button type="button" aria-pressed={c.instance_id === focusId} title={c.instance_id === focusId ? u.chosenFinding : u.selectFinding} onClick={() => onFocus(c.instance_id)} className="text-left text-sm text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{capital(questionText(c, scenario))}</button>
+                  ? <button type="button" aria-pressed={c.instance_id === focusId} title={c.instance_id === focusId ? u.chosenFinding : u.selectFinding} onClick={() => onFocus(c.instance_id)} className="inline-flex min-h-10 items-center text-left text-sm text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{capital(questionText(c, scenario))}</button>
                   : <span className="text-sm text-ink">{capital(questionText(c, scenario))}</span>}
               </div>
               <Chips candidate={c} />
               {c.spans.length > 0 && (
-                <blockquote className="mt-1.5 border-l-2 border-ink/30 pl-2 font-mono text-[11px] text-ink-soft">
+                <blockquote className="mt-1.5 border-l-2 border-ink/30 pl-2 font-mono text-xs text-ink-soft">
                   {c.spans.slice(0, 4).map((i) => <p key={i} className="truncate">{report.extraction.lines[i]?.text}</p>)}
                   {c.spans.length > 4 && <Ellipsis aria-hidden="true" className="size-3.5" />}
                 </blockquote>
               )}
-              {c.contradictions.map((x) => <p key={x} className="mt-1 text-[11px] text-compromise">{x}</p>)}
+              {c.contradictions.map((x) => <p key={x} className="mt-1 text-xs text-compromise">{x}</p>)}
             </li>
           ))}
           {!top.length && <li className="text-sm text-muted-foreground">{f.noMatch}</li>}
@@ -218,8 +219,8 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
             </div>
           </div>
         )}
-        <p className="mt-3 text-[10.5px] text-muted-foreground">{fusion.score_note}</p>
-        {report.semantic.status !== 'ok' && <p className="mt-1 text-[11px] text-muted-foreground"><Meta>Semantic matching unavailable{report.semantic.reason}</Meta></p>}
+        <p className="mt-3 text-xs text-muted-foreground">{fusion.score_note}</p>
+        {report.semantic.status !== 'ok' && <p className="mt-1 text-xs text-muted-foreground"><Meta>Semantic matching unavailable{report.semantic.reason}</Meta></p>}
       </div>
       {report.historical && <div className="rounded-lg border bg-card p-5">
         <p className="eyebrow mb-2">Historical papers</p>
@@ -266,10 +267,8 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
   if (!options.length) return <div className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{u.nothingToConfirm}</div>
   return (
     <div className="rounded-lg border-2 border-ink/80 bg-card p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><p className="eyebrow">{u.decision}</p><p className="font-display text-xl text-ink">{u.whatCompromised}</p></div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sat} onChange={(e) => setSat(e.target.checked)} className="accent-compromise" /> {u.alreadySat}</label>
-      </div>
+      <div className="mb-2"><p className="eyebrow">{u.decision}</p><p className="font-display text-xl text-ink">{u.whatCompromised}</p></div>
+      <label className="mb-4 flex min-h-10 items-center gap-3 text-sm"><input type="checkbox" checked={sat} onChange={(e) => setSat(e.target.checked)} /> {u.alreadySat}</label>
       <div className="space-y-4">
         {groups.map((group) => (
           <div key={group.key}>
@@ -278,10 +277,10 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
               {group.options.map((option) => {
                 const preview = previews[option.key]
                 return (
-                  <button key={option.key} type="button" onClick={() => void confirm(option.scope, option.id)} className="group rounded-md border bg-canvas/60 p-3 text-left transition-colors hover:border-compromise hover:bg-compromise-soft/50">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">{(() => { const Icon = scopeIcons[option.scope]; return <Icon aria-hidden="true" className="size-4 shrink-0" /> })()}{option.title}</p>
-                    <p className="font-mono text-[11px] text-muted-foreground">{option.detail}</p>
-                    <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-compromise">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">{u.candidatesBatches(preview.affected_batch_ids.length)}</span>{preview.related.length > 0 && <span className="block text-xs text-uncertain">{u.uncertainRelated(preview.related.length)}</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? u.tracing}</span>}</p>
+                  <button key={option.key} type="button" onClick={() => void confirm(option.scope, option.id)} className="group flex flex-col rounded-md border bg-canvas/60 p-4 text-left transition-colors hover:border-compromise hover:bg-compromise-soft/50">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">{(() => { const Icon = scopeIcons[option.scope]; return <Icon aria-hidden="true" className="size-4 shrink-0" /> })()}{option.title}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{option.detail}</p>
+                    <p className="mt-auto pt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-compromise">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">{u.candidatesBatches(preview.affected_batch_ids.length)}</span>{preview.related.length > 0 && <span className="block text-xs text-uncertain">{u.uncertainRelated(preview.related.length)}</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? u.tracing}</span>}</p>
                   </button>
                 )
               })}

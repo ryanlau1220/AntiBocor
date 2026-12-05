@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { totalCandidates, useAction, useScenario, type Scenario } from '@/lib/api'
 import { useLocale, useT, type Messages } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { useUnsavedEvidence } from '@/lib/unsaved-evidence'
 /** The masthead, stage navigation and footer around every page. The sitting and scenario slots default to read-only context from the scenario. */
 export function AppShell({ children, sittingSlot, scenarioSlot }: { children: ReactNode; sittingSlot?: ReactNode; scenarioSlot?: ReactNode }) {
@@ -22,14 +23,14 @@ export function AppShell({ children, sittingSlot, scenarioSlot }: { children: Re
         {t.skipToContent}
       </a>
       <header className="border-b bg-canvas">
-        <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:px-8">
           <Wordmark />
-          <div className="order-3 flex min-w-0 basis-full flex-wrap items-center gap-x-5 gap-y-2 lg:order-none lg:basis-auto lg:flex-1">
+          <div className="col-span-full row-start-2 flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
             {sittingSlot ?? <SittingFolio scenario={scenario.data} />}
             {scenarioSlot ?? <ScenarioContext scenario={scenario.data} />}
             <ModelReadiness />
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
             <LanguageSwitch />
             <ResetScenario />
           </div>
@@ -39,8 +40,8 @@ export function AppShell({ children, sittingSlot, scenarioSlot }: { children: Re
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-16 focus:outline-none sm:px-6 lg:px-8">
         {scenario.isError ? <ErrorState title={t.states.apiDown} detail={t.states.apiDownDetail} onRetry={() => void scenario.refetch()} /> : children}
       </main>
-      <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t px-4 py-5 text-center text-[11px] text-ink-soft">
-        <Meta className="justify-center gap-x-3">{t.footer.map((part) => <span key={part}>{part}</span>)}</Meta>
+      <footer className="border-t py-6 text-xs text-ink-soft">
+        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8"><Meta className="gap-x-4">{t.footer.map((part) => <span key={part}>{part}</span>)}</Meta></div>
       </footer>
     </div>
   )
@@ -72,7 +73,7 @@ function SittingFolio({ scenario }: { scenario?: Scenario }) {
   if (!sitting) return <span className="text-xs text-ink-soft">{t.sitting.none}</span>
   const starts = new Intl.DateTimeFormat(locale === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(sitting.starts_at))
   return (
-    <p className="flex min-w-0 items-center gap-2 truncate font-mono text-[11px] text-ink">
+    <p className="flex min-w-0 items-center gap-2 truncate font-mono text-xs text-ink">
       <PaperIcon aria-hidden="true" className="size-3.5 shrink-0" />{sitting.paper_code}
       <ResitIcon aria-hidden="true" className="size-3.5 shrink-0 text-ink-soft" /><span className="text-ink-soft">{starts} MYT</span>
     </p>
@@ -105,7 +106,7 @@ function LanguageSwitch() {
   const t = useT()
   const { locale, setLocale } = useLocale()
   return (
-    <div role="group" aria-label={t.language.label} className="flex items-center rounded-md border border-control p-0.5">
+    <div role="group" aria-label={t.language.label} className="flex items-center rounded-md border border-control p-1">
       <LanguageIcon aria-hidden="true" className="mx-1.5 size-4 text-ink-soft" />
       <Button size="sm" variant={locale === 'en' ? 'default' : 'ghost'} aria-pressed={locale === 'en'} lang="en" onClick={() => setLocale('en')}>EN</Button>
       <Button size="sm" variant={locale === 'ms' ? 'default' : 'ghost'} aria-pressed={locale === 'ms'} lang="ms" onClick={() => setLocale('ms')}>BM</Button>
@@ -143,24 +144,25 @@ const stages = [
   { to: '/forensics', icon: stageIcons.detect, label: (t: Messages) => t.nav.detect, status: (s: Scenario, t: Messages) => { const open = s.incidents.filter((i) => i.status === 'uploaded' || i.status === 'investigating').length; return open ? t.stage.underReview(open) : null } },
   { to: '/recovery', icon: stageIcons.recover, label: (t: Messages) => t.nav.recover, status: (s: Scenario, t: Messages) => { const pending = s.incidents.filter((i) => i.status === 'confirmed' || i.status === 'planned').length; return pending ? t.stage.awaitingDecision(pending) : null } },
 ] as const
-const navLink = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 border-transparent px-1 py-2.5 text-center text-xs text-ink-soft transition-colors hover:text-ink sm:items-start sm:px-3 sm:text-left sm:text-sm aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink'
+const navLink = 'flex h-14 min-w-0 items-center justify-center gap-2 border-b-2 border-transparent px-2 text-sm lg:px-3 text-ink-soft transition-colors hover:text-ink sm:justify-start aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink'
 function StageNav({ scenario }: { scenario?: Scenario }) {
   const t = useT()
   return (
     <nav aria-label={t.nav.label}>
-      <ol className="mx-auto grid w-full max-w-[1600px] grid-cols-3 px-4 sm:flex sm:px-6 lg:px-8">
-        <li className="flex min-w-0 sm:mr-4">
+      <ol className="mx-auto grid w-full max-w-[1600px] grid-cols-3 px-4 sm:flex sm:items-center sm:gap-1 sm:px-6 lg:gap-2 lg:px-8">
+        <li className="flex min-w-0">
           <Link to="/" activeOptions={{ exact: true }} className={navLink}>{t.nav.controlRoom}</Link>
         </li>
-        <li className="flex min-w-0 sm:mr-4">
+        <li className="flex min-w-0">
           <Link to="/network" className={navLink}>{t.nav.network}</Link>
         </li>
+        <li aria-hidden="true" className="mx-2 hidden h-6 w-px bg-rule sm:block" />
         {stages.map((stage, index) => (
-          <li key={stage.to} className="flex min-w-0 items-center sm:flex-1">
-            {index > 0 && <ChevronRight aria-hidden="true" className="hidden size-4 text-ink-soft sm:block" />}
+          <li key={stage.to} className="flex min-w-0 items-center gap-2">
+            {index > 0 && <ChevronRight aria-hidden="true" className="hidden size-4 shrink-0 text-ink-soft lg:block" />}
             <Link to={stage.to} activeOptions={{ includeSearch: false }} className={navLink}>
-              <span className="flex items-center gap-1.5"><stage.icon aria-hidden="true" className="size-4" /><span className="font-mono text-[11px]">{index + 1}</span>{stage.label(t)}</span>
-              {scenario && stage.status(scenario, t) && <span className="hidden max-w-full truncate text-[11px] font-normal text-ink-soft lg:block">{stage.status(scenario, t)}</span>}
+              <stage.icon aria-hidden="true" className="size-4 shrink-0" /><span className="font-mono text-xs">{index + 1}</span><span className="truncate">{stage.label(t)}</span>
+              {scenario && stage.status(scenario, t) && <span className="hidden min-w-0 truncate text-xs font-normal text-ink-soft xl:block">{stage.status(scenario, t)}</span>}
             </Link>
           </li>
         ))}

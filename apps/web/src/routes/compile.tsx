@@ -73,27 +73,27 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   return (
     <>
       <PageTitle icon={stageIcons.compile} title={t.pages.compile} actions={<Button size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><stageIcons.compile aria-hidden="true" /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[384px_minmax(0,1fr)]">
+        <aside className="space-y-6">
           <div className="rounded-lg border bg-card p-5">
             <p className="eyebrow mb-4">{t.printRoom.blueprint}</p>
             <div className="mb-4 grid grid-cols-3 gap-2 border-b pb-3 text-center">
-              <div><p className="numeral text-2xl text-ink">{blueprint.total_marks}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.marks}</p></div>
-              <div><p className="numeral text-2xl text-ink">{blueprint.sections.reduce((s, section) => s + section.slots.reduce((n, slot) => n + (slot.count ?? 0), 0), 0)}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.questions}</p></div>
-              <div><p className="numeral text-2xl text-ink">{blueprint.sections.length}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.sections(blueprint.sections.length)}</p></div>
+              <div><p className="numeral text-2xl text-ink">{blueprint.total_marks}</p><p className="text-xs text-muted-foreground">{t.printRoom.marks}</p></div>
+              <div><p className="numeral text-2xl text-ink">{blueprint.sections.reduce((s, section) => s + section.slots.reduce((n, slot) => n + (slot.count ?? 0), 0), 0)}</p><p className="text-xs text-muted-foreground">{t.printRoom.questions}</p></div>
+              <div><p className="numeral text-2xl text-ink">{blueprint.sections.length}</p><p className="text-xs text-muted-foreground">{t.printRoom.sections(blueprint.sections.length)}</p></div>
             </div>
-            <div className="mb-4 grid grid-cols-2 gap-1.5">
+            <div className="mb-4 grid grid-cols-2 gap-2">
               {modes.map((mode) => (
-                <Button key={mode} size="sm" variant={options.mode === mode ? 'default' : 'outline'} aria-pressed={options.mode === mode} className="h-auto py-1.5 leading-tight whitespace-normal" onClick={() => setOptions({ ...options, mode })}>{r[mode]}</Button>
+                <Button key={mode} size="sm" variant={options.mode === mode ? 'default' : 'outline'} aria-pressed={options.mode === mode} className="h-auto min-h-10 py-2 leading-tight whitespace-normal" onClick={() => setOptions({ ...options, mode })}>{r[mode]}</Button>
               ))}
             </div>
             {policyFields.map(([key, label]) => (
-              <div key={key} className="mb-3 grid gap-1.5">
-                <Label htmlFor={key} className="text-xs">{r[label]}</Label>
+              <div key={key} className="mb-3 grid gap-2">
+                <Label htmlFor={key} className="text-sm">{r[label]}</Label>
                 <Input id={key} type="number" min={0} value={policyValue(key)} onChange={(e) => setPolicy({ ...policy, [key]: Number(e.target.value) })} />
               </div>
             ))}
-            <label className="mb-3 flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={options.structural_balance} onChange={(e) => setOptions({ ...options, structural_balance: e.target.checked })} /><span>{r.structuralBalance}</span></label>
+            <label className="mb-3 flex min-h-10 items-center gap-3 text-sm"><input type="checkbox" checked={options.structural_balance} onChange={(e) => setOptions({ ...options, structural_balance: e.target.checked })} /><span>{r.structuralBalance}</span></label>
             {edited && (
               <div className="mb-3 rounded border px-3 py-2" role="status">
                 <p className="eyebrow">{t.printRoom.feasibility}</p>
@@ -105,7 +105,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
                   : null}
               </div>
             )}
-            {c && <a href="#resilience-lab" className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">{t.resilience.title} <ArrowDown className="size-4" aria-hidden="true" /></a>}
+            {c && <a href="#resilience-lab" className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">{t.resilience.title} <ArrowDown className="size-4" aria-hidden="true" /></a>}
             {c && (
               <div className="mt-3 space-y-2">
                 <ReplayBadge compilation={c} />
@@ -116,7 +116,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
           <InventoryPlanPanel scenario={data} />
           <div className="rounded-lg border bg-card p-5"><BlueprintEditor key={`${data.scenario.id}-${data.blueprint.version}`} scenario={data} /></div>
           {compile.isError && (
-            <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">
+            <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-5 text-sm text-compromise">
               <p className="font-semibold">{t.printRoom.nothingPublished}</p>
               {issues.length ? issues.map((issue, n) => <p key={n} className="mt-1">{issue.message}</p>) : <p className="mt-1">{compile.error.message}</p>}
               {shortages.map((s, n) => <p key={n} className="mt-2"><Link to="/studio" search={{ objective: s.objective_id }} className="underline">{r.authorMore(s.needed - s.available, objectiveTitle(data, s.objective_id))}</Link></p>)}
@@ -124,15 +124,15 @@ function CompileWorkspace({ data }: { data: Scenario }) {
           )}
           {c && <Overlap compilation={c} scenario={data} />}
         </aside>
-        <section>
+        <section className="space-y-6">
           {c?.mode === 'shared' && (
-            <div className="mb-5 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+            <div className="rounded-lg border border-compromise/40 bg-compromise-soft p-5">
               <p className="font-display text-lg font-medium text-compromise">{r.shared}</p>
               <p className="text-sm text-ink-soft">{r.sharedBanner}</p>
             </div>
           )}
           {c ? (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <PrintSummary scenario={data} compilation={c} forms={allForms} />
               <PrintRoom key={c.id} scenario={data} compilation={c} forms={allForms} />
             </div>
@@ -150,14 +150,14 @@ function CompileWorkspace({ data }: { data: Scenario }) {
 function ReplayBadge({ compilation }: { compilation: Compilation }) {
   const r = useT().compileRoute
   const replay = useQuery({ queryKey: ['replay', compilation.id], queryFn: () => api<ReplayReport>(`/compilations/${compilation.id}/replay`, {}), staleTime: Infinity, retry: false })
-  if (replay.isError) return <p className="text-[11px] text-compromise">{replay.error.message}</p>
+  if (replay.isError) return <p className="text-xs text-compromise">{replay.error.message}</p>
   if (!replay.data) return <Badge variant="outline" className="text-muted-foreground">{r.replaying}</Badge>
   if (replay.data.matches) return <Badge variant="outline" className="border-verified/40 bg-verified-soft text-verified">{r.replayMatches}</Badge>
   const differ = replay.data.papers.filter((p) => !p.matches).length
   return (
     <div className="space-y-1">
       <Badge variant="outline" className="border-compromise/40 bg-compromise-soft text-compromise">{r.variance(differ)}</Badge>
-      {replay.data.reason && <p className="text-[11px] text-compromise">{replay.data.reason}</p>}
+      {replay.data.reason && <p className="text-xs text-compromise">{replay.data.reason}</p>}
     </div>
   )
 }
@@ -169,13 +169,13 @@ function Fairness({ compilation, scenario }: { compilation: Compilation; scenari
   const objectives = [...new Set(papers.flatMap((p) => p.questions.map((q) => q.objective_id)))]
   const flagged = (objective: string, formId: string) => flags.filter((f) => f.objective_id === objective && f.form_ids.includes(formId)).map((f) => f.check)
   return (
-    <div className="mt-6 rounded-lg border bg-card p-5">
+    <div className="rounded-lg border bg-card p-5">
       <div className="mb-3 flex items-center gap-2">
         <p className="eyebrow">{r.fairness}</p>
         <Badge variant="outline" className="text-muted-foreground">{r.uncalibrated}</Badge>
       </div>
       <p className="mb-3 text-xs text-ink-soft">{r.uncalibratedNote}</p>
-      <Table className="font-mono text-[11px]">
+      <Table className="font-mono text-xs">
         <TableHeader>
           <TableRow><TableHead />{profiles.map(({ form }) => <TableHead key={form.id}>{label(form, scenario)}</TableHead>)}</TableRow>
         </TableHeader>
@@ -209,7 +209,7 @@ function Overlap({ compilation, scenario }: { compilation: Compilation; scenario
   return (
     <div className="rounded-lg border bg-card p-5">
       <p className="eyebrow mb-3">{r.overlapTitle}</p>
-      <table className="w-full table-fixed text-center font-mono text-[11px]">
+      <table className="w-full table-fixed text-center font-mono text-xs">
         <thead><tr><th className="w-14" />{compilation.forms.map((f) => <th key={f.id} className="pb-1 font-normal text-muted-foreground">{label(f, scenario)}</th>)}</tr></thead>
         <tbody>
           {compilation.forms.map((row, r) => (
@@ -217,7 +217,7 @@ function Overlap({ compilation, scenario }: { compilation: Compilation; scenario
               <th className="pr-1 text-left font-normal text-muted-foreground">{label(row, scenario)}</th>
               {compilation.forms.map((col, c) => {
                 const shared = r === c ? null : [...families[r]].filter((f) => families[c].has(f)).length
-                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-compromise-soft text-compromise' : 'bg-verified-soft text-verified')}>{shared ?? <Minus aria-hidden="true" className="size-3 text-muted-foreground" />}</span></td>
+                return <td key={col.id} className="p-0.5"><span className={cn('grid h-8 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-compromise-soft text-compromise' : 'bg-verified-soft text-verified')}>{shared ?? <Minus aria-hidden="true" className="size-3 text-muted-foreground" />}</span></td>
               })}
             </tr>
           ))}

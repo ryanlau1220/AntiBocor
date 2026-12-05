@@ -38,7 +38,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
                 {siteBreached && <StatusStamp tone="compromise" icon={LeakIcon} className="ml-auto">{t.network.breach}</StatusStamp>}
               </div>
-              {form && form.storage_site_id !== site.id && <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</p>}
+              {form && form.storage_site_id !== site.id && <p className="mt-1 font-mono text-xs text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</p>}
             </div>
             <div className="flex justify-center py-1 text-border"><ArrowDown aria-hidden="true" className="size-4" /></div>
             <div className={cn('flex-1 rounded-lg border bg-card p-4 transition-colors', exposed && 'border-compromise/70 bg-compromise-soft/70', doubtful && 'border-dashed border-uncertain bg-uncertain-soft', !exposed && !doubtful && switched && 'border-verified/60 bg-verified-soft/60')}>
@@ -58,7 +58,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
                 ))}
               </ul>
               <div className="mt-3 flex items-center justify-between border-t pt-2">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><CandidateIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.candidates}</span></span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground"><CandidateIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.candidates}</span></span>
                 <span className={cn('numeral text-2xl', exposed ? 'text-compromise' : doubtful ? 'text-uncertain' : 'text-ink')}>{nf.format(candidates(batch))}</span>
               </div>
             </div>
@@ -76,7 +76,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
             <p className="numeral text-3xl text-ink">{sealed.length}</p>
             <ul className="mt-2 space-y-1">
               {sealed.map((form) => (
-                <li key={form.id} className={cn('flex items-center justify-between font-mono text-[11px]', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
+                <li key={form.id} className={cn('flex items-center justify-between font-mono text-xs', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
                   {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <LeakIcon className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <UncertainIcon className="size-3.5" aria-label={t.network.uncertainExposure} />}
                 </li>
               ))}

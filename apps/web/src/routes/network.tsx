@@ -74,7 +74,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
         }
       />
       {issued && (
-        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
             <ReserveIcon aria-hidden="true" /> Papers are issued, so the network is locked
           </p>
@@ -84,7 +84,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
         </div>
       )}
       {locked && !issued && (
-        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
             <RefusalIcon aria-hidden="true" /> The server refused the change
           </p>
@@ -97,7 +97,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
         <div className="space-y-6">
           <NetworkEditor network={network} onChange={setNetwork} problems={problems} reserveSiteId={reserveSiteId} />
         </div>
-        <aside className="space-y-6" aria-label="Network summary and import">
+        <aside className="space-y-6 xl:sticky xl:top-4 xl:self-start" aria-label="Network summary and import">
           <DocumentSheet title="Summary">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4">
               <SummaryTerm label="Storage sites" value={network.storage_sites.length} />

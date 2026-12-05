@@ -16,7 +16,7 @@ export function ShortageCapacity({ incident, scenario, shortages }: { incident: 
       <table className="w-full min-w-[560px] text-sm">
         <caption className="sr-only">{t.capacity}</caption>
         <thead>
-          <tr className="text-left text-[11px] text-muted-foreground">
+          <tr className="text-left text-xs text-muted-foreground">
             <th className="p-2 font-normal">{t.objective}</th><th className="p-2 text-right font-normal">{t.marks}</th><th className="p-2 text-right font-normal">{t.needed}</th>
             <th className="p-2 text-right font-normal">{t.remainingFamilies}</th><th className="p-2 text-right font-normal">{t.remainingInstances}</th>
             <th className="p-2 text-right font-normal">{t.exposed}</th><th className="p-2 text-right font-normal">{t.heldInUse}</th><th className="p-2"><span className="sr-only">{t.action}</span></th>

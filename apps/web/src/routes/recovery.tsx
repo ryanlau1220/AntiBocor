@@ -17,6 +17,7 @@ import { ApprovalIcon, PaperIcon, RecoverIcon, RefusalIcon, ReplacementIcon, Res
 import { DocumentSheet, Meta, Rule, StatusStamp } from '@/components/paper'
 import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { api, batchOf, nf, paperName, reasonText, scopeLabel, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { mytSitting } from '@/lib/recovery'
@@ -81,9 +82,9 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
             <Containment impact={impact} />
             <table className="mt-4 w-full text-sm">
               <caption className="sr-only">Affected centres</caption>
-              <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Centre</th><th className="pb-1 font-normal">Batch</th><th className="pb-1 text-right font-normal">Candidates</th></tr></thead>
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-1 font-normal">Centre</th><th className="pb-1 font-normal">Batch</th><th className="pb-1 text-right font-normal">Candidates</th></tr></thead>
               <tbody>
-                {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-1.5">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
+                {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-2">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
                 {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">No centre sits a paper with this content.</td></tr>}
               </tbody>
             </table>
@@ -93,19 +94,19 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
       </div>
       {impact.related.length > 0 && <RelatedExposure incident={incident} scenario={scenario} editable={!applied} />}
       <CumulativeExposurePanel scenario={scenario} />
-      <details className="rounded-lg border bg-card p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-ink">Dependency graph from the manifest</summary>
+      <details className="paper-sheet p-5">
+        <summary className="min-h-10 cursor-pointer text-sm font-semibold text-ink">Dependency graph from the manifest</summary>
         <div className="mt-3"><DependencyGraph scenario={scenario} impact={impact} /></div>
       </details>
       {applied ? <Resolution plan={applied} scenario={scenario} /> : sat ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <ResitScope incident={incident} />
           <ReplacementOption incident={incident} scenario={scenario} variant="resit" />
         </div>
       ) : (
         <>
           <RecoveryComparison incident={incident} />
-          <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
             <ReserveOption incident={incident} scenario={scenario} />
             <ReplacementOption incident={incident} scenario={scenario} variant="replacement" />
             <ReplacementOption incident={incident} scenario={scenario} variant="reschedule" />
@@ -133,9 +134,9 @@ function RelatedExposure({ incident, scenario, editable }: { incident: Incident;
   }
   return (
     <div className="rounded-lg border border-dashed border-uncertain bg-uncertain-soft/40 p-5">
-      <p className="eyebrow mb-2 flex items-center gap-1.5 text-uncertain"><UncertainIcon aria-hidden="true" className="size-3.5" /> Uncertain related exposure</p>
+      <p className="eyebrow mb-2 flex items-center gap-2 text-uncertain"><UncertainIcon aria-hidden="true" className="size-3.5" /> Uncertain related exposure</p>
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Reason</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">Papers</th><th className="pb-1 text-right font-normal">Candidates</th>{editable && <th className="pb-1"><span className="sr-only">Decision</span></th>}</tr></thead>
+        <thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-1 font-normal">Reason</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">Papers</th><th className="pb-1 text-right font-normal">Candidates</th>{editable && <th className="pb-1"><span className="sr-only">Decision</span></th>}</tr></thead>
         <tbody>
           {incident.impact!.related.map((item) => (
             <tr key={`${item.type}:${item.id}`} className="border-t border-uncertain/30">
@@ -256,9 +257,9 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
       {!plan && <>
         {sitting && <div className="mt-4 grid gap-3">
           <div><SampleButton label={t.sample.sitting} icon={ResitIcon} disabled={!scenario.compilation} onClick={() => { const resit = sampleResit(scenario.compilation!.blueprint.sitting.ends_at); setResitStart(resit.start); setResitEnd(resit.end) }} /></div>
-          <label className="grid gap-1 text-sm">{text.field} paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">{text.field} start (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">{text.field} end (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
+          <label className="grid gap-2 text-sm">{text.field} paper code<Input value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
+          <label className="grid gap-2 text-sm">{text.field} start (Malaysia time)<Input type="datetime-local" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
+          <label className="grid gap-2 text-sm">{text.field} end (Malaysia time)<Input type="datetime-local" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
         </div>}
         <Button className="mt-4" variant="outline" disabled={busy || (sitting && (!resitCode.trim() || !resitStart || !resitEnd))} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, sitting ? { sitting: mytSitting(resitCode, resitStart, resitEnd) } : {})))}>{text.preview}</Button>
       </>}
@@ -319,7 +320,7 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
                 <ReplacementIcon className="mx-1 inline size-3.5" aria-label="superseded by" />
                 <span className="text-verified">{paperName(scenario, next)}</span>
               </p>
-              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
+              {change && <p className="mt-1 font-mono text-xs text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
               <div className="mt-3 flex gap-2">
                 <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><PaperIcon aria-hidden="true" /> New paper</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>

@@ -155,7 +155,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
               <TableHead className="w-[26%] min-w-32">Name</TableHead>
               <TableHead className="w-[16%] min-w-28">Kind</TableHead>
               <TableHead className="w-[22%] min-w-28">Region</TableHead>
-              <TableHead className="w-[18%] min-w-36">Batches held</TableHead>
+              <TableHead className="w-[18%] min-w-36 text-right">Batches held</TableHead>
               <TableHead className="w-10" aria-label="Remove" />
             </TableRow>
           </TableHeader>
@@ -178,10 +178,12 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 </TableCell>
                 <TableCell><CellInput value={site.region} label={`Region of ${site.name || site.id}`} onChange={(region) => setSite(index, { region })} /></TableCell>
                 <TableCell>
-                  <span className="text-sm tabular-nums text-ink-soft">
-                    {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><ReserveIcon className="inline size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
-                  </span>
-                  {site.id === reserveSiteId && <StatusStamp tone="neutral" className="ml-2"><ReserveIcon aria-hidden="true" /> Reserve</StatusStamp>}
+                  <div className="flex items-center justify-end gap-2">
+                    {site.id === reserveSiteId && <StatusStamp tone="neutral"><ReserveIcon aria-hidden="true" /> Reserve</StatusStamp>}
+                    <span className="text-sm tabular-nums text-ink-soft">
+                      {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><ReserveIcon className="inline size-4" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
+                    </span>
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label={`Remove ${site.name || site.id}`} disabled={network.storage_sites.length <= 1} onClick={() => removeSite(index)}>
@@ -212,7 +214,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
               <TableHead className="w-[16%] min-w-28">ID</TableHead>
               <TableHead className="w-[22%] min-w-32">Name</TableHead>
               <TableHead className="w-[18%] min-w-32">Vault</TableHead>
-              <TableHead className="min-w-64">Centres</TableHead>
+              <TableHead className="min-w-[26rem]">Centres</TableHead>
               <TableHead className="w-24 text-right">Total</TableHead>
               <TableHead className="w-10" aria-label="Remove" />
             </TableRow>
@@ -235,27 +237,27 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                       : <option value={batch.storage_site_id}>{batch.storage_site_id || 'No vault yet'}</option>}
                   </NativeSelect>
                 </TableCell>
-                <TableCell className="max-w-md whitespace-normal">
-                  <ul className="space-y-1.5">
+                <TableCell className="whitespace-normal">
+                  <ul className="space-y-2">
                     {batch.centres.map((centre, centreIndex) => (
-                      <li key={centre.id || `centre-${centreIndex}`} className="grid grid-cols-[1fr_1.4fr_5.5rem_auto] items-center gap-1.5">
+                      <li key={centre.id || `centre-${centreIndex}`} className="grid grid-cols-[7rem_minmax(0,1fr)_6rem_2.5rem] items-center gap-2">
                         <CellInput value={centre.id} label={`Id of ${centre.name || 'centre'}`} onChange={(id) => setCentre(index, centreIndex, { id })} />
                         <CellInput value={centre.name} label={`Name of ${centre.id || 'centre'}`} onChange={(name) => setCentre(index, centreIndex, { name })} />
                         <Input
                           type="number"
                           min={0}
-                          className="h-8 tabular-nums"
+                          className="h-10 tabular-nums"
                           aria-label={`Candidates at ${centre.name || centre.id}`}
                           value={centre.candidate_count}
                           onChange={(e) => setCentre(index, centreIndex, { candidate_count: e.target.value === '' ? 0 : Number(e.target.value) })}
                         />
-                        <Button variant="ghost" size="icon-xs" aria-label={`Remove centre ${centre.name || centre.id}`} onClick={() => removeCentre(index, centreIndex)}>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Remove centre ${centre.name || centre.id}`} onClick={() => removeCentre(index, centreIndex)}>
                           <RemoveIcon aria-hidden="true" />
                         </Button>
                       </li>
                     ))}
                     <li>
-                      <Button variant="ghost" size="xs" onClick={() => addCentre(index)}><CentreIcon aria-hidden="true" /> Add centre</Button>
+                      <Button variant="ghost" size="sm" onClick={() => addCentre(index)}><CentreIcon aria-hidden="true" /> Add centre</Button>
                     </li>
                   </ul>
                 </TableCell>
@@ -281,7 +283,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
       </DocumentSheet>
 
       {problems.length > 0 && (
-        <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+        <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="eyebrow mb-2">Resolve before saving</p>
           <ul className="space-y-1 text-sm text-compromise">
             {problems.map((p, i) => (
@@ -300,7 +302,7 @@ function CellInput({ value, label, onChange }: { value: string; label: string; o
     <Input
       value={value}
       aria-label={label}
-      className="h-8 border-transparent bg-transparent px-1.5 focus-visible:border-input"
+      className="h-10 border-transparent bg-transparent px-2 focus-visible:border-input"
       onChange={(e) => onChange(e.target.value)}
     />
   )
@@ -390,9 +392,9 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             </div>
 
             {errors.length > 0 ? (
-              <div role="alert" className="rounded border border-compromise/40 bg-compromise-soft px-4 py-3">
+              <div role="alert" className="rounded border border-compromise/40 bg-compromise-soft p-4">
                 <p className="eyebrow mb-2 text-compromise">{errors.length} {errors.length === 1 ? 'problem' : 'problems'}, nothing has been applied</p>
-                <ul className="space-y-1 text-sm text-compromise">
+                <ul className="min-w-0 space-y-2 text-sm text-compromise">
                   {errors.map((e, i) => <CsvErrorRow key={i} error={e} />)}
                 </ul>
               </div>
@@ -415,7 +417,7 @@ function SummaryCount({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <p className="numeral text-2xl text-ink">{value.toLocaleString('en-MY')}</p>
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
     </div>
   )
 }
@@ -423,7 +425,7 @@ function SummaryCount({ label, value }: { label: string; value: number }) {
 function CsvErrorRow({ error }: { error: CsvError }) {
   const where = [error.row !== null ? `row ${error.row}` : null, error.field].filter(Boolean).join(', ')
   return (
-    <li className="font-mono text-xs">
+    <li className="font-mono text-xs [overflow-wrap:anywhere]">
       {where && <span className="font-sans font-semibold">{where}: </span>}
       {error.message}
     </li>

@@ -27,13 +27,13 @@ export function IncidentTimeline({ incident, scenario }: { incident: Incident; s
         <StatusStamp tone={stampByStatus[incident.status].tone} icon={incident.status === 'resolved' ? RecoverIcon : incident.status === 'confirmed' ? ScopeIcon : incident.status === 'planned' ? PaperIcon : undefined}>{stampByStatus[incident.status].text}</StatusStamp>
       </header>
       <hr className="rule-hair" />
-      <ol className="grid gap-6 px-5 py-5 md:auto-cols-[minmax(150px,1fr)] md:grid-flow-col">
+      <ol className="grid grid-cols-2 gap-6 p-5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
         {events.map((event) => (
           <li key={event.key} className="relative flex flex-col gap-1 border-l border-dashed border-ink-soft/40 pl-4">
             <span aria-hidden="true" className="absolute top-1 -left-[7px] size-3 rounded-full border-[1.5px] border-ink-soft bg-sheet" />
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><event.icon aria-hidden="true" className="size-3.5 text-muted-foreground" />{event.title}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-ink"><event.icon aria-hidden="true" className="size-3.5 text-muted-foreground" />{event.title}</p>
             <Folio>{formatMyt(event.at, locale)}</Folio>
-            {event.detail && <p className="max-w-48 text-xs leading-snug text-ink-soft">{event.detail}</p>}
+            {event.detail && <p className="text-xs leading-snug text-ink-soft">{event.detail}</p>}
           </li>
         ))}
       </ol>

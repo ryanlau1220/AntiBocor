@@ -17,7 +17,7 @@ const statusLabel: Record<Draft['status'], string> = { validated: 'passes checks
 const statusTone: Record<Draft['status'], string> = { validated: 'border-ink/40 text-ink', failed: 'border-compromise/40 text-compromise', approved: 'border-verified/50 text-verified', rejected: 'border-compromise/40 text-compromise' }
 
 export function DraftStatus({ status }: { status: Draft['status'] }) {
-  return <Badge variant="outline" className={cn('font-mono text-[10px] uppercase', statusTone[status])}>{statusLabel[status]}</Badge>
+  return <Badge variant="outline" className={cn('font-mono text-xs uppercase', statusTone[status])}>{statusLabel[status]}</Badge>
 }
 
 /** Number fields stay text while typing; only whole numbers can be sent. */
@@ -135,7 +135,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
           ))}
         </div>
         <table className="h-fit text-sm">
-          <thead><tr className="text-[11px] text-muted-foreground"><th /><th className="px-1 font-normal">min</th><th className="px-1 font-normal">max</th><th className="px-1 font-normal">step</th></tr></thead>
+          <thead><tr className="text-xs text-muted-foreground"><th /><th className="px-1 font-normal">min</th><th className="px-1 font-normal">max</th><th className="px-1 font-normal">step</th></tr></thead>
           <tbody>
             {form.parameters.map((p, i) => (
               <tr key={p.name}>
@@ -143,7 +143,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
                 {(['min', 'max', 'step'] as const).map((field) => (
                   <td key={field} className="p-1">
                     <Input type="number" inputMode="numeric" min={field === 'step' ? 1 : 0} aria-label={`${p.name} ${field}`} aria-invalid={!whole(p[field])} value={p[field]} readOnly={!open}
-                      className="h-8 w-20 font-mono" onChange={(e) => update({ parameters: form.parameters.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)) })} />
+                      className="h-10 w-20 font-mono" onChange={(e) => update({ parameters: form.parameters.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)) })} />
                   </td>
                 ))}
               </tr>
@@ -157,9 +157,9 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
           {form.quantities?.map((quantity, i) => (
             <fieldset key={quantity.name} className="grid gap-2 border-l-2 pl-3 sm:grid-cols-2">
               <legend className="font-mono text-xs text-ink"><Meta>{quantity.name}{family.quantities[i].role}</Meta></legend>
-              <div className="grid gap-1"><Label htmlFor={`${id}-quantity-${i}-ms`}>Bahasa Melayu</Label><Input id={`${id}-quantity-${i}-ms`} value={quantity.label_ms} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_ms: e.target.value } : q) })} /></div>
-              <div className="grid gap-1"><Label htmlFor={`${id}-quantity-${i}-en`}>English</Label><Input id={`${id}-quantity-${i}-en`} value={quantity.label_en} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_en: e.target.value } : q) })} /></div>
-              <div className="grid gap-1 sm:col-span-2"><Label htmlFor={`${id}-quantity-${i}-unit`}>Unit</Label><Input id={`${id}-quantity-${i}-unit`} aria-label={`${quantity.name} unit`} value={quantity.unit ?? ''} readOnly={!open} placeholder="No unit" className="max-w-36 font-mono" onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, unit: e.target.value || null } : q) })} /></div>
+              <div className="grid gap-2"><Label htmlFor={`${id}-quantity-${i}-ms`}>Bahasa Melayu</Label><Input id={`${id}-quantity-${i}-ms`} value={quantity.label_ms} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_ms: e.target.value } : q) })} /></div>
+              <div className="grid gap-2"><Label htmlFor={`${id}-quantity-${i}-en`}>English</Label><Input id={`${id}-quantity-${i}-en`} value={quantity.label_en} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_en: e.target.value } : q) })} /></div>
+              <div className="grid gap-2 sm:col-span-2"><Label htmlFor={`${id}-quantity-${i}-unit`}>Unit</Label><Input id={`${id}-quantity-${i}-unit`} aria-label={`${quantity.name} unit`} value={quantity.unit ?? ''} readOnly={!open} placeholder="No unit" className="max-w-36 font-mono" onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, unit: e.target.value || null } : q) })} /></div>
             </fieldset>
           ))}
         </div>
@@ -169,8 +169,8 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
         <div className="mt-3 space-y-4">{form.distractors.map((distractor, i) => (
           <fieldset key={i} className="grid gap-2 border-l-2 pl-3 sm:grid-cols-2">
             <legend className="text-xs font-medium text-ink">Distractor {i + 1}</legend>
-            <div className="grid gap-1 sm:col-span-2"><Label htmlFor={`${id}-distractor-${i}`}>Expression</Label><Input id={`${id}-distractor-${i}`} value={distractor.expression} maxLength={120} readOnly={!open} className="font-mono" onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, expression: e.target.value } : d) })} /></div>
-            {(['ms', 'en'] as const).map((lang) => <div key={lang} className="grid gap-1"><Label htmlFor={`${id}-distractor-${i}-${lang}`}>{lang === 'ms' ? 'Reason (Bahasa Melayu)' : 'Reason (English)'}</Label><Input id={`${id}-distractor-${i}-${lang}`} value={distractor[`rationale_${lang}`]} maxLength={200} readOnly={!open} onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, [`rationale_${lang}`]: e.target.value } : d) })} /></div>)}
+            <div className="grid gap-2 sm:col-span-2"><Label htmlFor={`${id}-distractor-${i}`}>Expression</Label><Input id={`${id}-distractor-${i}`} value={distractor.expression} maxLength={120} readOnly={!open} className="font-mono" onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, expression: e.target.value } : d) })} /></div>
+            {(['ms', 'en'] as const).map((lang) => <div key={lang} className="grid gap-2"><Label htmlFor={`${id}-distractor-${i}-${lang}`}>{lang === 'ms' ? 'Reason (Bahasa Melayu)' : 'Reason (English)'}</Label><Input id={`${id}-distractor-${i}-${lang}`} value={distractor[`rationale_${lang}`]} maxLength={200} readOnly={!open} onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, [`rationale_${lang}`]: e.target.value } : d) })} /></div>)}
           </fieldset>
         ))}</div>
       </details>}

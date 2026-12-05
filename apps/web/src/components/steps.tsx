@@ -31,11 +31,11 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-ink">{stepLabel(step.name)}<span className="sr-only"> ({step.status === 'done' ? t.steps.done : step.status === 'failed' ? t.steps.failed : t.steps.running})</span></span>
-                <span className="font-mono text-[10.5px] text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : t.steps.running}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">{step.endedAt ? `${((step.endedAt - step.startedAt) / 1000).toFixed(1)} s` : t.steps.running}</span>
               </div>
-              {step.detail?.summary && <p className="text-[11px] text-muted-foreground">{step.detail.summary}</p>}
-              {step.detail?.intent && <p className="text-[11px] text-muted-foreground"><Meta><span lang="ms">{step.detail.intent.item_ms}</span><span lang="en">{step.detail.intent.item_en}</span><span>{step.detail.intent.reason}</span></Meta></p>}
-              {step.detail?.chunks && <p className="font-mono text-[11px] text-muted-foreground">{t.steps.sources(step.detail.chunks.join(', '))}</p>}
+              {step.detail?.summary && <p className="text-xs text-muted-foreground">{step.detail.summary}</p>}
+              {step.detail?.intent && <p className="text-xs text-muted-foreground"><Meta><span lang="ms">{step.detail.intent.item_ms}</span><span lang="en">{step.detail.intent.item_en}</span><span>{step.detail.intent.reason}</span></Meta></p>}
+              {step.detail?.chunks && <p className="font-mono text-xs text-muted-foreground">{t.steps.sources(step.detail.chunks.join(', '))}</p>}
               {step.detail?.errors?.map((error) => <p key={error} className="text-xs text-compromise">{error}</p>)}
             </div>
           </li>

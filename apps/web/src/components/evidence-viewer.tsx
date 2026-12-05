@@ -32,8 +32,8 @@ export function EvidenceViewer({ src, alt, overlays, badge, onImageError }: Prop
   const reset = () => { setZoom(1); setRotation(0); setOffset({ x: 0, y: 0 }) }
   return (
     <div>
-      <div className="relative grid place-items-center overflow-hidden bg-muted" style={{ height: 420 }}>
-        {badge && <span className="absolute top-2 left-2 z-10 rounded bg-ink/80 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white uppercase">{badge}</span>}
+      <div className="relative grid min-h-40 place-items-center overflow-hidden bg-muted">
+        {badge && <span className="absolute top-2 left-2 z-10 rounded bg-ink/80 px-2 py-1 text-xs font-medium tracking-wide text-white uppercase">{badge}</span>}
         <div
           role="group"
           aria-roledescription="image viewer"
@@ -64,7 +64,7 @@ export function EvidenceViewer({ src, alt, overlays, badge, onImageError }: Prop
         </div>
       </div>
       <p id={helpId} className="sr-only">{t.evidenceUx.viewerHelp}</p>
-      <div className="flex items-center justify-between border-t px-3 py-1.5 text-xs" role="toolbar" aria-label={t.evidence.viewer}>
+      <div className="flex items-center justify-between border-t px-3 py-2 text-xs" role="toolbar" aria-label={t.evidence.viewer}>
         <span role="status" className="font-mono text-muted-foreground">{t.evidenceUx.viewerState(Math.round(zoom * 100), rotation)}</span>
         <span className="flex items-center gap-1">
           <Button variant="ghost" size="sm" aria-label={`${t.evidence.zoom} +`} onClick={() => setZoom((z) => Math.min(z * 1.25, 5))}><ZoomIn aria-hidden="true" className="size-4" /></Button>

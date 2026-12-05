@@ -77,7 +77,7 @@ function Benchmark() {
     <>
       <PageTitle title="Local AI benchmark" />
       <section className="paper-sheet max-w-3xl space-y-3 p-5">
-        <p className="font-mono text-[11px] text-ink-soft"><Meta><span>{ARTIFACT.id}</span><span>{ARTIFACT.runtime}</span><span>weights {ARTIFACT.revision.slice(0, 7)}</span><span>{formatGigabytes(ARTIFACT.downloadBytes)}</span><span>state {ai.status}</span></Meta></p>
+        <p className="font-mono text-xs text-ink-soft"><Meta><span>{ARTIFACT.id}</span><span>{ARTIFACT.runtime}</span><span>weights {ARTIFACT.revision.slice(0, 7)}</span><span>{formatGigabytes(ARTIFACT.downloadBytes)}</span><span>state {ai.status}</span></Meta></p>
         <label className="flex items-center gap-2 text-sm">Rounds of {CASES.length} cases (the first case is a warm-up)
           <input type="number" min={1} max={10} value={rounds} onChange={(e) => setRounds(Number(e.target.value))} className="w-16 rounded-sm border px-2 py-1" disabled={running} />
         </label>
@@ -86,7 +86,7 @@ function Benchmark() {
           <Button variant="outline" disabled={!report} onClick={download}>Download JSON</Button>
         </div>
         <p className="text-xs text-ink-soft">Go/no-go: <Meta>{Object.entries(THRESHOLDS).map(([k, v]) => `${k} ${'min' in v ? `at least ${v.min}` : `at most ${v.max}`}`)}</Meta></p>
-        {report && <pre className="max-h-96 overflow-auto rounded-sm border bg-card p-3 font-mono text-[11px]" data-testid="benchmark-report">{JSON.stringify({ verdicts: report.verdicts, phases: { ...report.phases, progress: undefined }, responsiveness: report.responsiveness, cases: report.cases.map((c) => ({ id: c.id, warmup: c.warmup, wallMs: c.wallMs, schemaValid: c.schemaValid, error: c.error })) }, null, 2)}</pre>}
+        {report && <pre className="max-h-96 overflow-auto rounded-sm border bg-card p-3 font-mono text-xs" data-testid="benchmark-report">{JSON.stringify({ verdicts: report.verdicts, phases: { ...report.phases, progress: undefined }, responsiveness: report.responsiveness, cases: report.cases.map((c) => ({ id: c.id, warmup: c.warmup, wallMs: c.wallMs, schemaValid: c.schemaValid, error: c.error })) }, null, 2)}</pre>}
       </section>
     </>
   )

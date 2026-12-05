@@ -54,7 +54,7 @@ export function LocalAiPanel() {
     <section aria-labelledby="local-ai-title" className="paper-sheet p-5" data-testid="local-ai-panel">
       <p className="eyebrow">{p.eyebrow}</p>
       <h2 id="local-ai-title" className="font-display text-xl text-ink">{p.title}</h2>
-      <p className="mt-1 font-mono text-[11px] text-ink-soft">{p.modelLine(formatGigabytes(ARTIFACT.downloadBytes))}</p>
+      <p className="mt-1 font-mono text-xs text-ink-soft">{p.modelLine(formatGigabytes(ARTIFACT.downloadBytes))}</p>
       <p aria-live="polite" className="mt-3 text-sm font-medium text-ink">{ai.status === 'downloading' ? t.ai.status.downloading(known) : t.ai.status[ai.status]}</p>
       {ai.status === 'unsupported' && ai.unsupported && <p className="mt-1 text-sm text-ink-soft">{p.unsupported[ai.unsupported]}</p>}
       {ai.error && <Alert variant="destructive" className="mt-3"><AlertDescription>{p.errors[ai.error.code]}</AlertDescription></Alert>}
@@ -63,7 +63,7 @@ export function LocalAiPanel() {
           {known !== null
             ? <Progress value={known} aria-label={p.progress} />
             : <p className="text-sm text-ink-soft">{p.unknownTotal}</p>}
-          {ai.progressText && <p className="truncate font-mono text-[11px] text-ink-soft">{ai.progressText}</p>}
+          {ai.progressText && <p className="truncate font-mono text-xs text-ink-soft">{ai.progressText}</p>}
         </div>
       )}
       <div className="mt-4 flex flex-wrap gap-2">

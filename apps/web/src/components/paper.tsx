@@ -76,7 +76,7 @@ export function Meta({ className, children }: { className?: string; children: Re
   )
 }
 export function Folio({ children }: { children: ReactNode }) {
-  return <Meta className="font-mono text-[11px] tabular-nums text-ink-soft">{children}</Meta>
+  return <Meta className="font-mono text-xs tabular-nums text-ink-soft">{children}</Meta>
 }
 
 export function Rule({ variant = 'hair' }: { variant?: 'hair' | 'double' }) {

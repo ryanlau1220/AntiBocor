@@ -40,7 +40,7 @@ export function BlueprintEditor({ scenario }: { scenario: Scenario }) {
       setOpen(false)
     } catch { /* The action displays the server error. */ }
   }
-  return <div className="border-t pt-3">
+  return <div>
     <Button type="button" variant="outline" className="w-full" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close blueprint editor' : 'Edit blueprint'}</Button>
     {open && <div className="mt-4 space-y-4">
       <div className="grid gap-2">
@@ -52,7 +52,7 @@ export function BlueprintEditor({ scenario }: { scenario: Scenario }) {
         <Input id="blueprint-title-ms" value={draft.title.ms} onChange={(e) => { setDraft({ ...draft, title: { ...draft.title, ms: e.target.value } }); check.reset() }} />
         <Label htmlFor="blueprint-code">Paper code</Label>
         <Input id="blueprint-code" value={draft.sitting.paper_code} maxLength={40} onChange={(e) => { setDraft({ ...draft, sitting: { ...draft.sitting, paper_code: e.target.value } }); check.reset() }} />
-        {([['starts_at', 'Sitting start (Malaysia time)'], ['ends_at', 'Sitting end (Malaysia time)']] as const).map(([key, label]) => <div key={key} className="grid gap-1.5"><Label htmlFor={`blueprint-${key}`}>{label}</Label><Input id={`blueprint-${key}`} type="datetime-local" value={malaysiaInput(draft.sitting[key])} onChange={(e) => { if (e.target.value) setDraft({ ...draft, sitting: { ...draft.sitting, [key]: `${e.target.value}:00+08:00` } }); check.reset() }} /></div>)}
+        {([['starts_at', 'Sitting start (Malaysia time)'], ['ends_at', 'Sitting end (Malaysia time)']] as const).map(([key, label]) => <div key={key} className="grid gap-2"><Label htmlFor={`blueprint-${key}`}>{label}</Label><Input id={`blueprint-${key}`} type="datetime-local" value={malaysiaInput(draft.sitting[key])} onChange={(e) => { if (e.target.value) setDraft({ ...draft, sitting: { ...draft.sitting, [key]: `${e.target.value}:00+08:00` } }); check.reset() }} /></div>)}
       </div>
       {sections.map((section, si) => <fieldset key={si} className="space-y-3 border-t pt-3">
         <legend className="px-1 font-display text-lg">Section {si + 1}</legend>

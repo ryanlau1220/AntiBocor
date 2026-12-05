@@ -59,8 +59,8 @@ export function DependencyGraph({ scenario, impact }: { scenario: Scenario; impa
     <div>
       <div ref={container} aria-hidden="true" className="h-[340px] w-full rounded-md border bg-sheet" />
       <p className="mt-2 flex flex-wrap gap-4 text-xs text-ink-soft">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-compromise bg-compromise-soft" /> Confirmed exposure</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-dashed border-uncertain bg-uncertain-soft" /> Uncertain, not counted</span>
+        <span className="flex items-center gap-2"><span className="size-3 rounded-sm border border-compromise bg-compromise-soft" /> Confirmed exposure</span>
+        <span className="flex items-center gap-2"><span className="size-3 rounded-sm border border-dashed border-uncertain bg-uncertain-soft" /> Uncertain, not counted</span>
       </p>
     </div>
   )

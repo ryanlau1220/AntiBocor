@@ -29,14 +29,14 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
               </div>
               <table className="w-full text-sm">
                 <caption className="sr-only">Questions before and after</caption>
-                <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">No.</th><th className="pb-1 font-normal">Objective</th><th className="pb-1 text-right font-normal">Marks</th><th className="pb-1 pl-3 font-normal">Change</th></tr></thead>
+                <thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-1 font-normal">No.</th><th className="pb-1 font-normal">Objective</th><th className="pb-1 text-right font-normal">Marks</th><th className="pb-1 pl-3 font-normal">Change</th></tr></thead>
                 <tbody>
                   {p.questions.map((q) => (
                     <tr key={q.number} className="border-t">
-                      <td className="py-1.5 font-mono text-xs">{q.number}</td>
-                      <td className="py-1.5 text-ink-soft">{objectiveTitle(scenario, q.objective_id)}</td>
-                      <td className="py-1.5 text-right font-mono text-xs">{q.marks}</td>
-                      <td className="flex flex-wrap gap-1.5 py-1.5 pl-3">
+                      <td className="py-2 font-mono text-xs">{q.number}</td>
+                      <td className="py-2 text-ink-soft">{objectiveTitle(scenario, q.objective_id)}</td>
+                      <td className="py-2 text-right font-mono text-xs">{q.marks}</td>
+                      <td className="flex flex-wrap gap-2 py-2 pl-3">
                         <StatusStamp tone={changeTone[q.change]}>{changeText[q.change]}</StatusStamp>
                         {q.exposed && <StatusStamp tone="compromise" icon={LeakIcon}>Exposed</StatusStamp>}
                       </td>

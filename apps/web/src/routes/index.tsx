@@ -37,7 +37,7 @@ function ControlRoom() {
           <section aria-label="Distribution network">
             <Atlas scenario={data} impact={latest?.impact} selection={selection} onSelect={setSelection} />
           </section>
-          <div className="space-y-4">
+          <div className="space-y-6">
             <AtlasInspector scenario={data} selection={selection} impact={latest?.impact} latestIncidentId={latestConfirmed?.id} />
             <div className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">{t.atlas.caseLog}</p>

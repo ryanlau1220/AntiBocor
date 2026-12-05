@@ -47,16 +47,16 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
         </div>
         {deployed && baseline && isolated ? (
           <div aria-label={t.atlas.comparison} className="border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.comparison}</p>
+            <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-sheet/70">{t.atlas.comparison}</p>
             <dl className="grid grid-cols-2 gap-4">
               <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches}<span className="block text-sheet">{t.atlas.compileIsolated}</span></dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(worst)}</dd></div>
               <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches}<span className="block text-sheet">{t.stage.sharedBaseline}</span></dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(baseline.reach_candidate_count)}</dd></div>
             </dl>
           </div>
         ) : (
-          <div className="flex items-end justify-between gap-4 border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
-            <div><p className="font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.population}</p><p className="numeral mt-2 text-5xl text-sheet">{nf.format(total)}</p><p className="mt-1 text-sm text-sheet/75">{t.atlas.candidatesLabel}</p></div>
-            <div className="text-right"><p className="numeral text-3xl text-sheet">{scenario.network.storage_sites.filter((site) => site.id !== scenario.network.reserve_storage_site_id).length}</p><p className="text-sm text-sheet/75">{t.atlas.vaultsLabel}</p></div>
+          <div className="flex flex-wrap content-end items-end gap-x-8 gap-y-4 border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
+            <div><p className="font-mono text-xs uppercase tracking-[0.12em] text-sheet/70">{t.atlas.population}</p><p className="numeral mt-2 text-5xl text-sheet">{nf.format(total)}</p><p className="mt-1 text-sm text-sheet/75">{t.atlas.candidatesLabel}</p></div>
+            <div><p className="numeral text-5xl text-sheet">{scenario.network.storage_sites.filter((site) => site.id !== scenario.network.reserve_storage_site_id).length}</p><p className="text-sm text-sheet/75">{t.atlas.vaultsLabel}</p></div>
           </div>
         )}
       </div>
@@ -142,14 +142,14 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
             </div>
           </dl>
           {body.exposure === 'exposed' && latestIncidentId && (
-            <Link to="/recovery" search={{ incident: latestIncidentId }} className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-compromise bg-compromise-soft px-4 text-sm font-medium text-compromise hover:bg-compromise-soft/70">
+            <Link to="/recovery" search={{ incident: latestIncidentId }} className="mt-4 inline-flex h-10 items-center gap-2 rounded-md border border-compromise bg-compromise-soft px-4 text-sm font-medium text-compromise hover:bg-compromise-soft/70">
               {t.atlas.openRecovery} <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           )}
           {scenario.active && selection && (selection.kind === 'storage_site' || selection.kind === 'batch') && (
             <ExposureWhatIf key={`${selection.kind}-${selection.id}-${scenario.state?.version}`} scenario={scenario} scope={{ type: selection.kind, id: selection.id }} name={body.title} />
           )}
-          <Link to="/network" className="mt-4 inline-flex text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t.atlas.editNetwork}</Link>
+          <Link to="/network" className="mt-4 inline-flex min-h-10 items-center text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t.atlas.editNetwork}</Link>
         </>
       )}
     </aside>
@@ -166,11 +166,11 @@ function ReserveList({ scenario, impact }: { scenario: Scenario; impact?: Impact
     <div className="mt-6 border-t border-rule pt-4">
       <p className="eyebrow mb-2">{t.atlas.reserves}</p>
       {reserves.length ? (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {reserves.map((form) => {
             const state = scenario.active_deployments?.reserves.find((r) => r.form_id === form.id)
             return (
-              <li key={form.id} className="flex items-center justify-between font-mono text-[11px]">
+              <li key={form.id} className="flex items-center justify-between font-mono text-xs">
                 <span className="text-ink-soft">{paperName(scenario, form.id)}</span>
                 <span className={cn('uppercase tracking-wide', compromised.has(form.id) ? 'text-compromise' : uncertain.has(form.id) ? 'text-uncertain' : state?.status === 'assigned' ? 'text-verified' : 'text-muted-foreground')}>
                   {compromised.has(form.id) ? t.network.exposed : uncertain.has(form.id) ? t.network.uncertain : state?.status ?? t.network.sealed}

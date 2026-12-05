@@ -20,7 +20,7 @@ export function ObjectiveCard({ objective, selected, count, onSelect }: { object
   return (
     <button type="button" onClick={onSelect} aria-pressed={selected}
       className={cn('group relative flex min-h-32 flex-col border-t-2 px-1 pt-4 pb-3 text-left transition-colors hover:border-ink', selected ? 'border-ink' : 'border-rule')}>
-      <span className="font-mono text-[10px] tracking-wide text-ink-soft">{objective.curriculum_ref}</span>
+      <span className="font-mono text-xs tracking-wide text-ink-soft">{objective.curriculum_ref}</span>
       <span className="mt-2 font-display text-xl leading-tight text-ink">{objective.title.en}</span>
       <span className="mt-0.5 text-xs italic text-ink-soft">{objective.title.ms}</span>
       <span className="mt-auto pt-4 font-mono text-xs text-ink-soft">{count} approved families</span>
@@ -54,15 +54,17 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
             </li>
           ))}
         </ul>
-        <form onSubmit={submit} className="mt-4 flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" size="sm" asChild>
-            <label className="cursor-pointer"><CurriculumIcon aria-hidden="true" /> {file ? file.name : 'Choose file'}
-              <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
-            </label>
-          </Button>
-          <SampleButton label={t.sample.curriculum} icon={FileText} onClick={async () => { setFile(await sampleFile('/api/sources/sample')); setAttribution(t.sample.curriculumAttribution) }} />
-          <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="h-8 max-w-72 text-xs" />
-          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><CurriculumIcon aria-hidden="true" /> Import text or PDF</Button>
+        <form onSubmit={submit} className="mt-4 grid gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" size="sm" asChild>
+              <label className="cursor-pointer has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring"><CurriculumIcon aria-hidden="true" /> {file ? file.name : 'Choose file'}
+                <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+              </label>
+            </Button>
+            <SampleButton label={t.sample.curriculum} icon={FileText} onClick={async () => { setFile(await sampleFile('/api/sources/sample')); setAttribution(t.sample.curriculumAttribution) }} />
+          </div>
+          <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="text-sm" />
+          <Button type="submit" variant="outline" size="sm" className="justify-self-start" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><CurriculumIcon aria-hidden="true" /> Import text or PDF</Button>
         </form>
         <p className="mt-2 text-xs text-muted-foreground">Import only material you are permitted to use.</p>
       </div>
@@ -95,7 +97,7 @@ export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
       <div className="px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <Input type="search" aria-label="Search families" placeholder="Search stems" value={filters.q}
-            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))} className="h-8 max-w-56 text-xs" />
+            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))} className="min-w-40 flex-1 text-sm" />
           <Select value={filters.kind} onValueChange={(value) => setFilters((f) => ({ ...f, kind: value as LibraryFilters['kind'] }))}>
             <SelectTrigger aria-label="Filter by kind" size="sm" className="bg-card"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -124,8 +126,8 @@ export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
               <button type="button" aria-expanded={openId === family.family_id} onClick={() => setOpenId(openId === family.family_id ? undefined : family.family_id)}
                 className="w-full text-left">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="ml-auto flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-[10px] text-muted-foreground">{{ numeric: 'numeric', multiple_choice: 'MCQ', structured: 'structured' }[family.kind]}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-xs text-muted-foreground">{{ numeric: 'numeric', multiple_choice: 'MCQ', structured: 'structured' }[family.kind]}</span>
                     <LibraryStatusStamp status={family.status} />
                   </span>
                 </div>
@@ -154,7 +156,7 @@ export function LibraryStatusStamp({ status }: { status: FamilyEntry['status'] }
 
 /** Highlight the {placeholders} in a stem so their positions read at a glance. */
 export function highlight(template: string) {
-  return template.split(/(\{[a-z][a-z0-9_]*\})/g).map((part, i) => (part.startsWith('{') ? <mark key={i} className="rounded bg-muted px-0.5 font-mono text-[0.85em] text-ink">{part.slice(1, -1)}</mark> : part))
+  return template.split(/(\{[a-z][a-z0-9_]*\})/g).map((part, i) => (part.startsWith('{') ? <mark key={i} className="rounded bg-muted px-1 font-mono text-xs text-ink">{part.slice(1, -1)}</mark> : part))
 }
 
 /** Latest scenario families for the objective — used to compute objective capacity. */

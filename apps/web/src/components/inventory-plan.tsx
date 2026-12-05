@@ -34,39 +34,38 @@ export function InventoryPlanPanel({ scenario }: { scenario: Scenario }) {
             <Meta>{index === 0 ? 'Stored policy' : `Compared policy ${index}`}<span>{variant.papers} papers</span><span>{variant.policy.max_shared_families} shared families</span><span>{variant.policy.reserve_count} reserves</span></Meta>
             {index > 0 && <button type="button" className="ml-2 font-normal underline" onClick={() => { setVariants(variants.filter((_, n) => n !== index - 1)); setProof(null) }}>Remove</button>}
           </p>
-          <table className="mt-2 w-full text-xs">
+          <div className="overflow-x-auto"><table className="mt-2 w-full text-xs">
             <caption className="sr-only">Independent families per objective</caption>
-            <thead><tr className="text-left text-[10px] text-muted-foreground"><th className="py-1 font-normal">Objective</th><th className="py-1 text-right font-normal">Marks</th><th className="py-1 text-right font-normal" title="Necessary lower bound">Need</th><th className="py-1 text-right font-normal">Usable</th><th className="py-1 text-right font-normal">Missing</th><th className="py-1"><span className="sr-only">Action</span></th></tr></thead>
+            <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-2 font-normal">Objective</th><th className="px-2 py-2 text-right font-normal">Marks</th><th className="px-2 py-2 text-right font-normal" title="Necessary lower bound">Need</th><th className="px-2 py-2 text-right font-normal">Usable</th><th className="px-2 py-2 text-right font-normal">Missing</th></tr></thead>
             <tbody>
               {variant.objectives.map((row) => (
                 <tr key={`${row.objective_id}-${row.marks}`} className="border-t">
-                  <td className="py-1 pr-2">{objectiveTitle(scenario, row.objective_id)}{row.kinds.length > 0 && <> <span className="ml-2 text-muted-foreground">{row.kinds.join(', ').replace('_', ' ')}</span></>}</td>
-                  <td className="py-1 text-right font-mono">{row.marks}</td>
-                  <td className="py-1 text-right font-mono">{row.required}</td>
-                  <td className={cn('py-1 text-right font-mono', row.missing > 0 && 'text-compromise')}>{row.usable}</td>
-                  <td className={cn('py-1 text-right font-mono', row.missing > 0 && 'font-semibold text-compromise')}>{row.missing}</td>
-                  <td className="py-1 text-right">
+                  <td className="py-2 pr-2">{objectiveTitle(scenario, row.objective_id)}{row.kinds.length > 0 && <> <span className="ml-2 text-muted-foreground">{row.kinds.join(', ').replace('_', ' ')}</span></>}
                     {row.missing > 0 && !row.kinds.includes('structured') && (
-                      <Button asChild size="sm" variant="outline"><Link to="/studio" search={authoringSearch(row)}><PenLine aria-hidden="true" /> Author {row.missing}</Link></Button>
+                      <Button asChild size="sm" variant="outline" className="mt-2 flex w-fit"><Link to="/studio" search={authoringSearch(row)}><PenLine aria-hidden="true" /> Author {row.missing}</Link></Button>
                     )}
                   </td>
+                  <td className="px-2 py-2 text-right align-top font-mono">{row.marks}</td>
+                  <td className="px-2 py-2 text-right align-top font-mono">{row.required}</td>
+                  <td className={cn('px-2 py-2 text-right align-top font-mono', row.missing > 0 && 'text-compromise')}>{row.usable}</td>
+                  <td className={cn('px-2 py-2 text-right align-top font-mono', row.missing > 0 && 'font-semibold text-compromise')}>{row.missing}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className={cn('mt-2 text-xs', variant.lower_bound_met ? 'text-verified' : 'text-compromise')} role="status">
             {variant.lower_bound_met ? 'Lower bound met; this does not prove the papers compile.' : `At least ${variant.total_missing} more families needed.`}
             {variant.objectives.some((row) => row.kind_or_matching_short) && ' Some slots still cannot be filled by distinct families.'}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {proofText(variant.solver)}
           </p>
-          {variant.candidates_may_share_questions && <p className="text-[11px] text-compromise">This policy permits sharing, so the {nf.format(variant.candidates)} candidates are not isolated from one another.</p>}
+          {variant.candidates_may_share_questions && <p className="text-xs text-compromise">This policy permits sharing, so the {nf.format(variant.candidates)} candidates are not isolated from one another.</p>}
         </section>
       ))}
-      <form className="mt-3 grid grid-cols-3 gap-2 border-t pt-3" onSubmit={(e) => { e.preventDefault(); if (variants.length < 4) { setVariants([...variants, { mode: 'isolated', ...draft }]); setProof(null) } }}>
+      <form className="mt-3 grid grid-cols-3 items-end gap-2 border-t pt-3" onSubmit={(e) => { e.preventDefault(); if (variants.length < 4) { setVariants([...variants, { mode: 'isolated', ...draft }]); setProof(null) } }}>
         {([['max_shared_families', 'Shared families'], ['max_shared_instances', 'Shared questions'], ['reserve_count', 'Reserves']] as const).map(([field, label]) => (
-          <div key={field} className="grid gap-1"><Label htmlFor={`plan-${field}`} className="text-[11px]">{label}</Label>
+          <div key={field} className="grid gap-2"><Label htmlFor={`plan-${field}`} className="text-xs leading-tight">{label}</Label>
             <Input id={`plan-${field}`} type="number" min={0} max={field === 'reserve_count' ? 10 : 20} value={draft[field]} onChange={(e) => setDraft({ ...draft, [field]: Number(e.target.value) })} /></div>
         ))}
         <Button type="submit" size="sm" variant="outline" className="col-span-3" disabled={variants.length >= 4}>Compare this policy</Button>
