@@ -1,2 +1,0 @@
-studio map and draft: TimeoutError: locator.click: Timeout 8000ms exceeded.
-studio approve: TimeoutError: locator.click: Timeout 8000ms exceeded.
