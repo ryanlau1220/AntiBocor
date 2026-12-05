@@ -40,6 +40,20 @@ describe('prepared reviews', () => {
     const changed = { ...role, facts: role.facts.map((f, i) => i ? f : { ...f, detail: f.detail + ' ' }) }
     expect(await preparedReview(changed)).toBeNull()
   })
+  it('reuses prepared priorities when positive reference counts vary without changing their decision categories', async () => {
+    const audit = roleOf(entries.find(e => e.role === 'audit')!)
+    const impact = roleOf(entries.find(e => e.role === 'impact')!)
+    expect(await preparedReview({ ...audit, facts: audit.facts.map(f => f.id === 'fairness' ? { ...f, detail: f.detail.replace('13 advisory', '12 advisory') } : f) })).toMatchObject({ source: 'prepared-ai' })
+    expect(await preparedReview({ ...impact, facts: impact.facts.map(f => f.id === 'related' ? { ...f, detail: f.detail.replace('760 candidates', '1,160 candidates') } : f) })).toMatchObject({ source: 'prepared-ai' })
+  })
+  it('rejects profiles when a decision-relevant count crosses zero or reserve eligibility changes', async () => {
+    const audit = roleOf(entries.find(e => e.role === 'audit')!)
+    const impact = roleOf(entries.find(e => e.role === 'impact')!)
+    const recovery = roleOf(entries.find(e => e.role === 'recovery')!)
+    expect(await preparedReview({ ...audit, facts: audit.facts.map(f => f.id === 'fairness' ? { ...f, detail: f.detail.replace('13 advisory', '0 advisory') } : f) })).toBeNull()
+    expect(await preparedReview({ ...impact, facts: impact.facts.map(f => f.id === 'related' ? { ...f, detail: f.detail.replace('760 candidates', '0 candidates') } : f) })).toBeNull()
+    expect(await preparedReview({ ...recovery, facts: recovery.facts.map(f => f.id === 'reserve' ? { ...f, detail: f.detail.replace('2 eligible', '1 eligible') } : f) })).toBeNull()
+  })
   it('leave a specialist on service findings when no entry matches', async () => {
     const facts = { audit: [], forensics: [], impact: [], recovery: [{ id: 'reserve', label: 'Other', detail: 'Other' }] }
     expect(await coordinate(buildRoles(facts))).toEqual({})

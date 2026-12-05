@@ -49,10 +49,33 @@ export async function hashInput(input: unknown) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(input)))), b => b.toString(16).padStart(2, '0')).join('')
 }
 export type PreparedEntry = { role: RoleId; model: string; digest: string; contract: number; inputHash: string; createdAt: string; input: ReturnType<typeof reviewInput>; review: Pick<AgentReview, 'focus' | 'supporting' | 'action'> }
+/** Prepared reviews select fact IDs, never numeric claims. Match only known service-generated
+ * facts by their decision-relevant categories; all other wording remains an exact match.
+ * Exact inference caches continue to use the complete, unmodified input. */
+function decisionProfile(input: ReturnType<typeof reviewInput>) {
+  const bucket = (value: string, multiple: boolean) => {
+    const count = Number(value.replaceAll(',', ''))
+    return count === 0 ? 'zero' : multiple && count === 1 ? 'one' : multiple ? 'multiple' : 'positive'
+  }
+  const facts = input.facts.map(fact => {
+    let { label, detail } = fact
+    if (input.role === 'audit' && fact.id === 'papers') detail = detail.replace(/^(\d+) compiled forms under a shared blueprint\.$/, (_, n) => `${bucket(n, true)} compiled forms under a shared blueprint.`)
+    if (input.role === 'audit' && fact.id === 'fairness') detail = detail.replace(/^(\d+) advisory flags; difficulty is not empirically calibrated\.$/, (_, n) => `${bucket(n, false)} advisory flags; difficulty is not empirically calibrated.`)
+    if (input.role === 'impact' && fact.id === 'affected') {
+      label = label.replace(/^([\d,]+) potentially affected$/, (_, n) => `${bucket(n, false)} potentially affected`)
+      detail = detail.replace(/^(\d+) centres depend on the selected exposure\.$/, (_, n) => `${bucket(n, true)} centres depend on the selected exposure.`)
+    }
+    if (input.role === 'impact' && fact.id === 'related') detail = detail.replace(/^([\d,]+) candidates in related exposure; not counted as confirmed\.$/, (_, n) => `${bucket(n, false)} candidates in related exposure; not counted as confirmed.`)
+    if (input.role === 'recovery' && fact.id === 'reserve') detail = detail.replace(/^(\d+) eligible independent reserves; (\d+) question families excluded; ([\d,]+) candidates would sit a different paper\.$/, (_, eligible, excluded, candidates) => `${bucket(eligible, true)} eligible independent reserves; ${bucket(excluded, false)} question families excluded; ${bucket(candidates, false)} candidates would sit a different paper.`)
+    return { ...fact, label, detail }
+  })
+  return { ...input, facts }
+}
 export async function preparedReview(role: Role): Promise<AgentReview | null> {
-  const inputHash = await hashInput(reviewInput(role))
-  const item = (prepared as PreparedEntry[]).find(x => x.inputHash === inputHash && x.contract === PROMPT_CONTRACT_VERSION)
-  return item && validateReview(role, item.review) ? { ...item.review, source: 'prepared-ai', model: item.model } : null
+  const profile = canonical(decisionProfile(reviewInput(role)))
+  const item = (prepared as PreparedEntry[]).find(x => x.role === role.id && x.contract === PROMPT_CONTRACT_VERSION && canonical(decisionProfile(x.input)) === profile)
+  return item && await hashInput(item.input) === item.inputHash && validateReview(role, item.review)
+    ? { ...item.review, source: 'prepared-ai', model: item.model } : null
 }
 async function cacheKey(role: Role) {
   return `antibocor:incident-review:v${PROMPT_CONTRACT_VERSION}:${ARTIFACT.revision}:${await hashInput(reviewInput(role))}`
