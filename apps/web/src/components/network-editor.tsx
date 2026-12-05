@@ -1,4 +1,5 @@
-import { FileSpreadsheet, LockKeyhole, Plus, Trash2, Upload } from 'lucide-react'
+import { BatchIcon, CentreIcon, NetworkSheetIcon, RemoveIcon, ReserveIcon, VaultIcon } from '@/components/icons'
+import { Spinner } from '@/components/ui/spinner'
 import { useId, useRef, useState } from 'react'
 import type { Batch, Centre, CsvError, Network, NetworkPreview, StorageSite } from '@/client'
 import { DataTable, DocumentSheet, StatusStamp } from '@/components/paper'
@@ -10,6 +11,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 import { useLocale, useT, type Locale } from '@/lib/i18n'
 import { sampleFile } from '@/lib/samples'
 import { cn } from '@/lib/utils'
+import { NativeSelect } from '@/components/ui/native-select'
 
 /** The editable network: sites, the batches each vault holds, and the centres sitting each batch. */
 export type EditableNetwork = {
@@ -51,7 +53,7 @@ export function validateNetwork(network: EditableNetwork, locale: Locale = 'en')
     else if (kind !== 'vault') push(batch.id || tr('New batch', 'Kelompok baharu'), tr(`Batch ${batch.id || '(new)'} must sit at a vault, not the reserve store`, `Kelompok ${batch.id || '(baharu)'} memerlukan bilik kebal, bukan stor simpanan`))
     if (!batch.centres.length) push(batch.id || tr('New batch', 'Kelompok baharu'), tr(`Batch ${batch.id || '(new)'} needs at least one centre`, `Kelompok ${batch.id || '(baharu)'} memerlukan sekurang-kurangnya satu pusat`))
     for (const centre of batch.centres) {
-      const where = `${batch.id || tr('(new batch)', '(kelompok baharu)')} · ${centre.id || tr('(new centre)', '(pusat baharu)')}`
+      const where = `${batch.id || tr('(new batch)', '(kelompok baharu)')}, ${centre.id || tr('(new centre)', '(pusat baharu)')}`
       if (!centre.id) push(where, tr('A centre needs an id', 'Pusat memerlukan ID'))
       else if (!IDENTIFIER.test(centre.id)) push(where, tr(`Centre id "${centre.id}" may only use letters, digits, ".", "_" and "-"`, `ID pusat "${centre.id}" hanya boleh mengandungi huruf, nombor, ".", "_" dan "-"`))
       else if (seen.centre.has(centre.id)) push(where, tr(`Duplicate centre id "${centre.id}"`, `ID pusat "${centre.id}" berulang`))
@@ -146,8 +148,8 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
     <div className="space-y-6">
       <DocumentSheet
         title={tr('Storage sites', 'Lokasi simpanan')}
-        folio={locale === 'ms' ? `${network.storage_sites.length} lokasi · 1 stor simpanan` : `${network.storage_sites.length} ${network.storage_sites.length === 1 ? 'site' : 'sites'} · 1 reserve store`}
-        actions={<Button variant="outline" size="sm" onClick={addSite}><Plus aria-hidden="true" /> {tr('Add site', 'Tambah lokasi')}</Button>}
+        folio={<><span>{locale === 'ms' ? `${network.storage_sites.length} lokasi` : `${network.storage_sites.length} ${network.storage_sites.length === 1 ? 'site' : 'sites'}`}</span><span>{locale === 'ms' ? '1 stor simpanan' : '1 reserve store'}</span></>}
+        actions={<Button variant="outline" size="sm" onClick={addSite}><VaultIcon aria-hidden="true" /> {tr('Add site', 'Tambah lokasi')}</Button>}
       >
         <DataTable label={tr('Storage sites', 'Lokasi simpanan')}>
           <TableHeader>
@@ -156,7 +158,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
               <TableHead className="w-[26%] min-w-32">{tr('Name', 'Nama')}</TableHead>
               <TableHead className="w-[16%] min-w-28">{tr('Kind', 'Jenis')}</TableHead>
               <TableHead className="w-[22%] min-w-28">{tr('Region', 'Wilayah')}</TableHead>
-              <TableHead className="w-[18%] min-w-36">{tr('Batches held', 'Kelompok disimpan')}</TableHead>
+              <TableHead className="w-[18%] min-w-36 text-right">{tr('Batches held', 'Kelompok disimpan')}</TableHead>
               <TableHead className="w-10" aria-label={tr('Remove', 'Buang')} />
             </TableRow>
           </TableHeader>
@@ -167,26 +169,28 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 <TableCell><CellInput value={site.name} label={`${tr('Name of', 'Nama bagi')} ${site.id || tr('storage site', 'lokasi simpanan')}`} onChange={(name) => setSite(index, { name })} /></TableCell>
                 <TableCell>
                   <Label className="sr-only" htmlFor={`kind-${index}`}>{tr('Kind of', 'Jenis bagi')} {site.id || tr('storage site', 'lokasi simpanan')}</Label>
-                  <select
+                  <NativeSelect
                     id={`kind-${index}`}
-                    className="h-8 w-full min-w-28 rounded-md border border-input bg-transparent px-2 text-sm"
+                    className="min-w-28"
                     value={site.kind}
                     onChange={(e) => setSite(index, { kind: e.target.value as StorageSite['kind'] })}
                   >
                     <option value="vault">{tr('Vault', 'Bilik kebal')}</option>
                     <option value="reserve_store">{tr('Reserve store', 'Stor simpanan')}</option>
-                  </select>
+                  </NativeSelect>
                 </TableCell>
                 <TableCell><CellInput value={site.region} label={`${tr('Region of', 'Wilayah bagi')} ${site.name || site.id}`} onChange={(region) => setSite(index, { region })} /></TableCell>
                 <TableCell>
-                  <span className="text-sm tabular-nums text-ink-soft">
-                    {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><LockKeyhole className="inline size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
-                  </span>
-                  {site.id === reserveSiteId && <StatusStamp tone="neutral" className="ml-2"><LockKeyhole aria-hidden="true" /> {tr('Reserve', 'Simpanan')}</StatusStamp>}
+                  <div className="flex items-center justify-end gap-2">
+                    {site.id === reserveSiteId && <StatusStamp tone="neutral"><ReserveIcon aria-hidden="true" /> {tr('Reserve', 'Simpanan')}</StatusStamp>}
+                    <span className="text-sm tabular-nums text-ink-soft">
+                      {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><ReserveIcon className="inline size-4" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
+                    </span>
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label={`${tr('Remove', 'Buang')} ${site.name || site.id}`} disabled={network.storage_sites.length <= 1} onClick={() => removeSite(index)}>
-                    <Trash2 aria-hidden="true" />
+                    <RemoveIcon aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -197,15 +201,15 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
           <p className="text-xs text-muted-foreground">
             {reserve
               ? <>{tr('The reserve store', 'Stor simpanan')} <span className="font-mono">{reserve.id}</span> {tr('holds sealed papers apart from every batch. Exactly one site must be the reserve store.', 'menyimpan kertas dimeterai berasingan daripada semua kelompok. Tepat satu lokasi mestilah stor simpanan.')}</>
-              : tr("No reserve store yet — set one site's kind to Reserve store.", 'Tiada stor simpanan — tetapkan jenis satu lokasi sebagai Stor simpanan.')}
+              : tr("No reserve store yet. Set one site's kind to Reserve store.", 'Tiada stor simpanan — tetapkan jenis satu lokasi sebagai Stor simpanan.')}
           </p>
         </div>
       </DocumentSheet>
 
       <DocumentSheet
         title={tr('Batches & centres', 'Kelompok dan pusat')}
-        folio={locale === 'ms' ? `${network.batches.length} kelompok · ${totalCandidates(network).toLocaleString('ms-MY')} calon` : `${network.batches.length} ${network.batches.length === 1 ? 'batch' : 'batches'} · ${totalCandidates(network).toLocaleString('en-MY')} candidates`}
-        actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><Plus aria-hidden="true" /> {tr('Add batch', 'Tambah kelompok')}</Button>}
+        folio={<><span>{locale === 'ms' ? `${network.batches.length} kelompok` : `${network.batches.length} ${network.batches.length === 1 ? 'batch' : 'batches'}`}</span><span>{locale === 'ms' ? `${totalCandidates(network).toLocaleString('ms-MY')} calon` : `${totalCandidates(network).toLocaleString('en-MY')} candidates`}</span></>}
+        actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><BatchIcon aria-hidden="true" /> {tr('Add batch', 'Tambah kelompok')}</Button>}
       >
         <DataTable label={tr('Batches and centres', 'Kelompok dan pusat')}>
           <TableHeader>
@@ -213,7 +217,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
               <TableHead className="w-[16%] min-w-28">ID</TableHead>
               <TableHead className="w-[22%] min-w-32">{tr('Name', 'Nama')}</TableHead>
               <TableHead className="w-[18%] min-w-32">{tr('Vault', 'Bilik kebal')}</TableHead>
-              <TableHead className="min-w-64">{tr('Centres', 'Pusat')}</TableHead>
+              <TableHead className="min-w-[26rem]">{tr('Centres', 'Pusat')}</TableHead>
               <TableHead className="w-24 text-right">{tr('Total', 'Jumlah')}</TableHead>
               <TableHead className="w-10" aria-label={tr('Remove', 'Buang')} />
             </TableRow>
@@ -225,38 +229,38 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 <TableCell><CellInput value={batch.name} label={`${tr('Name of', 'Nama bagi')} ${batch.id || tr('batch', 'kelompok')}`} onChange={(name) => setBatch(index, { name })} /></TableCell>
                 <TableCell>
                   <Label className="sr-only" htmlFor={`vault-${index}`}>{tr('Vault of', 'Bilik kebal bagi')} {batch.id || tr('batch', 'kelompok')}</Label>
-                  <select
+                  <NativeSelect
                     id={`vault-${index}`}
-                    className="h-8 w-full min-w-32 rounded-md border border-input bg-transparent px-2 text-sm"
+                    className="min-w-32"
                     value={batch.storage_site_id}
                     onChange={(e) => setBatch(index, { storage_site_id: e.target.value })}
                   >
                     {vaultOptions.length
                       ? vaultOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
                       : <option value={batch.storage_site_id}>{batch.storage_site_id || tr('No vault yet', 'Tiada bilik kebal')}</option>}
-                  </select>
+                  </NativeSelect>
                 </TableCell>
-                <TableCell className="max-w-md whitespace-normal">
-                  <ul className="space-y-1.5">
+                <TableCell className="whitespace-normal">
+                  <ul className="space-y-2">
                     {batch.centres.map((centre, centreIndex) => (
-                      <li key={centre.id || `centre-${centreIndex}`} className="grid grid-cols-[1fr_1.4fr_5.5rem_auto] items-center gap-1.5">
+                      <li key={centre.id || `centre-${centreIndex}`} className="grid grid-cols-[7rem_minmax(0,1fr)_6rem_2.5rem] items-center gap-2">
                         <CellInput value={centre.id} label={`${tr('Id of', 'ID bagi')} ${centre.name || tr('centre', 'pusat')}`} onChange={(id) => setCentre(index, centreIndex, { id })} />
                         <CellInput value={centre.name} label={`${tr('Name of', 'Nama bagi')} ${centre.id || tr('centre', 'pusat')}`} onChange={(name) => setCentre(index, centreIndex, { name })} />
                         <Input
                           type="number"
                           min={0}
-                          className="h-8 tabular-nums"
+                          className="h-10 tabular-nums"
                           aria-label={`${tr('Candidates at', 'Calon di')} ${centre.name || centre.id}`}
                           value={centre.candidate_count}
                           onChange={(e) => setCentre(index, centreIndex, { candidate_count: e.target.value === '' ? 0 : Number(e.target.value) })}
                         />
-                        <Button variant="ghost" size="icon-xs" aria-label={`${tr('Remove centre', 'Buang pusat')} ${centre.name || centre.id}`} onClick={() => removeCentre(index, centreIndex)}>
-                          <Trash2 aria-hidden="true" />
+                        <Button variant="ghost" size="icon-sm" aria-label={`${tr('Remove centre', 'Buang pusat')} ${centre.name || centre.id}`} onClick={() => removeCentre(index, centreIndex)}>
+                          <RemoveIcon aria-hidden="true" />
                         </Button>
                       </li>
                     ))}
                     <li>
-                      <Button variant="ghost" size="xs" onClick={() => addCentre(index)}><Plus aria-hidden="true" /> {tr('Add centre', 'Tambah pusat')}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => addCentre(index)}><CentreIcon aria-hidden="true" /> {tr('Add centre', 'Tambah pusat')}</Button>
                     </li>
                   </ul>
                 </TableCell>
@@ -265,7 +269,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label={`${tr('Remove batch', 'Buang kelompok')} ${batch.name || batch.id}`} onClick={() => removeBatch(index)}>
-                    <Trash2 aria-hidden="true" />
+                    <RemoveIcon aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -282,11 +286,11 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
       </DocumentSheet>
 
       {problems.length > 0 && (
-        <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+        <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="eyebrow mb-2">{tr('Resolve before saving', 'Selesaikan sebelum menyimpan')}</p>
           <ul className="space-y-1 text-sm text-compromise">
             {problems.map((p, i) => (
-              <li key={i} className="font-mono text-xs"><span className="font-sans text-compromise">{p.row}</span> — {p.message}</li>
+              <li key={i} className="font-mono text-xs"><span className="font-sans text-compromise">{p.row}</span> <span className="text-ink-soft">{p.message}</span></li>
             ))}
           </ul>
         </div>
@@ -301,7 +305,7 @@ function CellInput({ value, label, onChange }: { value: string; label: string; o
     <Input
       value={value}
       aria-label={label}
-      className="h-8 border-transparent bg-transparent px-1.5 focus-visible:border-input"
+      className="h-10 border-transparent bg-transparent px-2 focus-visible:border-input"
       onChange={(e) => onChange(e.target.value)}
     />
   )
@@ -355,7 +359,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
   return (
     <DocumentSheet
       title={tr('Import from CSV', 'Import daripada CSV')}
-      folio={<SampleButton label={t.sample.network} icon={FileSpreadsheet} disabled={disabled} onClick={async () => previewFile(await sampleFile('/api/network-csv/sample'))} />}
+      folio={<SampleButton label={t.sample.network} icon={NetworkSheetIcon} disabled={disabled} onClick={async () => previewFile(await sampleFile('/api/network-csv/sample'))} />}
     >
       <div className="px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -374,7 +378,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             }}
           />
           <Button variant="outline" size="sm" disabled={disabled || pending} onClick={() => fileInput.current?.click()}>
-            <Upload aria-hidden="true" /> {pending ? tr('Checking…', 'Menyemak…') : tr('Choose CSV file', 'Pilih fail CSV')}
+            {pending ? <Spinner /> : <NetworkSheetIcon aria-hidden="true" />} {pending ? tr('Checking', 'Menyemak…') : tr('Choose CSV file', 'Pilih fail CSV')}
           </Button>
           {fileName && <span className="font-mono text-xs text-ink-soft" role="status">{pending ? tr('Reading', 'Membaca') : tr('Checked', 'Disemak')}: {fileName}</span>}
         </div>
@@ -385,7 +389,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
 
         {preview && (
           <div className="mt-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 border-t pt-4">
               <SummaryCount label={tr('Storage sites', 'Lokasi simpanan')} value={preview.storage_sites} />
               <SummaryCount label={tr('Batches', 'Kelompok')} value={preview.batches} />
               <SummaryCount label={tr('Centres', 'Pusat')} value={preview.centres} />
@@ -393,9 +397,9 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             </div>
 
             {errors.length > 0 ? (
-              <div role="alert" className="rounded border border-compromise/40 bg-compromise-soft px-4 py-3">
-                <p className="eyebrow mb-2 text-compromise">{errors.length} {locale === 'ms' ? 'masalah — tiada perubahan digunakan' : `${errors.length === 1 ? 'problem' : 'problems'} — nothing has been applied`}</p>
-                <ul className="space-y-1 text-sm text-compromise">
+              <div role="alert" className="rounded border border-compromise/40 bg-compromise-soft p-4">
+                <p className="eyebrow mb-2 text-compromise">{errors.length} {locale === 'ms' ? 'masalah — tiada perubahan digunakan' : `${errors.length === 1 ? 'problem' : 'problems'}, nothing has been applied`}</p>
+                <ul className="min-w-0 space-y-2 text-sm text-compromise">
                   {errors.map((e, i) => <CsvErrorRow key={i} error={e} />)}
                 </ul>
               </div>
@@ -418,17 +422,17 @@ function SummaryCount({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <p className="numeral text-2xl text-ink">{value.toLocaleString('en-MY')}</p>
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
     </div>
   )
 }
 
 function CsvErrorRow({ error }: { error: CsvError }) {
   const { locale } = useLocale()
-  const where = [error.row !== null ? `${locale === 'ms' ? 'baris' : 'row'} ${error.row}` : null, error.field].filter(Boolean).join(' · ')
+  const where = [error.row !== null ? `${locale === 'ms' ? 'baris' : 'row'} ${error.row}` : null, error.field].filter(Boolean).join(', ')
   return (
-    <li className="font-mono text-xs">
-      {where && <span className="font-sans font-semibold">{where} — </span>}
+    <li className="font-mono text-xs [overflow-wrap:anywhere]">
+      {where && <span className="font-sans font-semibold">{where}: </span>}
       <span lang="en">{error.message}</span>
     </li>
   )

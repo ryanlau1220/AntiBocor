@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, nf, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { NativeSelect } from '@/components/ui/native-select'
 
 /** Solves two hypothetical policies using the current inventory; no result is issued. */
 export function PolicyComparisonPanel({ scenario }: { scenario: Scenario }) {
@@ -21,7 +22,7 @@ export function PolicyComparisonPanel({ scenario }: { scenario: Scenario }) {
     {open && <div className="mt-4 space-y-3">
       <p className="text-xs text-ink-soft">{t.policyNote}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div><Label htmlFor="policy-mode">{t.paperMode}</Label><select id="policy-mode" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={candidate.mode} onChange={(e) => update({ mode: e.target.value as Policy['mode'] })}><option value="isolated">{t.isolatedVariants}</option><option value="shared">{t.sharedPaper}</option></select></div>
+        <div><Label htmlFor="policy-mode">{t.paperMode}</Label><NativeSelect id="policy-mode" className="mt-1" value={candidate.mode} onChange={(e) => update({ mode: e.target.value as Policy['mode'] })}><option value="isolated">{t.isolatedVariants}</option><option value="shared">{t.sharedPaper}</option></NativeSelect></div>
         {([['reserve_count', t.reservesField, 10], ['max_shared_families', t.sharedFamilies, 20], ['max_shared_instances', t.sharedQuestions, 20]] as const).map(([key, label, max]) => <div key={key}><Label htmlFor={`policy-${key}`}>{label}</Label><Input id={`policy-${key}`} className="mt-1" type="number" min={0} max={max} value={candidate[key]} onChange={(e) => update({ [key]: Number(e.target.value) })} /></div>)}
       </div>
       <Button type="button" disabled={comparison.isPending} onClick={() => comparison.mutate()}>{comparison.isPending ? t.solvingPolicies : t.comparePolicies}</Button>

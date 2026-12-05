@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CalendarClock, CircleCheck, Download, CircleHelp, FileText, Plus, TriangleAlert } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
@@ -13,10 +13,11 @@ import { IncidentTimeline } from '@/components/recovery-timeline'
 import { TimingStamp } from '@/components/incident-evidence'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
-import { RecoverIcon, stageIcons } from '@/components/icons'
-import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
+import { ApprovalIcon, PaperIcon, RecoverIcon, RefusalIcon, ReplacementIcon, ReserveIcon, ResitIcon, ScopeIcon, UncertainIcon, stageIcons } from '@/components/icons'
+import { DocumentSheet, Meta, Rule, StatusStamp } from '@/components/paper'
 import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { api, batchOf, nf, paperName, reasonText, scopeLabel, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { mytSitting } from '@/lib/recovery'
@@ -43,11 +44,11 @@ function Recovery() {
     <>
       <PageTitle icon={stageIcons.recover} title={t.pages.recovery} />
       {!incident ? (
-        <EmptyState title={t.recoveryUx.none} action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>{t.recoveryUx.goForensics}</Link></Button>} />
+        <EmptyState icon={stageIcons.recover} title={t.recoveryUx.none} action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>{t.recoveryUx.goForensics}</Link></Button>} />
       ) : (
         <>
           {confirmed.length > 1 && (
-            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}>{i.evidence[0].filename} · {i.status}</Button>)}</div>
+            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}><Meta>{i.evidence[0].filename}{i.status}</Meta></Button>)}</div>
           )}
           <IncidentRecovery key={`${incident.id}-${incident.status}-${incident.included?.length ?? 0}`} incident={incident} scenario={data} />
         </>
@@ -66,14 +67,14 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
   return (
     <div className="space-y-6">
       <IncidentTimeline incident={incident} scenario={scenario} />
-      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><Download aria-hidden="true" /> {r.download}</a></Button>
+      <Button asChild size="sm" variant="outline"><a href={`/api/incidents/${incident.id}/report`} download><ClipboardCheck aria-hidden="true" /> {r.download}</a></Button>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="stamp border-compromise text-compromise">{scopeLabel(incident, scenario)}</span>
-            {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><Plus aria-hidden="true" className="size-3" />{itemLabel(scenario, item)}</span>)}
+            {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><ScopeIcon aria-hidden="true" className="size-3" />{itemLabel(scenario, item)}</span>)}
             <TimingStamp incident={incident} />
-            <span className="text-sm text-ink-soft">{sat ? r.sat : r.notSat} · {incident.timing.first_seen_at ? r.firstSeen(formatMyt(incident.timing.first_seen_at)) : r.firstSeenUnknown}</span>
+            <span className="text-sm text-ink-soft"><Meta>{sat ? r.sat : r.notSat}{incident.timing.first_seen_at ? r.firstSeen(formatMyt(incident.timing.first_seen_at)) : r.firstSeenUnknown}</Meta></span>
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>
@@ -82,9 +83,9 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
             <Containment impact={impact} />
             <table className="mt-4 w-full text-sm">
               <caption className="sr-only">{ms ? 'Pusat terjejas' : 'Affected centres'}</caption>
-              <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Pusat' : 'Centre'}</th><th className="pb-1 font-normal">{ms ? 'Kumpulan' : 'Batch'}</th><th className="pb-1 text-right font-normal">{ms ? 'Calon' : 'Candidates'}</th></tr></thead>
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Pusat' : 'Centre'}</th><th className="pb-1 font-normal">{ms ? 'Kumpulan' : 'Batch'}</th><th className="pb-1 text-right font-normal">{ms ? 'Calon' : 'Candidates'}</th></tr></thead>
               <tbody>
-                {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-1.5">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
+                {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-2">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
                 {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">{ms ? 'Tiada pusat menduduki kertas dengan kandungan ini.' : 'No centre sits a paper with this content.'}</td></tr>}
               </tbody>
             </table>
@@ -94,19 +95,19 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
       </div>
       {impact.related.length > 0 && <RelatedExposure incident={incident} scenario={scenario} editable={!applied} />}
       <CumulativeExposurePanel scenario={scenario} />
-      <details className="rounded-lg border bg-card p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-ink">{ms ? 'Graf kebergantungan daripada manifes' : 'Dependency graph from the manifest'}</summary>
+      <details className="paper-sheet p-5">
+        <summary className="min-h-10 cursor-pointer text-sm font-semibold text-ink">{ms ? 'Graf kebergantungan daripada manifes' : 'Dependency graph from the manifest'}</summary>
         <div className="mt-3"><DependencyGraph scenario={scenario} impact={impact} /></div>
       </details>
       {applied ? <Resolution plan={applied} scenario={scenario} /> : sat ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <ResitScope incident={incident} />
           <ReplacementOption incident={incident} scenario={scenario} variant="resit" />
         </div>
       ) : (
         <>
           <RecoveryComparison incident={incident} />
-          <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
             <ReserveOption incident={incident} scenario={scenario} />
             <ReplacementOption incident={incident} scenario={scenario} variant="replacement" />
             <ReplacementOption incident={incident} scenario={scenario} variant="reschedule" />
@@ -135,9 +136,9 @@ function RelatedExposure({ incident, scenario, editable }: { incident: Incident;
   }
   return (
     <div className="rounded-lg border border-dashed border-uncertain bg-uncertain-soft/40 p-5">
-      <p className="eyebrow mb-2 flex items-center gap-1.5 text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> {ms ? 'Pendedahan berkaitan yang belum pasti' : 'Uncertain related exposure'}</p>
+      <p className="eyebrow mb-2 flex items-center gap-2 text-uncertain"><UncertainIcon aria-hidden="true" className="size-3.5" /> {ms ? 'Pendedahan berkaitan yang belum pasti' : 'Uncertain related exposure'}</p>
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Sebab' : 'Reason'}</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">{ms ? 'Kertas' : 'Papers'}</th><th className="pb-1 text-right font-normal">{ms ? 'Calon' : 'Candidates'}</th>{editable && <th className="pb-1"><span className="sr-only">{ms ? 'Keputusan' : 'Decision'}</span></th>}</tr></thead>
+        <thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Sebab' : 'Reason'}</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">{ms ? 'Kertas' : 'Papers'}</th><th className="pb-1 text-right font-normal">{ms ? 'Calon' : 'Candidates'}</th>{editable && <th className="pb-1"><span className="sr-only">{ms ? 'Keputusan' : 'Decision'}</span></th>}</tr></thead>
         <tbody>
           {incident.impact!.related.map((item) => (
             <tr key={`${item.type}:${item.id}`} className="border-t border-uncertain/30">
@@ -145,7 +146,7 @@ function RelatedExposure({ incident, scenario, editable }: { incident: Incident;
               <td className="py-2 pr-3 text-ink-soft">{itemLabel(scenario, item)}</td>
               <td className="py-2 pr-3 text-ink-soft">{item.form_ids.map((id) => paperName(scenario, id)).join(', ')}</td>
               <td className="py-2 pr-3 text-right font-mono text-xs text-uncertain">+{nf.format(item.candidate_count)} {ms ? 'calon, tidak dikira' : 'candidates, not counted'}</td>
-              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><Plus aria-hidden="true" /> {ms ? 'Masukkan dalam skop disahkan' : 'Include in confirmed scope'}</Button></td>}
+              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><ScopeIcon aria-hidden="true" /> {ms ? 'Masukkan dalam skop disahkan' : 'Include in confirmed scope'}</Button></td>}
             </tr>
           ))}
         </tbody>
@@ -199,22 +200,22 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
             return (
               <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', picked && 'border-uncertain bg-uncertain-soft/50')}>
                 <input type={needed === 1 ? 'radio' : 'checkbox'} name="reserve" checked={picked} disabled={busy || (!picked && needed > 1 && affirmed.length >= needed)} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
-                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · {ms ? 'disimpan di' : 'held at'} {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">{ms ? 'Tiada soalan atau keluarga yang sama dengan kandungan terdedah.' : 'Shares no question or family with the exposure.'}</span>
-                  {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
+                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span>, {ms ? 'disimpan di' : 'held at'} {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">{ms ? 'Tiada soalan atau keluarga yang sama dengan kandungan terdedah.' : 'Shares no question or family with the exposure.'}</span>
+                  {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><UncertainIcon aria-hidden="true" className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
               </label>
             )
           })}
-          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{chosen.reason}</p>}
+          {chosen && chosen.status !== 'reserve_available' && <p className="rounded-md bg-compromise-soft p-3 text-sm text-compromise"><RefusalIcon aria-hidden="true" className="mr-1 inline size-4" />{chosen.reason}</p>}
           {chosen?.status === 'reserve_available' && <AssignmentChanges plan={chosen} scenario={scenario} />}
           {chosen?.status === 'reserve_available' && <AssumptionChecklist required={chosen.required_assumptions} value={assumptions} onChange={setAssumptions} />}
           <Button disabled={chosen?.status !== 'reserve_available' || missing(chosen.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => {
             await api(`/recovery-plans/${chosen!.id}/apply`, { assumptions })
             toast.success(ms ? 'Kertas simpanan diaktifkan untuk pusat terjejas' : 'Reserve activated for the affected centres')
             await refresh()
-          })}><CircleCheck aria-hidden="true" /> {ms ? 'Aktifkan kertas simpanan' : 'Activate reserve'}</Button>
+          })}><ReserveIcon aria-hidden="true" /> {ms ? 'Aktifkan kertas simpanan' : 'Activate reserve'}</Button>
         </div>
       ) : (
-        <p className="mt-4 rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{check.reason}</p>
+        <p className="mt-4 rounded-md bg-compromise-soft p-3 text-sm text-compromise"><RefusalIcon aria-hidden="true" className="mr-1 inline size-4" />{check.reason}</p>
       )}
     </div>
   )
@@ -265,10 +266,10 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
       <p className="font-display text-xl text-ink">{text.title}</p>
       {!plan && <>
         {sitting && <div className="mt-4 grid gap-3">
-          <div><SampleButton label={t.sample.sitting} icon={CalendarClock} disabled={!scenario.compilation} onClick={() => { const resit = sampleResit(scenario.compilation!.blueprint.sitting.ends_at); setResitStart(resit.start); setResitEnd(resit.end) }} /></div>
-          <label className="grid gap-1 text-sm">{text.field} {ms ? 'kod kertas' : 'paper code'}<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">{text.field} {ms ? 'mula (waktu Malaysia)' : 'start (Malaysia time)'}<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">{text.field} {ms ? 'tamat (waktu Malaysia)' : 'end (Malaysia time)'}<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
+          <div><SampleButton label={t.sample.sitting} icon={ResitIcon} disabled={!scenario.compilation} onClick={() => { const resit = sampleResit(scenario.compilation!.blueprint.sitting.ends_at); setResitStart(resit.start); setResitEnd(resit.end) }} /></div>
+          <label className="grid gap-2 text-sm">{text.field} {ms ? 'kod kertas' : 'paper code'}<Input value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
+          <label className="grid gap-2 text-sm">{text.field} {ms ? 'mula (waktu Malaysia)' : 'start (Malaysia time)'}<Input type="datetime-local" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
+          <label className="grid gap-2 text-sm">{text.field} {ms ? 'tamat (waktu Malaysia)' : 'end (Malaysia time)'}<Input type="datetime-local" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
         </div>}
         <Button className="mt-4" variant="outline" disabled={busy || (sitting && (!resitCode.trim() || !resitStart || !resitEnd))} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, sitting ? { sitting: mytSitting(resitCode, resitStart, resitEnd) } : {})))}>{text.preview}</Button>
       </>}
@@ -276,7 +277,7 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
         <div className="mt-4 space-y-3">
           <AssignmentChanges plan={plan} scenario={scenario} />
           <AssumptionChecklist required={plan.required_assumptions} value={assumptions} onChange={setAssumptions} />
-          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success(text.done); await refresh() })}><CircleCheck aria-hidden="true" /> {text.apply}</Button>
+          <Button disabled={missing(plan.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => { await api(`/recovery-plans/${plan.id}/apply`, { assumptions }); toast.success(text.done); await refresh() })}><ApprovalIcon aria-hidden="true" /> {text.apply}</Button>
         </div>
       )}
       {plan && plan.status !== 'recompilation_available' && (
@@ -301,7 +302,7 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   return (
     <div className="space-y-5">
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
-        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />{ms ? 'Selesai' : 'Resolved'} · {plan.kind}</p>
+        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />{ms ? 'Selesai' : 'Resolved'}: {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{ms ? resolvedMs[plan.kind] : resolved[plan.kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">{ms ? 'Kertas terdahulu dan sejarahnya disimpan. Kertas akan datang mengecualikan pendedahan ini. Pencetakan dan penghantaran kekal tanggungjawab pihak berkuasa.' : "The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility."}</p>
         <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight aria-hidden="true" /></Link></Button>
@@ -329,12 +330,12 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
               </div>
               <p className="mt-2 font-mono text-xs">
                 <span className="text-compromise line-through">{paperName(scenario, a.superseded_form_id)}</span>
-                <ArrowRight className="mx-1 inline size-3" aria-label={ms ? 'digantikan oleh' : 'superseded by'} />
+                <ReplacementIcon className="mx-1 inline size-3.5" aria-label={ms ? 'digantikan oleh' : 'superseded by'} />
                 <span className="text-verified">{paperName(scenario, next)}</span>
               </p>
-              {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
+              {change && <p className="mt-1 font-mono text-xs text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
               <div className="mt-3 flex gap-2">
-                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> {ms ? 'Kertas baharu' : 'New paper'}</a></Button>
+                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><PaperIcon aria-hidden="true" /> {ms ? 'Kertas baharu' : 'New paper'}</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">{ms ? 'Skema pemarkahan' : 'Marking scheme'}</a></Button>
               </div>
             </li>

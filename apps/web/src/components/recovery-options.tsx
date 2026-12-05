@@ -1,9 +1,10 @@
-import { Scale, Timer } from 'lucide-react'
+import { ReplacementIcon, ResitIcon } from '@/components/icons'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DocumentSheet, Empty, StatusStamp } from '@/components/paper'
 import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { api, nf, type Incident, type RecoveryOption, type RecoveryOptions } from '@/lib/api'
 import { assumptionLabels } from '@/lib/assumptions'
 import { useLocale, useT } from '@/lib/i18n'
@@ -42,10 +43,10 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
     }
   }
   const input = (label: string, value: string, onChange: (value: string) => void) => (
-    <label className="grid gap-1 text-sm">
+    <label className="grid gap-2 text-sm">
       {label}
-      <input type="number" min={0} max={720} step="any" className="h-9 w-40 rounded-md border bg-background px-3" value={value} onChange={(e) => { onChange(e.target.value); setResult(null) }} />
-      <span className="text-[11px] text-muted-foreground">{ms ? 'dimasukkan pengguna' : 'user-entered'}</span>
+      <Input type="number" min={0} max={720} step="any" className="w-40" value={value} onChange={(e) => { onChange(e.target.value); setResult(null) }} />
+      <span className="text-xs text-muted-foreground">{ms ? 'dimasukkan pengguna' : 'user-entered'}</span>
     </label>
   )
   return (
@@ -54,8 +55,8 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
         <div className="flex flex-wrap items-end gap-4">
           {input(ms ? 'Tempoh penghantaran simpanan (jam)' : 'Reserve delivery lead time (hours)', reserveLead, setReserveLead)}
           {input(ms ? 'Tempoh pencetakan dan penghantaran (jam)' : 'Printing and delivery lead time (hours)', replacementLead, setReplacementLead)}
-          <SampleButton label={t.sample.leadTimes} icon={Timer} onClick={() => { setReserveLead('6'); setReplacementLead('48'); setResult(null) }} />
-          <Button variant="outline" disabled={busy} onClick={() => void compare()}><Scale aria-hidden="true" /> {ms ? 'Bandingkan pilihan' : 'Compare options'}</Button>
+          <div className="flex items-center gap-4 pb-6"><SampleButton label={t.sample.leadTimes} icon={ResitIcon} onClick={() => { setReserveLead('6'); setReplacementLead('48'); setResult(null) }} />
+          <Button variant="outline" disabled={busy} onClick={() => void compare()}><ReplacementIcon aria-hidden="true" /> {ms ? 'Bandingkan pilihan' : 'Compare options'}</Button></div>
         </div>
         {result && <>
           <p className="text-sm text-ink-soft">{result.recommendation_reason}</p>
@@ -74,23 +75,23 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
               </thead>
               <tbody className="align-top">
                 <tr className="border-t">
-                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">{ms ? 'Ketersediaan' : 'Availability'}</th>
+                  <th scope="row" className="py-2 text-left text-xs font-normal text-muted-foreground">{ms ? 'Ketersediaan' : 'Availability'}</th>
                   {result.options.map((o) => <td key={o.kind} className="py-2 pr-3">{o.available ? <span className="text-verified">{ms ? 'Tersedia' : 'Available'}</span> : <span className="text-compromise">{o.disabled_reason}</span>}</td>)}
                 </tr>
                 <tr className="border-t">
-                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">{ms ? 'Semakan pengendali' : 'Operator checks'}</th>
+                  <th scope="row" className="py-2 text-left text-xs font-normal text-muted-foreground">{ms ? 'Semakan pengendali' : 'Operator checks'}</th>
                   {result.options.map((o) => <td key={o.kind} className="py-2 pr-3"><ul className="space-y-1 text-xs text-ink-soft">{o.required_assumptions.map((name) => <li key={name}>{assumptionLabels[name]}</li>)}</ul></td>)}
                 </tr>
                 <tr className="border-t">
-                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">{ms ? 'Masa' : 'Timings'}</th>
+                  <th scope="row" className="py-2 text-left text-xs font-normal text-muted-foreground">{ms ? 'Masa' : 'Timings'}</th>
                   {result.options.map((o) => (
                     <td key={o.kind} className="py-2 pr-3">
-                      <ul className="space-y-1 text-xs">{o.timings.map((t) => <li key={t.label}><span className="text-ink">{t.label}: {when(t)}</span> {t.source !== 'recorded' && <span className="text-muted-foreground">· {timingSourceLabel(t.source)}</span>}</li>)}</ul>
+                      <ul className="space-y-1 text-xs">{o.timings.map((t) => <li key={t.label}><span className="text-ink">{t.label}: {when(t)}</span> {t.source !== 'recorded' && <span className="text-muted-foreground">({timingSourceLabel(t.source)})</span>}</li>)}</ul>
                     </td>
                   ))}
                 </tr>
                 <tr className="border-t">
-                  <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">{ms ? 'Kesan pendedahan' : 'Exposure impact'}</th>
+                  <th scope="row" className="py-2 text-left text-xs font-normal text-muted-foreground">{ms ? 'Kesan pendedahan' : 'Exposure impact'}</th>
                   {result.options.map((o) => (
                     <td key={o.kind} className="py-2 pr-3">
                       <ul className="space-y-1 text-xs text-ink-soft">

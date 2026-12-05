@@ -12,7 +12,7 @@ function describe(table: RenderedTable) {
 
 function DataTable({ table }: { table: RenderedTable }) {
   return (
-    <table className="w-full border-collapse text-[13px]">
+    <table className="w-full border-collapse text-sm">
       <caption className="sr-only">{describe(table)}</caption>
       <thead>
         <tr className="border-b border-border-strong bg-muted/40 text-left">
@@ -50,8 +50,8 @@ function BarChart({ table }: { table: RenderedTable }) {
           return (
             <g key={row.label.en}>
               <rect x={x} y={PLOT + 16 - heights[index]} width={BAR} height={heights[index]} className="fill-compromise-soft stroke-compromise" strokeWidth={1} />
-              <text x={x + BAR / 2} y={PLOT + 12 - heights[index]} textAnchor="middle" className="fill-ink font-mono text-[10px]">{values[index]}</text>
-              <text x={x + BAR / 2} y={PLOT + 30} textAnchor="middle" className="fill-ink-soft text-[9px]">{row.label.ms}</text>
+              <text x={x + BAR / 2} y={PLOT + 12 - heights[index]} textAnchor="middle" className="fill-ink font-mono text-xs">{values[index]}</text>
+              <text x={x + BAR / 2} y={PLOT + 30} textAnchor="middle" className="fill-ink-soft text-xs">{row.label.ms}</text>
             </g>
           )
         })}
@@ -73,7 +73,7 @@ export function StructuredBody({ table, parts, showAnswer, answer }: { table: Re
               <p className="leading-snug italic text-ink-soft">{part.prompt.en}</p>
               {showAnswer && <p className={cn('font-mono text-xs text-verified')}>{answer(part)}</p>}
             </div>
-            <span className="font-mono text-[10.5px] text-muted-foreground">[{part.marks}]</span>
+            <span className="font-mono text-xs text-muted-foreground">[{part.marks}]</span>
           </li>
         ))}
       </ol>

@@ -1,4 +1,6 @@
+import { stageIcons } from '@/components/icons'
 import { createFileRoute } from '@tanstack/react-router'
+import { Spinner } from '@/components/ui/spinner'
 import { useQueryClient } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -8,7 +10,7 @@ import { DraftEditor, editOf, formOf } from '@/components/draft-editor'
 import { objectiveCount, FamilyLibrary, ObjectiveCard, SourcePanel } from '@/components/studio-left'
 import { ApprovalActions, RevisionHistory, SourceCitations, ValidationEvidence } from '@/components/studio-evidence'
 import { DraftPreview } from '@/components/studio-preview'
-import { stageIcons } from '@/components/icons'
+
 import { Loading, PageTitle } from '@/components/page'
 import { RecoveryReturn } from '@/components/recovery-return'
 import { SplitPane } from '@/components/split-pane'
@@ -101,6 +103,7 @@ function Studio() {
     setSurface(null)
     setSelectedId(id)
   }
+  const hasEvidence = Boolean(draft) || data.drafts.length > 0
   return (
     <>
       <PageTitle icon={stageIcons.author} title={t.pages.studio} />
@@ -111,7 +114,7 @@ function Studio() {
         ))}
       </div>
       <div className="mt-6">
-        <SplitPane label={t.split.studio} columns="minmax(0,0.95fr) minmax(0,1.25fr) minmax(0,0.9fr)" panes={[
+        <SplitPane label={t.split.studio} columns={hasEvidence ? 'minmax(0,0.95fr) minmax(0,1.25fr) minmax(0,0.9fr)' : 'minmax(0,1fr) minmax(0,1.3fr)'} panes={[
           { id: 'sources', title: s.curriculum, content: (
             <section className="space-y-4" aria-label={s.curriculumSources}>
               <SourcePanel scenario={data} />
@@ -127,22 +130,22 @@ function Studio() {
                   <div><p className="eyebrow">{s.draftModel}</p><p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title[locale]}</p></div>
                 </div>
                 <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                  <div className="grid min-w-0 gap-1.5 sm:col-span-2"><Label htmlFor="studio-runtime">{t.ai.authoring.model}</Label><Select value={runtime} onValueChange={(value) => setRuntime(value as 'ollama' | 'browser')} disabled={running}>
+                  <div className="grid min-w-0 gap-2 sm:col-span-2"><Label htmlFor="studio-runtime">{t.ai.authoring.model}</Label><Select value={runtime} onValueChange={(value) => setRuntime(value as 'ollama' | 'browser')} disabled={running}>
                     <SelectTrigger id="studio-runtime" aria-label={t.ai.authoring.model}><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="ollama">{t.ai.authoring.server}</SelectItem><SelectItem value="browser">{t.ai.authoring.browser}</SelectItem></SelectContent>
                   </Select></div>
-                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-source">{s.source}</Label><Select value={source} onValueChange={setSourceId} disabled={running}>
+                  <div className="grid min-w-0 gap-2"><Label htmlFor="studio-source">{s.source}</Label><Select value={source} onValueChange={setSourceId} disabled={running}>
                     <SelectTrigger id="studio-source" aria-label={s.source} className="min-w-0 w-full bg-card [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
                     <SelectContent>{data.sources.map((s) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}</SelectContent>
                   </Select></div>
-                  <div className="grid min-w-0 gap-1.5"><Label htmlFor="studio-format">{s.format}</Label><Select value={format} onValueChange={(value) => setFormat(value as 'numeric' | 'multiple_choice')} disabled={running}>
+                  <div className="grid min-w-0 gap-2"><Label htmlFor="studio-format">{s.format}</Label><Select value={format} onValueChange={(value) => setFormat(value as 'numeric' | 'multiple_choice')} disabled={running}>
                     <SelectTrigger id="studio-format" aria-label={s.format} className="min-w-0 w-full bg-card [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="numeric">{s.numeric}</SelectItem><SelectItem value="multiple_choice">{s.multiple}</SelectItem></SelectContent>
                   </Select></div>
-                  <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="studio-brief">{s.brief} <span className="font-normal text-ink-soft">({s.optional})</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={running} placeholder={s.briefPlaceholder} className="min-h-16 resize-y bg-card" /></div>
+                  <div className="grid gap-2 sm:col-span-2"><Label htmlFor="studio-brief">{s.brief} <span className="font-normal text-ink-soft">({s.optional})</span></Label><Textarea id="studio-brief" maxLength={200} value={brief} onChange={(event) => setBrief(event.target.value)} disabled={running} placeholder={s.briefPlaceholder} className="min-h-16 resize-y bg-card" /></div>
                 </div>
-                <Button size="lg" className="mt-4" disabled={running || (runtime === 'browser' && ai.status !== 'ready' && ai.status !== 'cancelled')} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); if (runtime === 'browser') void draftInBrowser(); else void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}><Sparkles aria-hidden="true" /> {running ? s.drafting : s.draft}</Button>
-                {running && <Button type="button" variant="outline" className="mt-4 ml-2" onClick={() => { if (runtime === 'browser') { browserAbort.current?.abort(); setBrowserRun((current) => ({ ...current, stage: t.ai.authoring.cancelling })) } else cancel() }}>{s.cancel}</Button>}
+                <div className="mt-4 flex flex-wrap items-center gap-3"><Button size="lg" disabled={running || (runtime === 'browser' && ai.status !== 'ready' && ai.status !== 'cancelled')} onClick={() => { setSelectedId(undefined); setSurface(null); const text = brief.trim(); if (runtime === 'browser') void draftInBrowser(); else void start({ objective_id: focus, source_id: source, format, ...(text ? { brief: text } : {}) }) }}>{running ? <Spinner /> : <Sparkles aria-hidden="true" />} {running ? s.drafting : s.draft}</Button>
+                {running && <Button type="button" variant="outline" size="lg" onClick={() => { if (runtime === 'browser') { browserAbort.current?.abort(); setBrowserRun((current) => ({ ...current, stage: t.ai.authoring.cancelling })) } else cancel() }}>{s.cancel}</Button>}</div>
                 {runtime === 'browser' && browserRun.stage && <p role="status" className="mt-3 text-sm text-ink-soft">{browserRun.stage}</p>}
                 {runtime === 'browser' && browserRun.error && <Alert variant="destructive" className="mt-3"><AlertDescription>{browserRun.error}</AlertDescription></Alert>}
               </div>
@@ -153,6 +156,7 @@ function Studio() {
               {draft && revision?.family && <DraftPreview key={editKey} draft={draft} edit={currentEdit} />}
             </section>
           ) },
+          ...(hasEvidence ? [
           { id: 'evidence', title: s.evidence, content: (
             <section className="space-y-4" aria-label={s.validation}>
               {draft ? (
@@ -164,7 +168,8 @@ function Studio() {
                 </>
               ) : <DraftList drafts={data.drafts} selectedId={selectedId} onSelect={select} />}
             </section>
-          ) },
+          ) }
+          ] : []),
         ]} />
       </div>
     </>
@@ -187,7 +192,7 @@ function DraftList({ drafts, selectedId, onSelect }: { drafts: Draft[]; selected
               <button type="button" aria-current={d.id === selectedId} onClick={() => onSelect(d.id)}
                 className="flex w-full items-center justify-between gap-3 rounded-md px-5 py-2 text-left text-sm transition-colors hover:bg-muted/60">
                 <span className="min-w-0 truncate text-ink">{current.family?.stem.en ?? current.validation.checks.find((c) => !c.passed)?.detail ?? d.brief}</span>
-                <span className="font-mono text-[11px] text-muted-foreground">v{current.version}</span>
+                <span className="font-mono text-xs text-muted-foreground">v{current.version}</span>
               </button>
             </li>
           )

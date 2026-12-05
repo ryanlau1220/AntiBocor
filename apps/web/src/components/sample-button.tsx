@@ -1,4 +1,6 @@
-import { FileText, Image, LoaderCircle, type LucideIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { EvidenceIcon, MessageIcon } from '@/components/icons'
+import { Spinner } from '@/components/ui/spinner'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -17,7 +19,7 @@ export function SampleButton({ label, icon: Icon, onClick, disabled, showLabel =
     <Tooltip>
       <TooltipTrigger asChild>
         <Button type="button" variant="ghost" size={showLabel ? 'sm' : 'icon-sm'} aria-label={label} disabled={disabled || pending} onClick={() => void click()}>
-          {pending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Icon aria-hidden="true" />}
+          {pending ? <Spinner /> : <Icon aria-hidden="true" />}
           {showLabel && label}
         </Button>
       </TooltipTrigger>
@@ -31,8 +33,8 @@ export function EvidenceSamples({ onFile, disabled }: { onFile: (file: File) => 
   const t = useT()
   return (
     <>
-      <SampleButton label={t.sample.photo} icon={Image} showLabel disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/cropped-question'))} />
-      <SampleButton label={t.sample.message} icon={FileText} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/retyped-message'))} />
+      <SampleButton label={t.sample.photo} icon={EvidenceIcon} showLabel disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/cropped-question'))} />
+      <SampleButton label={t.sample.message} icon={MessageIcon} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/retyped-message'))} />
     </>
   )
 }

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Download, ListChecks } from 'lucide-react'
+import { Meta } from '@/components/paper'
+import { FileCheck, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import type { FairnessFlag, Overlap, QuestionProfile, ValidationReport } from '@/client'
 import { Badge } from '@/components/ui/badge'
@@ -21,9 +22,11 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
   const part = (check: FairnessFlag['check'], text: string) => <span className={cn('whitespace-nowrap', mark(check))}>{text}</span>
   return (
     <>
-      {part('operations', `${ops} ops`)} · {part('shown_values', `${shown} values`)} · {part('answer_magnitude', `${digits}-digit`)}
-      {flagged.includes('cognitive_level') && <> · {part('cognitive_level', [...new Set(questions.map((q) => q.cognitive_level))].join(' + '))}</>}
-      {(choice || flagged.includes('kind')) && <span className={cn('ml-1.5 rounded border border-current px-1 text-[9.5px]', mark('kind'))}>{choice ? 'MCQ' : structured ? 'Structured' : 'Written'}</span>}
+      <Meta>
+        {part('operations', `${ops} ops`)}{part('shown_values', `${shown} values`)}{part('answer_magnitude', `${digits}-digit`)}
+        {flagged.includes('cognitive_level') && part('cognitive_level', [...new Set(questions.map((q) => q.cognitive_level))].join(' + '))}
+      </Meta>
+      {(choice || flagged.includes('kind')) && <span className={cn('ml-1.5 rounded border border-current px-1 text-xs', mark('kind'))}>{choice ? 'MCQ' : structured ? 'Structured' : 'Written'}</span>}
     </>
   )
 }
@@ -31,7 +34,7 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
 export function FlagList({ flags, scenario }: { flags: FairnessFlag[]; scenario: Scenario }) {
   return (
     <ul className="grid gap-x-6 gap-y-1 text-xs text-compromise sm:grid-cols-2">
-      {flags.map((f) => <li key={`${f.check}-${f.objective_id}`}>{objectiveTitle(scenario, f.objective_id)} · {f.detail}</li>)}
+      {flags.map((f) => <li key={`${f.check}-${f.objective_id}`}><Meta>{objectiveTitle(scenario, f.objective_id)}{f.detail}</Meta></li>)}
     </ul>
   )
 }
@@ -44,14 +47,14 @@ export function ValidationReportDialog({ formId, scenario }: { formId: string; s
   const report = useQuery({ queryKey: ['validation', formId], queryFn: () => api<ValidationReport>(endpoint), enabled: open, retry: false })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="ghost" size="sm"><ListChecks aria-hidden="true" /> {v.open}</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="outline" size="sm"><ListChecks aria-hidden="true" /> {v.open}</Button></DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{v.title(paperName(scenario, formId))}</DialogTitle></DialogHeader>
         {report.isError ? <p role="alert" className="text-sm text-compromise">{report.error.message}</p>
           : report.data ? <ValidationBody report={report.data} scenario={scenario} />
           : <p className="text-sm text-muted-foreground">{v.checking}</p>}
         <DialogFooter>
-          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><Download aria-hidden="true" /> {v.download}</a></Button>
+          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><FileCheck aria-hidden="true" /> {v.download}</a></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -72,7 +75,7 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
       </div>
       <section>
         <p className="eyebrow mb-1">{v.overlap}</p>
-        <Table className="font-mono text-[11px]">
+        <Table className="font-mono text-xs">
           <TableHeader>
             <TableRow><TableHead>{v.paper}</TableHead><TableHead>{v.families(report.max_shared_families)}</TableHead><TableHead>{v.questions(report.max_shared_instances)}</TableHead></TableRow>
           </TableHeader>
@@ -89,8 +92,8 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
       </section>
       <section className="space-y-2">
         <p className="eyebrow">{v.structure}</p>
-        <ol className="space-y-1 font-mono text-[11px]">
-          {report.profile.questions.map((q, n) => <li key={q.instance_id}>{v.marksOf(n + 1, objectiveTitle(scenario, q.objective_id), q.marks)} · <Structure questions={[q]} flagged={report.flags.filter((f) => f.objective_id === q.objective_id).map((f) => f.check)} /></li>)}
+        <ol className="space-y-1 font-mono text-xs">
+          {report.profile.questions.map((q, n) => <li key={q.instance_id}>{v.marksOf(n + 1, objectiveTitle(scenario, q.objective_id), q.marks)} <Structure questions={[q]} flagged={report.flags.filter((f) => f.objective_id === q.objective_id).map((f) => f.check)} /></li>)}
         </ol>
         {report.flags.length > 0 && <FlagList flags={report.flags} scenario={scenario} />}
       </section>

@@ -16,3 +16,4 @@ playwright-report/
 .worktrees/
 .agents/
 tmp/
+.agents/tasks/*/screenshots/

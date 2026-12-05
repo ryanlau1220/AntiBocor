@@ -1,10 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Meta } from '@/components/paper'
 import { useEffect, useState } from 'react'
 import type { SimulationImpact, SimulationResult, SimulationScope, SiteAnalysis } from '@/client'
 import { Button } from '@/components/ui/button'
 import { PolicyComparisonPanel } from '@/components/policy-comparison'
 import { api, nf, paperName, questionLabel, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
+import { NativeSelect } from '@/components/ui/native-select'
 
 /** A what-if never creates an incident or changes the issued assignments. */
 export function ResilienceLab({ scenario }: { scenario: Scenario }) {
@@ -34,13 +37,13 @@ export function ResilienceLab({ scenario }: { scenario: Scenario }) {
           : [...new Map(forms.flatMap((form) => form.instances.map((item) => [item.id, { id: item.id, label: questionLabel(scenario, item.id) }] as const))).values()]
   const stale = simulate.data && (simulate.data.compilation_id !== scenario.state?.compilation_id || simulate.data.view_version !== scenario.state?.version)
   if (!scenario.active) return null
-  return <section id="resilience-lab" className="paper-sheet mt-6 scroll-mt-4 p-5" aria-labelledby="resilience-title">
+  return <section id="resilience-lab" className="paper-sheet scroll-mt-4 p-5" aria-labelledby="resilience-title">
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3"><h2 id="resilience-title" className="font-display text-title-3 font-medium text-ink">{t.title}</h2></div>
-    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(220px,1fr)_minmax(0,1.4fr)]">
-      <div className="space-y-3"><label className="block text-sm font-medium" htmlFor="simulation-type">{t.hypothetical}</label>
-        <select id="simulation-type" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={type} onChange={(e) => { setType(e.target.value as SimulationScope['type']); setIds([]); simulate.reset() }}>{(Object.keys(t.scopeTypes) as (keyof typeof t.scopeTypes)[]).map((kind) => <option key={kind} value={kind}>{t.scopeTypes[kind]}</option>)}</select>
-        <fieldset className="max-h-52 space-y-2 overflow-auto"><legend className="sr-only">{t.selectItems}</legend>{options.map((option) => <label key={option.id} className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ids.includes(option.id)} disabled={!ids.includes(option.id) && ids.length >= 10} onChange={(e) => { setIds(e.target.checked ? [...ids, option.id] : ids.filter((id) => id !== option.id)); simulate.reset() }} /><span>{option.label}</span></label>)}{!options.length && <p className="text-sm text-muted-foreground">{t.noItems}</p>}</fieldset>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={checkReplacement} onChange={(e) => { setCheckReplacement(e.target.checked); simulate.reset() }} /> {t.checkReplacement}</label>
+    <div className={cn('mt-4 grid gap-6', (simulate.data || simulate.isError) && 'lg:grid-cols-[minmax(220px,1fr)_minmax(0,1.4fr)]')}>
+      <div className="max-w-xl space-y-4"><label className="block text-sm font-medium" htmlFor="simulation-type">{t.hypothetical}</label>
+        <NativeSelect id="simulation-type"  value={type} onChange={(e) => { setType(e.target.value as SimulationScope['type']); setIds([]); simulate.reset() }}>{(Object.keys(t.scopeTypes) as (keyof typeof t.scopeTypes)[]).map((kind) => <option key={kind} value={kind}>{t.scopeTypes[kind]}</option>)}</NativeSelect>
+        <fieldset className="max-h-52 space-y-2 overflow-auto"><legend className="sr-only">{t.selectItems}</legend>{options.map((option) => <label key={option.id} className="flex min-h-10 items-center gap-3 text-sm"><input type="checkbox" checked={ids.includes(option.id)} disabled={!ids.includes(option.id) && ids.length >= 10} onChange={(e) => { setIds(e.target.checked ? [...ids, option.id] : ids.filter((id) => id !== option.id)); simulate.reset() }} /><span>{option.label}</span></label>)}{!options.length && <p className="text-sm text-muted-foreground">{t.noItems}</p>}</fieldset>
+        <label className="flex min-h-10 items-center gap-3 text-sm"><input type="checkbox" checked={checkReplacement} onChange={(e) => { setCheckReplacement(e.target.checked); simulate.reset() }} /> {t.checkReplacement}</label>
         <Button type="button" disabled={!ids.length || simulate.isPending} onClick={() => simulate.mutate(ids.map((id) => ({ type, id })))}>{simulate.isPending ? t.calculating : t.calculate}</Button>
       </div>
       <div aria-live="polite">{simulate.isError && <p role="alert" className="text-sm text-compromise">{simulate.error.message}</p>}{stale && <p className="text-sm text-compromise">{t.stale}</p>}{simulate.data && !stale && <div className="grid gap-4 sm:grid-cols-2"><Impact title={t.currentPapers} impact={simulate.data.current} />{simulate.data.shared_baseline ? <Impact title={t.sharedBaseline} impact={simulate.data.shared_baseline} /> : <p className="text-sm text-ink-soft">{simulate.data.shared_baseline_reason}</p>}{simulate.data.replacement && <p className="border-t pt-2 text-sm sm:col-span-2">{t.replacement(simulate.data.replacement.reason)}</p>}</div>}</div>
@@ -54,5 +57,5 @@ export function ResilienceLab({ scenario }: { scenario: Scenario }) {
 
 export function Impact({ title, impact }: { title: string; impact: SimulationImpact }) {
   const t = useT().resilience
-  return <div className="border-t-2 border-ink pt-2"><h3 className="font-display text-lg">{title}</h3><p className="numeral mt-2 text-3xl text-ink">{nf.format(impact.affected_candidate_count)}</p><p className="text-xs text-ink-soft">{t.ofCandidates(nf.format(impact.total_candidate_count))}</p><p className="mt-2 text-xs text-ink-soft">{t.outsideRecorded(nf.format(impact.outside_recorded_exposure))} · {t.uncertainRelated(nf.format(impact.uncertain_related_candidate_count))}</p><p className="mt-2 text-xs">{impact.required_reserves ? t.reserves(impact.eligible_reserve_ids.length, impact.required_reserves) : t.noPrimary}</p></div>
+  return <div className="border-t-2 border-ink pt-2"><h3 className="font-display text-lg">{title}</h3><p className="numeral mt-2 text-3xl text-ink">{nf.format(impact.affected_candidate_count)}</p><p className="text-xs text-ink-soft">{t.ofCandidates(nf.format(impact.total_candidate_count))}</p><p className="mt-2 text-xs text-ink-soft"><Meta><span>{t.outsideRecorded(nf.format(impact.outside_recorded_exposure))}</span><span>{t.uncertainRelated(nf.format(impact.uncertain_related_candidate_count))}</span></Meta></p><p className="mt-2 text-xs">{impact.required_reserves ? t.reserves(impact.eligible_reserve_ids.length, impact.required_reserves) : t.noPrimary}</p></div>
 }

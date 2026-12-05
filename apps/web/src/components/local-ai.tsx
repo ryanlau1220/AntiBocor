@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
+import { RefusalIcon } from '@/components/icons'
 import { useEffect } from 'react'
 import { StatusStamp } from '@/components/paper'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -26,12 +27,12 @@ export function LocalAiStatus() {
   const busy = ai.status === 'downloading' || ai.status === 'loading' || ai.status === 'generating'
   if (!busy && ai.status !== 'failed' && ai.status !== 'unsupported') return null
   const tone = ai.status === 'failed' ? 'compromise' : 'neutral'
-  const icon = ai.status === 'failed' ? CircleAlert : undefined
+  const icon = ai.status === 'failed' ? RefusalIcon : undefined
   return (
     <Link to="/studio" search={{ objective: undefined }} className="flex min-w-0 items-center gap-2 rounded-sm" data-testid="local-ai-status">
       <span role="status">
         <StatusStamp tone={tone} icon={icon}>
-          {busy && <LoaderCircle aria-hidden="true" className="size-3 animate-spin motion-reduce:animate-none" />}
+          {busy && <Spinner className="size-3" />}
           {label}
         </StatusStamp>
       </span>
@@ -53,7 +54,7 @@ export function LocalAiPanel() {
     <section aria-labelledby="local-ai-title" className="paper-sheet p-5" data-testid="local-ai-panel">
       <p className="eyebrow">{p.eyebrow}</p>
       <h2 id="local-ai-title" className="font-display text-xl text-ink">{p.title}</h2>
-      <p className="mt-1 font-mono text-[11px] text-ink-soft">{p.modelLine(formatGigabytes(ARTIFACT.downloadBytes))}</p>
+      <p className="mt-1 font-mono text-xs text-ink-soft">{p.modelLine(formatGigabytes(ARTIFACT.downloadBytes))}</p>
       <p aria-live="polite" className="mt-3 text-sm font-medium text-ink">{ai.status === 'downloading' ? t.ai.status.downloading(known) : t.ai.status[ai.status]}</p>
       {ai.status === 'unsupported' && ai.unsupported && <p className="mt-1 text-sm text-ink-soft">{p.unsupported[ai.unsupported]}</p>}
       {ai.error && <Alert variant="destructive" className="mt-3"><AlertDescription>{p.errors[ai.error.code]}</AlertDescription></Alert>}
@@ -62,7 +63,7 @@ export function LocalAiPanel() {
           {known !== null
             ? <Progress value={known} aria-label={p.progress} />
             : <p className="text-sm text-ink-soft">{p.unknownTotal}</p>}
-          {ai.progressText && <p className="truncate font-mono text-[11px] text-ink-soft">{ai.progressText}</p>}
+          {ai.progressText && <p className="truncate font-mono text-xs text-ink-soft">{ai.progressText}</p>}
         </div>
       )}
       <div className="mt-4 flex flex-wrap gap-2">

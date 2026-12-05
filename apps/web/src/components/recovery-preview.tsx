@@ -1,6 +1,5 @@
-import { ArrowRight, FileText } from 'lucide-react'
-import { LeakIcon } from '@/components/icons'
-import { DocumentSheet, StatusStamp } from '@/components/paper'
+import { LeakIcon, PdfIcon, ReplacementIcon } from '@/components/icons'
+import { DocumentSheet, Meta, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { batchOf, objectiveTitle, paperName, type Plan, type QuestionChange, type Scenario } from '@/lib/api'
 import { previewCounts } from '@/lib/recovery'
@@ -26,20 +25,20 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
                 <p className="font-display text-lg font-medium text-ink">{batchOf(scenario, p.batch_id)?.name ?? p.batch_id}</p>
                 <p className="font-mono text-xs">
                   <span className="text-compromise">{paperName(scenario, p.before_form_id)}</span>
-                  <ArrowRight className="mx-1 inline size-3" aria-label={ms ? 'akan digantikan dengan' : 'would be replaced by'} />
+                  <ReplacementIcon className="mx-1 inline size-3.5" aria-label={ms ? 'akan digantikan dengan' : 'would be replaced by'} />
                   <span className="text-verified">{paperName(scenario, p.after_form_id)}</span>
                 </p>
               </div>
               <table className="w-full text-sm">
                 <caption className="sr-only">{ms ? 'Soalan sebelum dan selepas' : 'Questions before and after'}</caption>
-                <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Bil.' : 'No.'}</th><th className="pb-1 font-normal">{ms ? 'Objektif' : 'Objective'}</th><th className="pb-1 text-right font-normal">{ms ? 'Markah' : 'Marks'}</th><th className="pb-1 pl-3 font-normal">{ms ? 'Perubahan' : 'Change'}</th></tr></thead>
+                <thead><tr className="text-left text-xs text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Bil.' : 'No.'}</th><th className="pb-1 font-normal">{ms ? 'Objektif' : 'Objective'}</th><th className="pb-1 text-right font-normal">{ms ? 'Markah' : 'Marks'}</th><th className="pb-1 pl-3 font-normal">{ms ? 'Perubahan' : 'Change'}</th></tr></thead>
                 <tbody>
                   {p.questions.map((q) => (
                     <tr key={q.number} className="border-t">
-                      <td className="py-1.5 font-mono text-xs">{q.number}</td>
-                      <td className="py-1.5 text-ink-soft">{objectiveTitle(scenario, q.objective_id)}</td>
-                      <td className="py-1.5 text-right font-mono text-xs">{q.marks}</td>
-                      <td className="flex flex-wrap gap-1.5 py-1.5 pl-3">
+                      <td className="py-2 font-mono text-xs">{q.number}</td>
+                      <td className="py-2 text-ink-soft">{objectiveTitle(scenario, q.objective_id)}</td>
+                      <td className="py-2 text-right font-mono text-xs">{q.marks}</td>
+                      <td className="flex flex-wrap gap-2 py-2 pl-3">
                         <StatusStamp tone={changeTone[q.change]}>{ms ? ({ retained: 'Dikekalkan', renumbered: 'Keluarga sama, nombor baharu', replaced: 'Digantikan' } as const)[q.change] : changeText[q.change]}</StatusStamp>
                         {q.exposed && <StatusStamp tone="compromise" icon={LeakIcon}>{ms ? 'Terdedah' : 'Exposed'}</StatusStamp>}
                       </td>
@@ -47,10 +46,10 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
                   ))}
                 </tbody>
               </table>
-              <p className="text-xs text-ink-soft">{counts.retained} {ms ? 'dikekalkan' : 'kept'} · {counts.renumbered} {ms ? 'dinomborkan semula' : 'renumbered'} · {counts.replaced} {ms ? 'digantikan' : 'replaced'}</p>
-              <p className="text-xs text-ink-soft">{p.retained_family_ids.length} {ms ? 'keluarga dikekalkan' : 'families kept'} · {p.removed_family_ids.length} {ms ? 'dibuang' : 'removed'} · {p.added_family_ids.length} {ms ? 'ditambah' : 'added'}</p>
+              <p className="text-xs text-ink-soft"><Meta><span>{counts.retained} {ms ? 'dikekalkan' : 'kept'}</span><span>{counts.renumbered} {ms ? 'dinomborkan semula' : 'renumbered'}</span><span>{counts.replaced} {ms ? 'digantikan' : 'replaced'}</span></Meta></p>
+              <p className="text-xs text-ink-soft"><Meta><span>{p.retained_family_ids.length} {ms ? 'keluarga dikekalkan' : 'families kept'}</span><span>{p.removed_family_ids.length} {ms ? 'dibuang' : 'removed'}</span><span>{p.added_family_ids.length} {ms ? 'ditambah' : 'added'}</span></Meta></p>
               <div className="flex gap-2">
-                <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> {ms ? 'PDF kertas' : 'Paper PDF'}</a></Button>
+                <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><PdfIcon aria-hidden="true" /> {ms ? 'PDF kertas' : 'Paper PDF'}</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={pdf(p.after_form_id, 'marking-scheme')} target="_blank" rel="noreferrer">{ms ? 'PDF skema pemarkahan' : 'Marking scheme PDF'}</a></Button>
               </div>
             </div>

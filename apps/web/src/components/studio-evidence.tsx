@@ -3,7 +3,7 @@ import { ArrowRight, GitCompare, Quote, Check, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Draft, RetrievedChunk, Revision, RevisionDiff } from '@/client'
 import { DraftStatus } from '@/components/draft-editor'
-import { DocumentSheet, Empty, Folio, Rule } from '@/components/paper'
+import { DocumentSheet, Empty, Folio, Meta, Rule } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, useAction, type Draft as ApiDraft, type QuestionFamily } from '@/lib/api'
 import { useLocale } from '@/lib/i18n'
@@ -27,15 +27,18 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
           {revision.family && <p className="mt-2 text-xs text-ink-soft">{t.target}: {revision.family.quantities.find((quantity) => quantity.role === 'target')?.label[locale] ?? revision.family.unknown}</p>}
           {typeof intent?.reason === 'string' && <p className="mt-1 text-xs text-ink-soft">{t.interpretation}: {intent.reason}</p>}
         </div>}
-        <p className="mb-3 font-mono text-[11px] text-ink-soft">
-          v{revision.version} · {revision.validation.valid ?? <Empty />} {t.of} {revision.validation.checked ?? <Empty />} {t.instancesValid}
-          {revision.validation.combinations !== null && <> · {revision.validation.combinations} {t.combinations}</>}
+        <p className="mb-3 font-mono text-xs text-ink-soft">
+          <Meta>
+            <span>v{revision.version}</span>
+            <span>{revision.validation.valid ?? <Empty />} {t.of} {revision.validation.checked ?? <Empty />} {t.instancesValid}</span>
+            {revision.validation.combinations !== null && <span>{revision.validation.combinations} {t.combinations}</span>}
+          </Meta>
         </p>
         <ul className="space-y-1">
           {revision.validation.checks.map((check) => (
             <li key={check.name} className={cn('flex items-baseline justify-between gap-3 rounded-sm px-2 py-1 text-sm', check.passed ? 'text-ink-soft' : 'bg-compromise-soft text-compromise')}>
-              <span className="font-mono text-[11px] uppercase">{check.name}</span>
-              <span className={cn('font-mono text-[10px]', check.passed ? 'text-verified' : 'text-compromise')}>{check.passed ? t.pass : t.fail}</span>
+              <span className="font-mono text-xs uppercase">{check.name}</span>
+              <span className={cn('font-mono text-xs', check.passed ? 'text-verified' : 'text-compromise')}>{check.passed ? t.pass : t.fail}</span>
             </li>
           ))}
         </ul>
@@ -51,7 +54,7 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
           <div className="mt-4 space-y-2 border-t pt-3">
             <p className="eyebrow">{t.flags}</p>
             <ul className="space-y-1 text-sm text-uncertain">
-              {(revision.validation.flags ?? []).map((flag) => <li key={`${flag.name}:${flag.detail}`}><span className="font-mono text-[10.5px]">{flag.name}</span> · {flag.detail}</li>)}
+              {(revision.validation.flags ?? []).map((flag) => <li key={`${flag.name}:${flag.detail}`}><span className="font-mono text-xs">{flag.name}</span> {flag.detail}</li>)}
             </ul>
           </div>
         )}
@@ -73,10 +76,12 @@ export function SourceCitations({ chunks, lexicalOnly = false }: { chunks: Retri
       <ol className="divide-y">
         {chunks.map((chunk) => (
           <li key={chunk.chunk_id} className="px-5 py-3">
-            <p className="font-mono text-[10.5px] text-ink-soft">
-              {chunk.heading}
-              {chunk.code && <> · {chunk.code}</>}
-              {chunk.page !== null && <> · p. {chunk.page}</>}
+            <p className="font-mono text-xs text-ink-soft">
+              <Meta>
+                {chunk.heading}
+                {chunk.code}
+                {chunk.page !== null && `p. ${chunk.page}`}
+              </Meta>
             </p>
             <p className="mt-1 text-sm leading-snug text-ink">{chunk.excerpt}</p>
           </li>
@@ -109,11 +114,10 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
             <li key={r.version} className="flex items-baseline justify-between gap-3 text-xs text-ink-soft">
               <span>
                 <button type="button" onClick={() => setBase(r.version)} aria-pressed={r.version === compareBase} title={t.compare}
-                  className={cn('rounded-sm px-1 font-mono text-[11px] hover:bg-muted', r.version === compareBase && 'bg-muted text-ink')}>
+                  className={cn('rounded-sm px-1 font-mono text-xs hover:bg-muted', r.version === compareBase && 'bg-muted text-ink')}>
                   v{r.version}
                 </button>
-                {' '}· {r.author} · {r.validation.passed ? <span className="text-verified">{t.passes}</span> : <span className="text-compromise">{t.fails}</span>}
-                {r.notes.length > 0 && ` · ${r.notes.join('; ')}`}
+                {' '}<Meta>{r.author}{r.validation.passed ? <span className="text-verified">{t.passes}</span> : <span className="text-compromise">{t.fails}</span>}{r.notes.length > 0 && r.notes.join('; ')}</Meta>
               </span>
               <Folio>{r.validation.checks.filter((c) => !c.passed).length} {t.failed}</Folio>
             </li>
@@ -128,7 +132,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
               ? <p className="text-sm text-muted-foreground">{t.noChange}</p>
               : <ul className="space-y-1 text-sm">
                   {diff.data.changes.map((change) => (
-                    <li key={change.field} className="font-mono text-[11px]">
+                    <li key={change.field} className="font-mono text-xs">
                       <span className="text-ink">{change.field}</span>{' '}
                       <span className="text-compromise">− {formatValue(change.before)}</span>{' '}
                       <span className="text-verified">+ {formatValue(change.after)}</span>
@@ -138,7 +142,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
             {diff.data && diff.data.checks.length > 0 && (
               <ul className="mt-2 space-y-0.5">
                 {diff.data.checks.map((change) => (
-                  <li key={change.name} className="font-mono text-[10.5px] text-ink-soft">
+                  <li key={change.name} className="font-mono text-xs text-ink-soft">
                     {change.name}: {formatCheck(change.before, t)} <ArrowRight className="inline size-3 align-[-1px]" aria-hidden="true" /> {formatCheck(change.after, t)}
                   </li>
                 ))}
@@ -154,7 +158,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
 function formatValue(value: unknown) {
   if (value === null || value === undefined) return <Empty />
   const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
-  return text.length > 60 ? `${text.slice(0, 57)}…` : text
+  return <span className="inline-block max-w-[28ch] truncate align-bottom" title={text}>{text}</span>
 }
 
 function formatCheck(value: boolean | null, t: (typeof reviewCopy)[keyof typeof reviewCopy]) {

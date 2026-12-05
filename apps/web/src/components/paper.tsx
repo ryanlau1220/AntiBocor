@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { Minus, X } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { ApprovalIcon, LeakIcon, UncertainIcon } from '@/components/icons'
+import { Children, Fragment, useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
 import { useT } from '@/lib/i18n'
@@ -47,6 +48,7 @@ const stampTones = {
   uncertain: 'border-dashed border-uncertain text-uncertain',
   neutral: 'border-control text-ink-soft',
 }
+const stampIcons: Partial<Record<keyof typeof stampTones, LucideIcon>> = { verified: ApprovalIcon, compromise: LeakIcon, uncertain: UncertainIcon }
 
 /** An empty value cell. */
 export function Empty() {
@@ -54,7 +56,8 @@ export function Empty() {
   return <><Minus aria-hidden="true" className="inline size-3 text-muted-foreground" /><span className="sr-only">{t.states.none}</span></>
 }
 /** A status that always carries visible text, so colour is never the only signal. Uncertain is dashed. */
-export function StatusStamp({ tone, icon: Icon, className, children }: { tone: keyof typeof stampTones; icon?: LucideIcon; className?: string; children: ReactNode }) {
+export function StatusStamp({ tone, icon, className, children }: { tone: keyof typeof stampTones; icon?: LucideIcon; className?: string; children: ReactNode }) {
+  const Icon = icon ?? stampIcons[tone]
   return (
     <span className={cn('stamp', stampTones[tone], className)}>
       {Icon && <Icon aria-hidden="true" className="size-3" />}
@@ -63,8 +66,17 @@ export function StatusStamp({ tone, icon: Icon, className, children }: { tone: k
   )
 }
 
+/** Inline facts set apart by a hairline divider instead of a punctuation mark. Falsy children are skipped. */
+export function Meta({ className, children }: { className?: string; children: ReactNode }) {
+  const items = Children.toArray(children)
+  return (
+    <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-0.5', className)}>
+      {items.map((item, index) => <Fragment key={index}>{index > 0 && <> <span aria-hidden="true" className="h-3 w-px shrink-0 bg-rule" /> </>}{item}</Fragment>)}
+    </span>
+  )
+}
 export function Folio({ children }: { children: ReactNode }) {
-  return <span className="font-mono text-[11px] tabular-nums text-ink-soft">{children}</span>
+  return <Meta className="font-mono text-xs tabular-nums text-ink-soft">{children}</Meta>
 }
 
 export function Rule({ variant = 'hair' }: { variant?: 'hair' | 'double' }) {

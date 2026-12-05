@@ -11,7 +11,7 @@ test('a shared paper reaches every candidate; independent variants contain a lea
   await expect(page.getByText(/reaches all 3,560/)).toBeVisible({ timeout: 30000 })
   await page.getByRole('button', { name: 'Compile isolated variants' }).click()
   await expect(page.getByText(/reaches at most 1,640 of 3,560/)).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText('One leak reaches · Compile isolated variants')).toBeVisible()
+  await expect(page.getByText('One leak reaches').filter({ hasText: 'Compile isolated variants' })).toBeVisible()
 
   await page.getByRole('link', { name: /Compile/ }).first().click()
   await expect(page.getByText('Replay matches')).toBeVisible({ timeout: 30000 })
@@ -47,7 +47,7 @@ test('a recovery replacement in use opens its own validation report', async ({ p
   const card = page.getByRole('article', { name: 'Selangor replacement' })
   await card.getByRole('button', { name: 'Validation' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('heading', { name: 'Validation report · Selangor replacement' })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Validation report: Selangor replacement' })).toBeVisible()
   await expect(dialog.getByText('4 of 4 questions validated')).toBeVisible({ timeout: 30000 })
   await expect(dialog.getByText('Passed', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('download', `${replacement}-validation-report.json`)

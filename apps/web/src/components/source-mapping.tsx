@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Spinner } from '@/components/ui/spinner'
+import { Meta } from '@/components/paper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mapSourceApiSourcesSourceIdMappingPut, type Retrieval, type SourceChunk } from '@/client'
 import { Button } from '@/components/ui/button'
@@ -37,15 +39,15 @@ function Mapping({ sourceId, objectiveId }: { sourceId: string; objectiveId: str
     <Input type="search" aria-label={t.search} placeholder={t.placeholder} value={search} onChange={(e) => setSearch(e.target.value)} />
     {chunks.isPending && <p className="text-sm text-muted-foreground">{t.loading}</p>}
     {chunks.isError && <p role="alert" className="text-sm text-compromise">{chunks.error.message}</p>}
-    <div className="max-h-72 space-y-2 overflow-auto">{visible.map((chunk) => <label key={chunk.chunk_id} className="flex items-start gap-2 border-b pb-2 text-sm">
-      <input type="checkbox" className="mt-1" checked={selected.includes(chunk.chunk_id)} onChange={(e) => setSelection(e.target.checked ? [...selected, chunk.chunk_id] : selected.filter((id) => id !== chunk.chunk_id))} />
-      <span><span className="font-medium text-ink">{chunk.code ? `${chunk.code} · ` : ''}{chunk.heading}</span>{chunk.page && <span className="text-xs text-muted-foreground"> · {t.page} {chunk.page}</span>}<span className="block text-xs text-ink-soft">{chunk.excerpt}</span>{chunk.objective_id && chunk.objective_id !== objectiveId && <span className="block text-xs text-compromise">{t.mappedElsewhere} {chunk.objective_id}{t.moved}</span>}</span>
+    <div className="max-h-72 space-y-2 overflow-auto">{visible.map((chunk) => <label key={chunk.chunk_id} className="flex min-h-10 cursor-pointer items-start gap-3 border-b py-2 text-sm">
+      <input type="checkbox" className="mt-0.5" checked={selected.includes(chunk.chunk_id)} onChange={(e) => setSelection(e.target.checked ? [...selected, chunk.chunk_id] : selected.filter((id) => id !== chunk.chunk_id))} />
+      <span><span className="font-medium text-ink"><Meta>{chunk.code}{chunk.heading}</Meta></span>{chunk.page && <span className="ml-2 text-xs text-muted-foreground">{t.page} {chunk.page}</span>}<span className="line-clamp-2 block text-xs text-ink-soft">{chunk.excerpt}</span>{chunk.objective_id && chunk.objective_id !== objectiveId && <span className="block text-xs text-compromise">{t.mappedElsewhere} {chunk.objective_id}{t.moved}</span>}</span>
     </label>)}{chunks.isSuccess && !visible.length && <p className="text-sm text-muted-foreground">{t.none}</p>}</div>
-    <div className="flex flex-wrap gap-2"><Button size="sm" disabled={mapping.isPending || selection === null} onClick={() => mapping.mutate()}>{mapping.isPending ? t.saving : t.save}</Button><Button variant="outline" size="sm" disabled={preview.isPending || selection !== null} onClick={() => preview.mutate()}>{preview.isPending ? t.checking : t.preview}</Button></div>
+    <div className="flex flex-wrap gap-2"><Button size="sm" disabled={mapping.isPending || selection === null} onClick={() => mapping.mutate()}>{mapping.isPending && <Spinner />}{mapping.isPending ? t.saving : t.save}</Button><Button variant="outline" size="sm" disabled={preview.isPending || selection !== null} onClick={() => preview.mutate()}>{preview.isPending && <Spinner />}{preview.isPending ? t.checking : t.preview}</Button></div>
     {selection !== null && <p className="text-xs text-muted-foreground">{t.saveFirst}</p>}
     {mapping.isError && <p role="alert" className="text-sm text-compromise">{t.failed}</p>}
     {mapping.isSuccess && <p role="status" className="text-sm text-verified">{t.saved}</p>}
     {preview.isError && <p role="alert" className="text-sm text-compromise">{preview.error.message}</p>}
-    {preview.data && <div role="status" className="border-t pt-2 text-sm">{preview.data.abstained ? <p>{preview.data.reason}</p> : <><p>{preview.data.mapped ? t.mapped : t.ranked}</p>{preview.data.reason && <p>{preview.data.reason}</p>}<ul className="mt-2 space-y-2">{preview.data.chunks.map((chunk) => <li key={chunk.chunk_id}><span className="font-medium">{chunk.code ? `${chunk.code} · ` : ''}{chunk.heading}</span><p className="text-xs text-ink-soft">{chunk.excerpt}</p></li>)}</ul></>}</div>}
+    {preview.data && <div role="status" className="border-t pt-2 text-sm">{preview.data.abstained ? <p>{preview.data.reason}</p> : <><p>{preview.data.mapped ? t.mapped : t.ranked}</p>{preview.data.reason && <p>{preview.data.reason}</p>}<ul className="mt-2 space-y-2">{preview.data.chunks.map((chunk) => <li key={chunk.chunk_id}><span className="font-medium"><Meta>{chunk.code}{chunk.heading}</Meta></span><p className="text-xs text-ink-soft">{chunk.excerpt}</p></li>)}</ul></>}</div>}
   </div>
 }

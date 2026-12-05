@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Spinner } from '@/components/ui/spinner'
+import { DistributionIcon, RecordIcon, RefusalIcon, ReserveIcon } from '@/components/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { LockKeyhole, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import type { Network } from '@/client'
@@ -40,7 +41,7 @@ function useSaveNetwork(scenarioId: string) {
     },
     onSuccess: (saved) => {
       const count = nf.format(saved.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0))
-      toast.success(locale === 'ms' ? `Rangkaian disimpan · ${saved.storage_sites.length} lokasi · ${count} calon` : `Network saved · ${saved.storage_sites.length} sites · ${count} candidates`)
+      toast.success(locale === 'ms' ? `Rangkaian disimpan, ${saved.storage_sites.length} lokasi, ${count} calon` : `Network saved, ${saved.storage_sites.length} sites, ${count} candidates`)
       void client.invalidateQueries({ queryKey: ['scenario'] })
     },
   })
@@ -67,20 +68,21 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
   return (
     <>
       <PageTitle
+        icon={DistributionIcon}
         title={tr('Distribution network', 'Rangkaian pengedaran')}
         actions={
           <div className="flex items-center gap-3">
             {dirty && !problems.length && <StatusStamp tone="uncertain">{tr('Unsaved', 'Belum disimpan')}</StatusStamp>}
             <Button size="sm" disabled={issued || problems.length > 0 || save.isPending || !dirty} onClick={saveNetwork}>
-              <Save aria-hidden="true" /> {save.isPending ? tr('Saving…', 'Menyimpan…') : tr('Save network', 'Simpan rangkaian')}
+              {save.isPending ? <Spinner /> : <RecordIcon aria-hidden="true" />} {save.isPending ? tr('Saving', 'Menyimpan…') : tr('Save network', 'Simpan rangkaian')}
             </Button>
           </div>
         }
       />
       {issued && (
-        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
-            <LockKeyhole aria-hidden="true" /> {tr('Papers are issued — the network is locked', 'Kertas telah dikeluarkan — rangkaian dikunci')}
+            <ReserveIcon aria-hidden="true" /> {tr('Papers are issued, so the network is locked', 'Kertas telah dikeluarkan — rangkaian dikunci')}
           </p>
           <p className="mt-1 max-w-prose text-sm text-ink-soft">
             {tr("Issued papers name this network's batches and centres, so it can no longer be changed. Duplicate the scenario to edit a copy of the network instead.", 'Kertas yang telah dikeluarkan merujuk kepada kelompok dan pusat rangkaian ini, jadi rangkaian tidak boleh diubah. Gandakan senario untuk menyunting salinannya.')}
@@ -88,9 +90,9 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
         </div>
       )}
       {locked && !issued && (
-        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
+        <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft p-5">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
-            <LockKeyhole aria-hidden="true" /> {tr('The server refused the change', 'Pelayan menolak perubahan')}
+            <RefusalIcon aria-hidden="true" /> {tr('The server refused the change', 'Pelayan menolak perubahan')}
           </p>
           <p className="mt-1 max-w-prose text-sm text-ink-soft">
             {tr('Papers were issued while you were editing, so the network is locked.', 'Kertas telah dikeluarkan semasa anda menyunting, jadi rangkaian dikunci.')} {save.error instanceof Error ? save.error.message : ''}
@@ -101,7 +103,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
         <div className="space-y-6">
           <NetworkEditor network={network} onChange={setNetwork} problems={problems} reserveSiteId={reserveSiteId} />
         </div>
-        <aside className="space-y-6" aria-label={tr('Network summary and import', 'Ringkasan dan import rangkaian')}>
+        <aside className="space-y-6 xl:sticky xl:top-4 xl:self-start" aria-label={tr('Network summary and import', 'Ringkasan dan import rangkaian')}>
           <DocumentSheet title={tr('Summary', 'Ringkasan')}>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4">
               <SummaryTerm label={tr('Storage sites', 'Lokasi simpanan')} value={network.storage_sites.length} />

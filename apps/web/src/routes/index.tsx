@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { Meta } from '@/components/paper'
 import { Atlas, type Selection } from '@/components/atlas'
 import { AtlasInspector, HeadlineBand } from '@/components/atlas-inspector'
+import { VaultIcon } from '@/components/icons'
 import { Loading, PageTitle } from '@/components/page'
 import { nf, scopeLabel, timeAgo, useAction, useScenario, type Incident } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -23,7 +25,7 @@ function ControlRoom() {
   const latestConfirmed = [...data.incidents].reverse().find((i) => i.scope)
   return (
     <>
-      <PageTitle title={t.pages.controlRoom} />
+      <PageTitle icon={VaultIcon} title={t.pages.controlRoom} />
       <div className="space-y-6">
         <HeadlineBand
           scenario={data}
@@ -36,7 +38,7 @@ function ControlRoom() {
           <section aria-label="Distribution network">
             <Atlas scenario={data} impact={latest?.impact} selection={selection} onSelect={setSelection} />
           </section>
-          <div className="space-y-4">
+          <div className="space-y-6">
             <AtlasInspector scenario={data} selection={selection} impact={latest?.impact} latestIncidentId={latestConfirmed?.id} />
             <div className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">{t.atlas.caseLog}</p>
@@ -46,7 +48,7 @@ function ControlRoom() {
                     <li key={incident.id} className="flex items-start justify-between gap-3 text-sm">
                       <div className="min-w-0">
                         <Link to={incident.scope ? '/recovery' : '/forensics'} search={{ incident: incident.id }} className="font-medium text-ink hover:underline">{incident.evidence[0].filename}</Link>
-                        <p className="text-xs text-muted-foreground">{statusText[incident.status]}{incident.scope ? ` · ${scopeLabel(incident, data)}` : ''} · {timeAgo(incident.created_at)}</p>
+                        <p className="text-xs text-muted-foreground"><Meta>{statusText[incident.status]}{incident.scope && scopeLabel(incident, data)}{timeAgo(incident.created_at)}</Meta></p>
                       </div>
                       {incident.impact && <span className="font-mono text-xs text-compromise">{nf.format(incident.impact.affected_candidate_count)}</span>}
                     </li>

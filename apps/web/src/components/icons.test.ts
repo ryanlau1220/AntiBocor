@@ -1,9 +1,9 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { AuthorIcon, CompileIcon, DetectIcon, LeakIcon, RecoverIcon, VaultIcon } from './icons'
+import { ApprovalIcon, AuthorIcon, BatchIcon, CandidateIcon, CentreIcon, CompileIcon, DetectIcon, DuplicateIcon, EvidenceIcon, LanguageIcon, LeadIcon, LeakIcon, ModelOffIcon, PaperIcon, PdfIcon, RecoverIcon, RefusalIcon, ReplacementIcon, ReserveIcon, ResetIcon, ResitIcon, ScopeIcon, UncertainIcon, VaultIcon, CodeIcon, CurriculumIcon, DistributionIcon, FamilyIcon, MarkingSchemeIcon, MessageIcon, NetworkSheetIcon, QuestionIcon, ReadIcon, RecordIcon, RemoveIcon, SourcesIcon } from './icons'
 
-const icons = { VaultIcon, AuthorIcon, CompileIcon, DetectIcon, RecoverIcon, LeakIcon }
+const icons = { ApprovalIcon, AuthorIcon, BatchIcon, CandidateIcon, CentreIcon, CompileIcon, DetectIcon, DuplicateIcon, EvidenceIcon, LanguageIcon, LeadIcon, LeakIcon, ModelOffIcon, PaperIcon, PdfIcon, RecoverIcon, RefusalIcon, ReplacementIcon, ReserveIcon, ResetIcon, ResitIcon, ScopeIcon, UncertainIcon, VaultIcon, CodeIcon, CurriculumIcon, DistributionIcon, FamilyIcon, MarkingSchemeIcon, MessageIcon, NetworkSheetIcon, QuestionIcon, ReadIcon, RecordIcon, RemoveIcon, SourcesIcon }
 
 describe('brand icons', () => {
   for (const [name, Icon] of Object.entries(icons)) {

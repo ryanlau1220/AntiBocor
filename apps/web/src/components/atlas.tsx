@@ -1,5 +1,4 @@
-import { CircleHelp, LockKeyhole, Users } from 'lucide-react'
-import { LeakIcon, VaultIcon } from '@/components/icons'
+import { CandidateIcon, LeakIcon, ReserveIcon, UncertainIcon, VaultIcon } from '@/components/icons'
 import { StatusStamp } from '@/components/paper'
 import { candidates, nf, paperName, type Impact, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -28,7 +27,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
   const uncertain = new Set((impact?.related ?? []).flatMap((r) => r.batch_ids).filter((id) => !affected.has(id)))
   const uncertainReserves = new Set((impact?.related ?? []).flatMap((r) => r.reserve_ids).filter((id) => !compromisedReserves.has(id)))
   return (
-    <div className="grid gap-4 md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,0.9fr)]">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,0.9fr)]">
       {network.batches.map((batch, index) => {
         const site = network.storage_sites.find((s) => s.id === batch.storage_site_id)!
         const form = active.get(batch.id)
@@ -52,7 +51,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
                 {siteBreached && <StatusStamp tone="compromise" icon={LeakIcon} className="ml-auto">{t.network.breach}</StatusStamp>}
               </span>
-              {form && form.storage_site_id !== site.id && <span className="mt-1 block font-mono text-[11px] text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</span>}
+              {form && form.storage_site_id !== site.id && <span className="mt-1 block font-mono text-xs text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</span>}
             </button>
             <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
             <div className={cn('flex flex-1 flex-col border border-rule bg-card transition-colors',
@@ -82,7 +81,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                         type="button"
                         aria-pressed={centreSelected}
                         onClick={() => onSelect(centreSelected ? null : { kind: 'centre', id: centre.id })}
-                        className={cn('flex min-h-9 w-full items-center justify-between gap-2 px-2 py-1 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink', centreSelected && 'bg-muted outline-1 outline-ink')}
+                        className={cn('flex min-h-10 w-full items-center justify-between gap-2 px-2 py-1 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink', centreSelected && 'bg-muted outline-1 outline-ink')}
                       >
                         <span className="text-ink-soft">{centre.name}</span>
                         <span className="font-mono text-xs tabular-nums text-ink">{nf.format(centre.candidate_count)}</span>
@@ -92,7 +91,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                 })}
               </ul>
               <span className="mx-4 mt-3 flex items-center justify-between border-t pt-2 pb-3">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.candidates}</span></span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground"><CandidateIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.candidates}</span></span>
                 <span className={cn('numeral text-2xl', exposed ? 'text-compromise' : doubtful ? 'text-uncertain' : 'text-ink')}>{nf.format(candidates(batch))}</span>
               </span>
             </div>
@@ -102,26 +101,28 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
       {reserveSite && (
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
           <div className="border border-control bg-card px-4 py-3">
-            <div className="flex items-center gap-2"><LockKeyhole aria-hidden="true" className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
+            <div className="flex items-center gap-2"><ReserveIcon aria-hidden="true" className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
                       </div>
           <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
+          <div className="flex-1 border border-control bg-card p-4">
           <button
             type="button"
             aria-pressed={selection?.kind === 'storage_site' && selection.id === reserveSite.id}
             onClick={() => onSelect(selection?.kind === 'storage_site' && selection.id === reserveSite.id ? null : { kind: 'storage_site', id: reserveSite.id })}
-            className="flex-1 border border-control bg-card p-4 hover:border-ink text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="block w-full text-left hover:text-verified focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             <span className="eyebrow block">{t.network.sealedReserves}</span>
             <span className="numeral block text-3xl text-ink">{sealed.length}</span>
-            <ul className="mt-2 space-y-1">
+          </button>
+          <ul className="mt-3 space-y-2">
               {sealed.map((form) => (
-                <li key={form.id} className={cn('flex items-center justify-between font-mono text-[11px]', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
-                  {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <LeakIcon className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <CircleHelp className="size-3.5" aria-label={t.network.uncertainExposure} />}
+                <li key={form.id} className={cn('flex items-center justify-between font-mono text-xs', compromisedReserves.has(form.id) ? 'text-compromise' : uncertainReserves.has(form.id) ? 'text-uncertain' : 'text-ink-soft')}>
+                  {paperName(scenario, form.id)} {compromisedReserves.has(form.id) ? <LeakIcon className="size-3.5" aria-label={t.network.exposed} /> : uncertainReserves.has(form.id) && <UncertainIcon className="size-3.5" aria-label={t.network.uncertainExposure} />}
                 </li>
               ))}
               {!sealed.length && <li className="text-xs text-muted-foreground">{scenario.compilation ? t.network.allReservesInUse : t.network.compileToSeal}</li>}
             </ul>
-          </button>
+          </div>
         </div>
       )}
     </div>

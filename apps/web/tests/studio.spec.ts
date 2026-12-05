@@ -19,14 +19,14 @@ test('draft a family in two stages, edit and re-check it, then approve it withou
   await expect(surface.getByText('English', { exact: true })).toBeVisible()
 
   await editor.getByText('Quantities and units').click()
-  const quantity = editor.locator('fieldset').filter({ has: page.getByText('p · given') })
+  const quantity = editor.locator('fieldset').filter({ has: page.getByText('p given') })
   await quantity.getByLabel('English').fill('number of printed sheets')
   await expect(page.getByRole('region', { name: 'Decision' }).getByRole('button', { name: 'Approve family' })).toBeDisabled()
   const livePreview = page.waitForRequest((request) => request.url().includes('/preview') && request.method() === 'POST' && request.postDataJSON().quantities?.some((q: { name: string; label_en: string }) => q.name === 'p' && q.label_en === 'number of printed sheets'))
   await livePreview
   await editor.getByLabel('p max').fill('15')
   await editor.getByRole('button', { name: 'Resample' }).click()
-  await expect(editor.getByText('48 of 48 valid · 8 answers')).toBeVisible()
+  await expect(editor.getByText('48 of 48 valid 8 answers')).toBeVisible()
   await expect(editor.getByText(/^Answer RM \d+$/)).toHaveCount(3)
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   const decision = page.getByRole('region', { name: 'Decision' })
@@ -35,7 +35,7 @@ test('draft a family in two stages, edit and re-check it, then approve it withou
   await expect(surface.getByText('Version 2 · passes every check')).toBeVisible()
   await expect(surface.getByText('p from 10 to 15')).toBeVisible()
   await editor.getByText('Quantities and units').click()
-  await expect(editor.locator('fieldset').filter({ has: page.getByText('p · given') }).getByLabel('English')).toHaveValue('number of printed sheets')
+  await expect(editor.locator('fieldset').filter({ has: page.getByText('p given') }).getByLabel('English')).toHaveValue('number of printed sheets')
 
   await editor.getByLabel('k max').fill('2')
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
@@ -64,13 +64,13 @@ test('edits and saves multiple-choice distractors and their rationales', async (
   await expect(editor.getByText('passes checks')).toBeVisible({ timeout: 60000 })
   await editor.getByText('Distractors', { exact: true }).click()
   const first = editor.locator('fieldset').filter({ has: page.getByText('Distractor 1', { exact: true }) })
-  await first.getByLabel('Reason · English').fill('subtracted instead of finding the rate')
+  await first.getByLabel('Reason (English)').fill('subtracted instead of finding the rate')
   const sent = page.waitForRequest((req) => req.url().includes('/preview') && req.method() === 'POST' && req.postDataJSON().distractors?.[0]?.rationale_en === 'subtracted instead of finding the rate')
   await sent
   await editor.getByRole('button', { name: 'Save and re-check' }).click()
   await expect(page.getByRole('region', { name: 'Decision' }).getByText('Version 2 passes every check')).toBeVisible({ timeout: 15000 })
   await editor.getByText('Distractors', { exact: true }).click()
-  await expect(editor.locator('fieldset').filter({ has: page.getByText('Distractor 1', { exact: true }) }).getByLabel('Reason · English')).toHaveValue('subtracted instead of finding the rate')
+  await expect(editor.locator('fieldset').filter({ has: page.getByText('Distractor 1', { exact: true }) }).getByLabel('Reason (English)')).toHaveValue('subtracted instead of finding the rate')
 })
 
 test('forwards the selected question format and examiner brief', async ({ page, request }) => {
@@ -99,7 +99,7 @@ test('cancels a pending authoring request and returns to idle', async ({ page, r
     const sent = page.waitForRequest((req) => req.url().endsWith('/api/agents/studio/run') && req.method() === 'POST')
     await page.getByRole('button', { name: 'Draft a new family' }).click()
     await sent
-    await expect(page.getByRole('button', { name: 'Drafting…' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Drafting', exact: true })).toBeDisabled()
     await page.getByRole('button', { name: 'Cancel drafting' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'Run cancelled.' })).toBeVisible({ timeout: 10000 })
     await expect(page.getByRole('button', { name: 'Draft a new family' })).toBeEnabled()
