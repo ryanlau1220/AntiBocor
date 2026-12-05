@@ -59,6 +59,10 @@ def test_single_question_gives_an_instance_lead_with_spans_and_numbers(compiled)
     assert fuse(text_evidence(f"soalan bocor!!\n{item.stem.ms}"), compiled, SKIPPED)["instances"][0]["spans"] == [1]
 
 
+def test_retyped_message_leads_to_question_three_of_the_sabah_paper(compiled):
+    item = primary(compiled, "batch-sbh").instances[2]
+    result = demo_fusion(compiled, "retyped-message")
+    assert result["lead"] == {"type": "instance", "id": item.id}
 def test_real_ocr_and_code_on_a_rendered_paper(compiled):
     import pypdfium2 as pdfium
     form = primary(compiled, "batch-prk")

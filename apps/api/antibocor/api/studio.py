@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from ag_ui.core import RunAgentInput
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -24,7 +24,7 @@ from antibocor.studio.drafts import Approval, Brief, Draft, DraftError, Format, 
 from antibocor.studio.inventory import FamilyFilters, FamilyInventory, inventory
 from antibocor.studio.retrieval import Retrieval, retrieve
 from antibocor.studio.local import author
-from antibocor.studio.sources import DEFAULT_SOURCE, SourceChunk, SourceSummary, make_source, standards, summarize
+from antibocor.studio.sources import DEFAULT_SOURCE, SYNTHETIC_TEXT, SourceChunk, SourceSummary, make_source, standards, summarize
 from antibocor.studio.pdf_worker import extract_pdf
 
 router = APIRouter()
@@ -111,6 +111,9 @@ async def import_source(file: UploadFile = File(...), attribution: str = Form(..
     return summarize(source)
 
 
+@router.get("/api/sources/sample")
+def sample_source():
+    return Response(SYNTHETIC_TEXT, media_type="text/plain; charset=utf-8", headers={"X-Filename": "synthetic-curriculum.txt"})
 @router.get("/api/sources/{source_id}/standards", response_model=list[SourceChunk])
 def source_standards(source_id: str, q: Annotated[str | None, Query(max_length=100)] = None):
     """The source's learning standards (or sections) with excerpts of at most 200 characters and their objective tags; never the full text."""

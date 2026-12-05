@@ -1151,6 +1151,22 @@
         }
       }
     },
+    "/api/sources/sample": {
+      "get": {
+        "summary": "Sample Source",
+        "operationId": "sample_source_api_sources_sample_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/{source_id}/standards": {
       "get": {
         "summary": "Source Standards",

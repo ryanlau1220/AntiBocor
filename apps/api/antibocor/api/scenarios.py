@@ -117,4 +117,4 @@ def preview_network_csv(scenario_id: str, file: UploadFile = File(...)):
 @router.get("/network-csv/sample")
 def sample_network_csv():
     return Response(network_to_csv(PRESETS["quick"].network()), media_type="text/csv",
-                    headers={"Content-Disposition": 'attachment; filename="sample-network.csv"'})
+                    headers={"X-Filename": "sample-network.csv"})

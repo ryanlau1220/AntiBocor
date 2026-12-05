@@ -25,7 +25,7 @@ def test_the_sample_downloads_and_previews_as_the_quick_network(client):
     response = client.get("/api/network-csv/sample")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
-    assert response.headers["content-disposition"] == 'attachment; filename="sample-network.csv"'
+    assert response.headers["x-filename"] == "sample-network.csv"
     result = preview(client, response.content)
     quick = PRESETS["quick"].network()
     assert result["errors"] == []

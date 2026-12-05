@@ -432,3 +432,10 @@ def test_retrieval_preview_reports_an_unavailable_embedding_model(client, monkey
     assert response.status_code == 200
     assert response.json()["mode"] == "lexical" and response.json()["mapped"]
     assert response.json()["chunks"][0]["semantic"] is None
+
+def test_sample_curriculum_imports_as_a_new_source(client):
+    sample = client.get("/api/sources/sample")
+    assert sample.status_code == 200 and sample.headers["content-type"].startswith("text/plain")
+    assert sample.headers["x-filename"] == "synthetic-curriculum.txt"
+    imported = client.post("/api/sources/import", files={"file": ("synthetic-curriculum.txt", sample.content, "text/plain")}, data={"attribution": "Synthetic sample"})
+    assert imported.status_code == 200 and imported.json()["chunks"] > 0 and imported.json()["id"] != "synthetic-curriculum-v2"

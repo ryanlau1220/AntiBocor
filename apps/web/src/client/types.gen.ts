@@ -6980,6 +6980,20 @@ export type ImportSourceApiSourcesImportPostResponses = {
 
 export type ImportSourceApiSourcesImportPostResponse = ImportSourceApiSourcesImportPostResponses[keyof ImportSourceApiSourcesImportPostResponses];
 
+export type SampleSourceApiSourcesSampleGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/sources/sample';
+};
+
+export type SampleSourceApiSourcesSampleGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type SourceStandardsApiSourcesSourceIdStandardsGetData = {
     body?: never;
     path: {
