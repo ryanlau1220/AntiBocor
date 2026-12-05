@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AntiBocor | Pitch Slides</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Newsreader";src:url(/slides/newsreader-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Newsreader";src:url(/slides/newsreader-latin-wght-italic.woff2) format("woff2");font-weight:200 800;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(/slides/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(/slides/jetbrains-mono-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+:root{
+  --green:#0f3d26; --green-2:#1e6b43; --green-tint:#e3eddc; --green-line:#b9cfb3;
+  --red:#a01526; --red-2:#c4313f; --red-tint:#f4dcd6; --red-line:#dfaaa3;
+  --gold:#be8a2a; --gold-tint:#f5e8c4;
+  --ink:#1c1a16; --muted:#5e584c; --paper:#f4ecdc; --card:#fbf6ea; --line:#d9cdb3;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#2a2217;color:var(--ink);font-family:var(--sans);overflow:hidden}
+button{font:inherit}
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* stage */
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:calc(1280px * var(--s,1));height:calc(720px * var(--s,1));box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform:scale(var(--s,1));transform-origin:0 0;display:none;flex-direction:column;overflow:hidden;padding:30px 54px 26px;
+  background:
+    radial-gradient(ellipse at 50% 40%,rgba(255,250,236,.85),rgba(244,236,220,0) 70%),
+    radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(120,90,40,.16) 100%),
+    var(--paper)}
+.slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .2  0 0 0 .22 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
+.slide.active{display:flex}
+.slide>*{position:relative}
+
+/* header + footer */
+.hdr{display:flex;align-items:center;height:50px;flex:none;gap:18px}
+.hdr img{height:44px;width:auto;display:block}
+.hdr .bar{width:1.5px;height:30px;background:var(--green);opacity:.55}
+.hdr .tag{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--muted)}
+.hdr .no{margin-left:auto;font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--green)}
+.ftr{margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted);flex:none}
+.ftr .src{font-family:var(--mono);font-size:11px;letter-spacing:.02em;line-height:1.45}
+
+/* type */
+h1,h2,h3,p{margin:0}
+.h{font-family:var(--serif);font-weight:760;letter-spacing:-.02em;line-height:1.04;color:var(--ink);text-align:center}
+.h2{font-size:54px;margin-top:10px}
+.h em{font-style:italic;color:var(--red);font-weight:700;position:relative;white-space:nowrap}
+.h em::after{content:"";position:absolute;left:-3%;right:-3%;bottom:-.1em;height:.11em;background:var(--red);border-radius:60%/100%;transform:rotate(-1.2deg);opacity:.9}
+.sub{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--muted);text-align:center;margin-top:8px}
+.mono{font-family:var(--mono);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.mark{background:linear-gradient(transparent 52%,rgba(245,196,50,.8) 52%,rgba(245,196,50,.8) 92%,transparent 92%);padding:0 2px}
+
+/* generic parts */
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 2px 0 rgba(120,90,40,.12),0 14px 28px -18px rgba(70,50,20,.45)}
+.ribbon{display:inline-flex;align-items:center;gap:10px;padding:8px 26px 8px 20px;font-family:var(--serif);font-weight:700;font-size:21px;color:#fff;background:var(--green);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,12px 50%)}
+.ribbon.red{background:var(--red)}
+.ribbon .ic{font-size:22px}
+.flow{width:46px;height:16px;color:var(--red);stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.flow circle{fill:currentColor;stroke:none}
+.chip{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:12px;border:1.5px solid;font-weight:600;font-size:15px;line-height:1.1}
+.chip .ic{font-size:21px}
+.chip.g{background:var(--green-tint);border-color:var(--green-line);color:var(--green)}
+.chip.r{background:var(--red-tint);border-color:var(--red-line);color:var(--red)}
+.chip.y{background:var(--gold-tint);border-color:#e0c37e;color:#7a5410}
+.sp{flex:1}
+
+/* reveal */
+.slide.active .rv{animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 110ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.active .rv{animation:none}}
+
+/* ---------- 1 title ---------- */
+.s1{padding-top:26px}
+.s1 .body{flex:1;display:grid;grid-template-columns:1fr 520px;align-items:center;gap:20px}
+.s1 .eyebrow{color:var(--red);display:flex;align-items:center;gap:10px}
+.s1 .eyebrow::before{content:"";width:34px;height:2px;background:var(--red)}
+.s1 .big{width:560px;max-width:100%;margin:22px 0 0 -10px;display:block}
+.s1 h1{font-family:var(--serif);font-weight:760;font-size:60px;line-height:1.02;letter-spacing:-.025em;margin-top:26px;max-width:640px}
+.s1 h1 em{font-style:italic;color:var(--red);position:relative;white-space:nowrap}
+.s1 h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-.08em;height:.1em;background:var(--red);border-radius:60%/100%;transform:rotate(-1.2deg)}
+.s1 .lead{font-family:var(--serif);font-size:23px;line-height:1.38;color:var(--muted);margin-top:22px;max-width:610px}
+.s1 .who{margin-top:28px;display:flex;align-items:center;gap:14px}
+.s1 .who b{font-family:var(--serif);font-size:25px;font-weight:700}
+.s1 .who i{width:2px;height:26px;background:var(--gold);display:block}
+.s1 .who span{color:var(--muted);font-size:15px}
+.hero{position:relative;width:520px;height:520px}
+.hero>svg{width:100%;height:100%;overflow:visible}
+.hero .tagp{position:absolute;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 8px 18px -10px rgba(0,0,0,.4)}
+.hero .tagp .ic{font-size:17px}
+.pulse{transform-origin:center;transform-box:fill-box;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:0;transform:scale(1.5)}}
+
+/* ---------- 2 problem ---------- */
+.s2 .main{display:grid;grid-template-columns:690px 1fr;gap:34px;margin-top:20px;flex:1;min-height:0}
+.chain{display:flex;align-items:stretch;gap:8px;padding:18px 16px;border:1.5px solid var(--line);border-radius:22px;background:rgba(251,246,234,.7)}
+.node{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.node .bub{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:32px}
+.node .bub.g{background:var(--green-tint);color:var(--green)}
+.node .bub.r{background:var(--red-tint);color:var(--red)}
+.node b{font-family:var(--serif);font-size:34px;line-height:1;letter-spacing:-.02em}
+.node b.red{color:var(--red)}
+.node small{font-size:13.5px;color:var(--muted);line-height:1.25}
+.chain .flow{align-self:center;margin-top:-30px;width:34px}
+.brush{margin:20px auto 0;position:relative;display:inline-block;font-family:var(--serif);font-style:italic;font-weight:700;font-size:24px;color:#fff;padding:13px 34px;white-space:nowrap;background:var(--red);transform:rotate(-1.2deg);clip-path:polygon(1% 12%,5% 0,24% 8%,48% 0,73% 7%,96% 0,100% 18%,98% 58%,100% 90%,94% 100%,70% 93%,44% 100%,20% 94%,3% 100%,0 80%,2% 48%)}
+.timeline{margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative}
+.timeline::before{content:"";position:absolute;left:8px;right:8px;top:7px;height:2px;background:var(--green);opacity:.5}
+.tl{position:relative;padding-top:24px;padding-right:14px}
+.tl::before{content:"";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:var(--paper);border:3px solid var(--green)}
+.tl.hot::before{border-color:var(--red);background:var(--red)}
+.tl b{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--green)}
+.tl.hot b{color:var(--red)}
+.tl span{display:block;margin-top:5px;font-size:14.5px;line-height:1.3;color:var(--ink)}
+.clips{position:relative;display:flex;flex-direction:column;gap:20px;padding-top:4px}
+.clip{position:relative;background:#fffdf6;padding:14px 18px 20px;box-shadow:0 12px 24px -14px rgba(60,40,10,.55);clip-path:polygon(0 0,100% 0,100% 95%,96% 100%,92% 96%,88% 100%,84% 96%,80% 100%,76% 96%,72% 100%,68% 96%,64% 100%,60% 96%,56% 100%,52% 96%,48% 100%,44% 96%,40% 100%,36% 96%,32% 100%,28% 96%,24% 100%,20% 96%,16% 100%,12% 96%,8% 100%,4% 96%,0 100%)}
+.clip:nth-child(1){transform:rotate(1.2deg)}
+.clip:nth-child(2){transform:rotate(-1deg);margin-left:12px}
+.clip:nth-child(3){transform:rotate(.8deg)}
+.clip .mast{display:flex;align-items:center;gap:8px;border-bottom:1.5px solid var(--ink);padding-bottom:6px;margin-bottom:8px}
+.clip .mast b{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:.01em}
+.clip .mast span{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted)}
+.clip q{display:block;quotes:"“" "”";font-family:var(--serif);font-size:18.5px;line-height:1.28;font-weight:560}
+.clip.kpm .mast{border-color:var(--green)}
+.clip.kpm .mast b{color:var(--green)}
+.clip.kpm h3{font-family:var(--serif);font-size:19px;line-height:1.22;font-weight:700}
+.clip.kpm .label{display:inline-block;background:var(--green);color:#fff;font-family:var(--serif);font-weight:700;font-size:14px;padding:3px 12px;margin-bottom:7px}
+.tape{position:absolute;left:50%;top:-8px;width:74px;height:22px;margin-left:-37px;background:rgba(228,196,110,.7);transform:rotate(-3deg);z-index:2}
+
+/* ---------- 3 existing ---------- */
+.s3 .tbl{margin-top:20px;display:grid;grid-template-columns:300px 1fr 1fr;gap:0;flex:1;min-height:0;align-content:start}
+.s3 .th{font-family:var(--mono);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 20px 9px}
+.s3 .th.bad{color:var(--red)}
+.s3 .th.ok{color:var(--green)}
+.s3 .row{display:contents}
+.s3 .row>div{padding:11px 20px;border-top:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:72px;font-size:16px;line-height:1.3}
+.s3 .row .nm{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+.s3 .row .nm .bub{width:46px;height:46px;border-radius:14px;background:var(--gold-tint);color:#7a5410;display:grid;place-items:center;font-size:25px;flex:none}
+.s3 .row .nm b{display:block;font-family:var(--serif);font-size:20px;line-height:1.1}
+.s3 .row .nm small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.s3 .row .stop{color:var(--ink);position:relative;padding-left:46px}
+.s3 .row .stop .ic{position:absolute;left:18px;top:50%;margin-top:-10px;color:var(--red);font-size:20px;stroke-width:2.2}
+.s3 .row .stop b{color:var(--red)}
+.s3 .row.us>div{background:var(--green);border-top:0;color:#fff}
+.s3 .row.us>div:first-child{border-radius:18px 0 0 18px}
+.s3 .row.us>div:last-child{border-radius:0 18px 18px 0}
+.s3 .row.us .nm .bub{background:rgba(255,255,255,.14);color:#fff}
+.s3 .row.us .nm small{color:#cfe2c8}
+.s3 .row.us .stop,.s3 .row.us .stop b{color:#fff}
+.s3 .row.us .stop .ic{color:#f5c432}
+.s3 .row.us>div{margin-top:8px}
+
+/* ---------- 4 solution ---------- */
+.s4 .rule{display:flex;align-items:center;justify-content:center;gap:0;margin:16px auto 0;padding:9px 12px;background:#efe2bf;border-radius:14px;box-shadow:inset 0 0 0 1.5px #dcc88d}
+.s4 .rule>div{display:flex;align-items:center;gap:10px;padding:0 22px;font-family:var(--serif);font-weight:700;font-size:21px}
+.s4 .rule>div+div{border-left:1.5px solid #c9b269}
+.s4 .rule .ic{font-size:26px}
+.s4 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:20px;align-items:stretch}
+.step{position:relative;margin:0 14px 0 0;display:flex;flex-direction:column;border-radius:18px;border:1.5px solid var(--green-line);background:var(--card);padding:0 0 14px}
+.step:last-child{margin-right:0}
+.step .rib{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:16px 16px 0 0;background:var(--green);color:#fff;font-family:var(--serif);font-weight:700;font-size:22px}
+.step.red .rib{background:var(--red)}
+.step .rib i{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center;font-style:normal;font-family:var(--sans);font-size:15px;font-weight:700}
+.step.red .rib i{color:var(--red)}
+.step .rib .ic{margin-left:auto;font-size:28px}
+.step p{padding:12px 16px 0;font-size:15.5px;line-height:1.35;color:var(--ink)}
+.step .join{position:absolute;right:-31px;top:50%;margin-top:-8px;z-index:3;width:34px;height:16px;color:var(--red);background:var(--paper);border-radius:8px;padding:0 1px}
+.s4 .proof{display:grid;grid-template-columns:1fr 372px;gap:22px;margin-top:18px;flex:1;min-height:0}
+.bars{padding:14px 20px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.bars h3{font-family:var(--serif);font-size:19px;font-weight:700}
+.bars h3 small{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--muted);margin-left:8px}
+.bar{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:12px;font-size:14.5px;font-weight:600}
+.bar .t{height:30px;background:rgba(0,0,0,.05);border-radius:7px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;display:flex;align-items:center;justify-content:flex-end;padding-right:9px;font-style:normal;color:#fff;font-size:13.5px;font-weight:700;transform-origin:left;animation:grow 1s .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.bar.sh .t i{background:var(--red);width:100%}
+.bar .g i{background:var(--green-2)}
+.stats{display:grid;grid-template-rows:repeat(3,1fr);gap:9px}
+.stat{display:flex;align-items:center;gap:14px;padding:6px 16px}
+.stat b{font-family:var(--serif);font-size:34px;line-height:1;color:var(--green);min-width:104px;letter-spacing:-.02em}
+.stat span{font-size:14px;line-height:1.28;color:var(--ink)}
+
+/* ---------- 5 architecture ---------- */
+.s5 .cols{display:grid;grid-template-columns:300px 36px 1fr 36px 330px;gap:0;margin-top:18px;align-items:stretch;flex:1;min-height:0}
+.s5 .col{border:1.5px solid var(--green-line);border-radius:20px;background:rgba(251,246,234,.75);padding:0 14px 14px;display:flex;flex-direction:column;gap:10px;position:relative}
+.s5 .col.mid{border-color:var(--red-line)}
+.s5 .col>.ribbon{align-self:flex-start;margin:-1px 0 2px -15px;border-radius:18px 0 0 0}
+.s5 .col>.ribbon{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
+.s5 .arr{display:grid;place-items:center}
+.s5 .arr .flow{width:34px;stroke-width:2.8}
+.user{display:flex;align-items:center;gap:12px;padding:6px 4px}
+.user .bub{width:60px;height:60px;border-radius:50%;background:var(--red-tint);color:var(--red);display:grid;place-items:center;font-size:32px;flex:none}
+.user p{font-size:14.5px;line-height:1.3}
+.user p b{display:block;font-family:var(--serif);font-size:18px}
+.big-chip{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid;font-weight:600;font-size:16px}
+.big-chip .ic{font-size:26px}
+.big-chip small{display:block;font-weight:500;font-size:12.5px;opacity:.85;margin-top:2px;line-height:1.25}
+.big-chip.g{background:var(--green-tint);border-color:var(--green-line);color:var(--green)}
+.big-chip.r{background:var(--red-tint);border-color:var(--red-line);color:var(--red)}
+.big-chip.y{background:var(--gold-tint);border-color:#e0c37e;color:#7a5410}
+.engine{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;position:relative}
+.engine .big-chip{background:var(--card);border-color:var(--red-line);color:var(--red);flex-direction:column;align-items:flex-start;gap:8px;justify-content:center;padding:12px 16px}
+.engine .big-chip b{color:var(--ink);font-size:18px;font-family:var(--serif)}
+.engine .big-chip small{color:var(--muted);font-size:13.5px}
+.engine .core{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:40px;box-shadow:0 0 0 8px var(--card),0 0 0 10px var(--red-line);z-index:2}
+.batches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.batch{border-radius:12px;border:1.5px solid var(--green-line);background:var(--card);padding:8px 4px;text-align:center;font-weight:700;font-size:13.5px;color:var(--green);display:flex;flex-direction:column;align-items:center;gap:4px}
+.batch .ic{font-size:26px}
+.batch.hit{border-color:var(--red);background:var(--red-tint);color:var(--red)}
+.resp{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--red)}
+.resp .flow{width:22px}
+.resp .ok{background:var(--green);color:#fff;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:7px;line-height:1.15}
+.s5 .base{display:flex;gap:12px;margin-top:14px;align-items:center;padding:10px 16px;border-radius:16px;background:#efe2bf;box-shadow:inset 0 0 0 1.5px #dcc88d}
+.s5 .base>div{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;color:#4d3a10}
+.s5 .base .ic{font-size:23px}
+.s5 .base i{width:1.5px;height:24px;background:#c9b269}
+
+/* ---------- 6 limits ---------- */
+.s6 .two{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px;flex:1;min-height:0}
+.panel{border-radius:22px;padding:18px 24px 16px;border:1.5px solid;display:flex;flex-direction:column}
+.panel.r{background:linear-gradient(var(--red-tint),#f8e7e1);border-color:var(--red-line)}
+.panel.g{background:linear-gradient(var(--green-tint),#edf3e6);border-color:var(--green-line)}
+.panel h3{font-family:var(--serif);font-size:27px;font-weight:760;display:flex;align-items:center;gap:12px}
+.panel.r h3{color:var(--red)} .panel.g h3{color:var(--green)}
+.panel h3 .ic{font-size:30px}
+.panel ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;flex:1;justify-content:space-around}
+.panel li{display:flex;gap:14px;align-items:flex-start;font-size:16px;line-height:1.32}
+.panel li b{display:block;font-size:17px;margin-bottom:1px}
+.panel li .m{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:17px;margin-top:1px}
+.panel.r .m{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red-line)}
+.panel.g .m{background:var(--green);color:#fff;font-family:var(--sans);font-weight:700;font-size:15px}
+.note{margin-top:12px;text-align:center;font-family:var(--serif);font-style:italic;font-size:17px;color:var(--muted)}
+
+/* ---------- 7 conclusion ---------- */
+.s7{align-items:center;text-align:center}
+.s7 .hdr{align-self:stretch}
+.s7 .big{font-family:var(--serif);font-weight:760;font-size:66px;line-height:1.05;letter-spacing:-.025em;margin-top:56px}
+.s7 .big em{font-style:italic;color:var(--red);position:relative;white-space:nowrap}
+.s7 .big em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-.08em;height:.1em;background:var(--red);border-radius:60%/100%;transform:rotate(-1.2deg)}
+.s7 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:56px;align-self:stretch}
+.s7 .three .card{padding:26px 24px;text-align:left;display:flex;gap:16px;align-items:flex-start}
+.s7 .three .bub{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:32px;flex:none}
+.s7 .three h3{font-family:var(--serif);font-size:26px}
+.s7 .three p{font-size:16px;line-height:1.35;color:var(--muted);margin-top:4px}
+.s7 .three .g .bub{background:var(--green-tint);color:var(--green)}
+.s7 .three .r .bub{background:var(--red-tint);color:var(--red)}
+.s7 .three .y .bub{background:var(--gold-tint);color:#7a5410}
+.s7 .brush{margin-top:60px;font-size:36px;padding:16px 48px}
+.s7 .ftr{align-self:stretch;justify-content:center;gap:22px;padding-bottom:6px}
+
+/* nav */
+#ui{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(20,16,10,.78);backdrop-filter:blur(6px);transition:opacity .4s;z-index:10}
+#ui.idle{opacity:0;pointer-events:none}
+#ui button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;color:#f4ecdc;border-radius:50%;font-size:19px}
+#ui button:hover{background:rgba(255,255,255,.14)}
+#ui button:focus-visible{outline:2px solid #f5c432}
+#dots{display:flex;gap:7px;padding:0 6px}
+#dots i{width:8px;height:8px;border-radius:50%;background:rgba(244,236,220,.35);cursor:pointer}
+#dots i.on{background:#f5c432;transform:scale(1.25)}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{height:auto;overflow:visible;background:none}
+  #viewport{position:static;display:block}
+  #stage{width:1280px;height:auto;box-shadow:none}
+  .slide{position:relative;display:flex!important;transform:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide .rv,.bar .t i{animation:none!important}
+  #ui{display:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="15" rx="2.2"/><circle cx="12" cy="11.5" r="3.3"/><path d="M12 8.2v1.3M12 13.5v1.3M8.7 11.5H10M14 11.5h1.3M7 19v2M17 19v2"/></symbol>
+  <symbol id="i-paper" viewBox="0 0 24 24"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 10.5 12 5l9 5.5M5 10.5V20h14v-9.5M10 20v-4.5h4V20M12 5V2.5h3"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.1"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.3 14.1a4.6 4.6 0 0 1 4.7 4.4"/></symbol>
+  <symbol id="i-resit" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M14.9 14.4a2.9 2.9 0 1 1-.9-2.1M14.9 11.5v1.8h-1.8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10.5 4l1.9 5.4 5.4 1.9-5.4 1.9-1.9 5.4-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M19 3.5v4M17 5.5h4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.6 5l-3.2 14"/></symbol>
+  <symbol id="i-approve" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.3"/><path d="M3.5 20a6 6 0 0 1 11.3-2.8"/><path d="M14.5 17l2.3 2.3 4.2-4.8"/></symbol>
+  <symbol id="i-recover" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.5L20 15M20 20v-5h-5"/></symbol>
+  <symbol id="i-author" viewBox="0 0 24 24"><path d="M12 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M12 3l5 5v1.5M12 3v5h5"/><path d="M8 12.5h3M8 16h2"/><path d="M12.8 20l.8-3.2 6.1-6.1a1.6 1.6 0 0 1 2.3 2.3l-6.1 6.1z"/></symbol>
+  <symbol id="i-compile" viewBox="0 0 24 24"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9M11 8h6M11 11.5h6M11 15h3"/></symbol>
+  <symbol id="i-detect" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="11.3" cy="11.3" r="3.4"/><path d="M13.8 13.8l3 3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.7-3.1 8.3-7.5 9.5-4.4-1.2-7.5-4.8-7.5-9.5V6z"/><path d="M8.8 12l2.5 2.5 4.3-4.8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3v.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.1M9 6.8h.1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.8"/><path d="M3 19h18"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h5.5a3.5 3.5 0 0 0 0-7h-3a3.5 3.5 0 0 1 0-7H16"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></symbol>
+  <symbol id="flow" viewBox="0 0 48 16"><circle cx="3" cy="8" r="2.6"/><path d="M6 8h34M33 2l9 6-9 6"/></symbol>
+</defs>
+</svg>
+
+<div id="viewport"><div id="stage">
+
+<!-- 1 · Title -->
+<section class="slide s1" data-title="Title">
+  <div class="body">
+    <div>
+      <div class="eyebrow mono rv" style="--d:0">ATOX × TAMAPUSC Malaysia AI Hackathon 2026</div>
+      <img class="big rv" style="--d:1" src="/logo.png" alt="AntiBocor">
+      <h1 class="rv" style="--d:2">Contain the leak.<br>Keep the <em>majority</em> moving.</h1>
+      <p class="lead rv" style="--d:3">A different paper for every vault. A leaked photo traced to the papers it came from. Recovery only where candidates depend on the leak.</p>
+      <div class="who rv" style="--d:4"><b>Ryan Lau Jun Hong</b><i></i><span>Verified exam resilience</span></div>
+    </div>
+    <div class="hero rv" style="--d:2">
+      <svg viewBox="0 0 520 520" aria-hidden="true">
+        <defs>
+          <g id="pp"><rect x="-38" y="-46" width="76" height="92" rx="16" fill="#fbf6ea" stroke="#0f3d26" stroke-width="7"/><path d="M12 -46 L38 -20" stroke="#0f3d26" stroke-width="5" fill="none"/><path d="M-20 -8h38M-20 8h38M-20 24h22" stroke="#1e6b43" stroke-width="7" stroke-linecap="round"/></g>
+        </defs>
+        <circle cx="260" cy="260" r="236" fill="none" stroke="#d9cdb3" stroke-width="2" stroke-dasharray="3 9"/>
+        <g stroke="#0f3d26" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M260 75 L420 167 L420 353 L260 445 L100 353 L100 167 Z"/>
+          <path d="M260 260 L260 75 M260 260 L100 167 M260 260 L100 353 M260 260 L260 445 M260 260 L420 353" stroke-width="3.5" stroke-dasharray="2 10"/>
+        </g>
+        <path d="M260 260 L420 167" stroke="#a01526" stroke-width="3.5" stroke-dasharray="2 10" stroke-linecap="round"/>
+        <g fill="#0f3d26"><circle cx="340" cy="121" r="8"/><circle cx="420" cy="260" r="8"/><circle cx="340" cy="399" r="8"/><circle cx="180" cy="399" r="8"/><circle cx="100" cy="260" r="8"/><circle cx="180" cy="121" r="8"/></g>
+        <use href="#pp" x="260" y="75"/><use href="#pp" x="420" y="353"/><use href="#pp" x="260" y="445"/><use href="#pp" x="100" y="353"/><use href="#pp" x="100" y="167"/>
+        <g transform="translate(420 167)">
+          <circle class="pulse" r="64" fill="#a01526" opacity=".3"/>
+          <rect x="-38" y="-46" width="76" height="92" rx="16" fill="#f4dcd6" stroke="#a01526" stroke-width="7"/>
+          <path d="M-20 -8h38M-20 8h38M-20 24h22" stroke="#a01526" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+          <path d="M-34 38 L34 -38" stroke="#fffdf6" stroke-width="13" stroke-linecap="round"/><path d="M-34 38 L34 -38" stroke="#a01526" stroke-width="5" stroke-linecap="round"/>
+          <g stroke="#a01526" stroke-width="7" stroke-linecap="round"><path d="M40 -58 L48 -78"/><path d="M54 -44 L76 -52"/><path d="M58 -28 L82 -28"/></g>
+        </g>
+        <g transform="translate(260 260)">
+          <path d="M0 -70 L58 -47 V10 C58 50 30 74 0 87 C-30 74 -58 50 -58 10 V-47 Z" fill="#f5e8c4" stroke="#be8a2a" stroke-width="7" stroke-linejoin="round"/>
+          <rect x="-24" y="-30" width="40" height="50" rx="8" fill="none" stroke="#8a5e12" stroke-width="5"/>
+          <path d="M-14 -12h20M-14 0h20M-14 12h11" stroke="#8a5e12" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="22" cy="26" r="21" fill="#0f3d26" stroke="#fbf6ea" stroke-width="5"/><path d="M12 26 l7 7 l13 -15" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </svg>
+      <span class="tagp" style="right:-6px;top:50px;background:var(--red);color:#fff"><svg class="ic"><use href="#i-alert"/></svg>1 vault breached</span>
+      <span class="tagp" style="left:-44px;bottom:62px;background:var(--green);color:#fff"><svg class="ic"><use href="#i-shield"/></svg>Every other paper unaffected</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide s2" data-title="Problem">
+  <div class="hdr"><img src="/logo.png" alt="AntiBocor"><i class="bar"></i><span class="tag">The 2026 SPM paper leak</span><span class="no"></span></div>
+  <h2 class="h h2 rv" style="--d:0">A local leak became a <em>national</em> problem.</h2>
+  <p class="sub rv" style="--d:1">SPM 2026 question paper leak</p>
+  <div class="main">
+    <div>
+      <div class="chain rv" style="--d:2">
+        <div class="node"><div class="bub r"><svg class="ic"><use href="#i-vault"/></svg></div><b class="red">1</b><small>vault breached<br>in a school in Ipoh</small></div>
+        <svg class="flow"><use href="#flow"/></svg>
+        <div class="node"><div class="bub g"><svg class="ic"><use href="#i-paper"/></svg></div><b>8</b><small>papers affected<br>in 6 subjects</small></div>
+        <svg class="flow"><use href="#flow"/></svg>
+        <div class="node"><div class="bub g"><svg class="ic"><use href="#i-people"/></svg></div><b>407,225</b><small>Mathematics candidates<br>registered, one subject</small></div>
+        <svg class="flow"><use href="#flow"/></svg>
+        <div class="node"><div class="bub r"><svg class="ic"><use href="#i-resit"/></svg></div><b class="red">Re-sit</b><small>every registered<br>candidate</small></div>
+      </div>
+      <div style="text-align:center" class="rv" style="--d:3"><div class="brush">Why should one breached vault decide for all of them?</div></div>
+      <div class="timeline rv" style="--d:4">
+        <div class="tl"><b>26 NOV</b><span>Mathematics Paper 2 is sat. First complaint reaches the Examinations Syndicate.</span></div>
+        <div class="tl"><b>30 NOV</b><span>The Syndicate lodges a police report over the alleged leak.</span></div>
+        <div class="tl hot"><b>2 DEC</b><span>Codes trace the papers to one Ipoh vault. All registered candidates will re-sit.</span></div>
+      </div>
+    </div>
+    <div class="clips">
+      <div class="clip rv" style="--d:2"><i class="tape"></i>
+        <div class="mast"><b>The Edge Malaysia</b><span>BERNAMA · 2 DEC 2026</span></div>
+        <q>…all examination materials circulated on social media bore matrix codes linked to <span class="mark">the same examination vault</span>…</q></div>
+      <div class="clip rv" style="--d:3"><i class="tape"></i>
+        <div class="mast"><b>The Edge Malaysia</b><span>BERNAMA · 2 DEC 2026</span></div>
+        <q>All candidates registered for the affected examination papers <span class="mark">will re-sit</span>.</q></div>
+      <div class="clip kpm rv" style="--d:4"><i class="tape"></i>
+        <div class="mast"><b>Kementerian Pendidikan Malaysia</b><span>1 DEC 2026</span></div>
+        <span class="label">Kenyataan Media</span>
+        <h3>Isu Dakwaan Kebocoran Soalan Peperiksaan Sijil Pelajaran Malaysia (SPM) Tahun 2026</h3></div>
+    </div>
+  </div>
+  <div class="ftr"><span class="src">SOURCES: THE EDGE MALAYSIA / BERNAMA, 2 DEC 2026 · MALAY MAIL, 30 NOV AND 2 DEC 2026 (CANDIDATE COUNT: LP DATA OF 21 NOV) · KPM MEDIA STATEMENT, 1 DEC 2026. SUBJECT COUNTS OVERLAP AND ARE NOT ADDED.</span></div>
+</section>
+
+<!-- 3 · Existing solutions -->
+<section class="slide s3" data-title="Existing solutions">
+  <div class="hdr"><img src="/logo.png" alt="AntiBocor"><i class="bar"></i><span class="tag">What exam boards do today</span><span class="no"></span></div>
+  <h2 class="h h2 rv" style="--d:0">Existing defences <em>trace</em> a leak. They rarely <em>narrow</em> its reach.</h2>
+  <div class="tbl">
+    <div class="th"></div><div class="th ok rv" style="--d:1">What it does</div><div class="th bad rv" style="--d:1">Where it stops</div>
+    <div class="row rv" style="--d:2">
+      <div class="nm"><span class="bub"><svg class="ic"><use href="#i-paper"/></svg></span><span><b>Multiple paper sets</b><small>CBSE, India</small></span></div>
+      <div>Reorders questions, and in 2019 added up to 30% new ones in some sets.</div>
+      <div class="stop"><svg class="ic"><use href="#i-x"/></svg><span>Much of the content is still shared, so one photo can expose several sets.</span></div>
+    </div>
+    <div class="row rv" style="--d:3">
+      <div class="nm"><span class="bub"><svg class="ic"><use href="#i-detect"/></svg></span><span><b>Printed codes and QR tracking</b><small>Malaysia LP 2026, CBSE 2019</small></span></div>
+      <div>Traces a leaked copy back to the place it came from.</div>
+      <div class="stop"><svg class="ic"><use href="#i-x"/></svg><span>The Ipoh vault was found, <b>yet every registered candidate still re-sits.</b></span></div>
+    </div>
+    <div class="row rv" style="--d:4">
+      <div class="nm"><span class="bub"><svg class="ic"><use href="#i-lock"/></svg></span><span><b>Backup papers</b><small>CBSE encrypted backups</small></span></div>
+      <div>A replacement paper is kept ready.</div>
+      <div class="stop"><svg class="ic"><use href="#i-x"/></svg><span>No record of whether the backup shares anything with what leaked.</span></div>
+    </div>
+    <div class="row rv" style="--d:5">
+      <div class="nm"><span class="bub"><svg class="ic"><use href="#i-cpu"/></svg></span><span><b>Automated test assembly</b><small>Assess.ai, linear on-the-fly</small></span></div>
+      <div>A solver builds parallel forms under blueprint and exposure limits.</div>
+      <div class="stop"><svg class="ic"><use href="#i-x"/></svg><span>Built to assemble forms, not to link a leaked photo to affected candidates.</span></div>
+    </div>
+    <div class="row us rv" style="--d:6">
+      <div class="nm"><span class="bub"><svg class="ic"><use href="#i-shield"/></svg></span><span><b>AntiBocor</b><small>Isolate, trace, recover</small></span></div>
+      <div>Isolated papers per vault, a trace from any leaked fragment to the candidates who depend on it.</div>
+      <div class="stop"><svg class="ic"><use href="#i-check"/></svg><span><b>Checked reserves, and a refusal when nothing independent is left.</b></span></div>
+    </div>
+  </div>
+  <div class="ftr"><span class="src">SOURCES: CBSE EXAMINATION BYE-LAWS 47(i); TIMES OF INDIA, 27 MAR 2019; ASSESS.AI AND ASSESSMENT SYSTEMS PAGES; THE EDGE MALAYSIA / BERNAMA, 2 DEC 2026. PRELIMINARY REVIEW OF PUBLIC SOURCES. NO PATENT SEARCH.</span></div>
+</section>
+
+<!-- 4 · Solution -->
+<section class="slide s4" data-title="Our solution">
+  <div class="hdr"><img src="/logo.png" alt="AntiBocor"><i class="bar"></i><span class="tag">Verified exam resilience</span><span class="no"></span></div>
+  <h2 class="h h2 rv" style="--d:0">Contain the leak. Keep the <em>majority</em> moving.</h2>
+  <div class="rule rv" style="--d:1">
+    <div><svg class="ic" style="color:var(--green)"><use href="#i-spark"/></svg>AI authors.</div>
+    <div><svg class="ic" style="color:#a86a10"><use href="#i-code"/></svg>Code verifies.</div>
+    <div><svg class="ic" style="color:var(--green-2)"><use href="#i-approve"/></svg>Humans authorize.</div>
+    <div><svg class="ic" style="color:var(--red)"><use href="#i-recover"/></svg>The system recovers.</div>
+  </div>
+  <div class="steps">
+    <div class="step rv" style="--d:2"><div class="rib"><i>1</i>Author<svg class="ic"><use href="#i-author"/></svg></div><p>Bilingual BM/EN question families, drafted by AI, solved by code, approved by an examiner.</p><svg class="join flow"><use href="#flow"/></svg></div>
+    <div class="step red rv" style="--d:3"><div class="rib"><i>2</i>Compile<svg class="ic"><use href="#i-compile"/></svg></div><p>A different paper per vault and batch, with sealed reserves. No shared question family.</p><svg class="join flow"><use href="#flow"/></svg></div>
+    <div class="step rv" style="--d:4"><div class="rib"><i>3</i>Detect<svg class="ic"><use href="#i-detect"/></svg></div><p>A leaked photo or text is traced to the exact papers that carry it.</p><svg class="join flow"><use href="#flow"/></svg></div>
+    <div class="step red rv" style="--d:5"><div class="rib"><i>4</i>Recover<svg class="ic"><use href="#i-shield"/></svg></div><p>Reserve or replacement for the affected batches only. Refuses if none is independent.</p></div>
+  </div>
+  <div class="proof">
+    <div class="card bars rv" style="--d:6">
+      <h3>If one vault leaks, who depends on it?<small>3 vaults · 3,560 candidates · synthetic</small></h3>
+      <div class="bar sh"><span>Shared paper</span><div class="t"><i>3,560 · everyone</i></div></div>
+      <div class="bar"><span>AntiBocor · Selangor</span><div class="t g"><i style="width:46%">1,640</i></div></div>
+      <div class="bar"><span>AntiBocor · Perak</span><div class="t g"><i style="width:32.6%">1,160</i></div></div>
+      <div class="bar"><span>AntiBocor · Sabah</span><div class="t g"><i style="width:21.4%">760</i></div></div>
+    </div>
+    <div class="stats rv" style="--d:7">
+      <div class="card stat"><b>36/36</b><span>leaked photos and texts traced to the right paper, question or family</span></div>
+      <div class="card stat"><b>3/3</b><span>unrelated pieces of evidence correctly left unmatched</span></div>
+      <div class="card stat"><b>0</b><span>false attributions to another paper, in 39 synthetic cases</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Architecture -->
+<section class="slide s5" data-title="Architecture">
+  <div class="hdr"><img src="/logo.png" alt="AntiBocor"><i class="bar"></i><span class="tag">Project architecture</span><span class="no"></span></div>
+  <h2 class="h h2 rv" style="--d:0">How AntiBocor <em>works</em></h2>
+  <p class="sub rv" style="--d:1">The model writes the wording. Code builds and checks the maths.</p>
+  <div class="cols">
+    <div class="col rv" style="--d:2"><span class="ribbon"><svg class="ic"><use href="#i-browser"/></svg>Examiner · Browser</span>
+      <div class="user"><span class="bub"><svg class="ic"><use href="#i-laptop"/></svg></span><p><b>Examiner</b>reviews, approves and decides every scope</p></div>
+      <div class="big-chip y"><svg class="ic"><use href="#i-spark"/></svg><span>Browser AI<small>Drafts question wording on the examiner's own device</small></span></div>
+      <div class="big-chip g"><svg class="ic"><use href="#i-author"/></svg><span>Author and review<small>Approve each drafted family</small></span></div>
+      <div class="big-chip r"><svg class="ic"><use href="#i-upload"/></svg><span>Upload leak evidence<small>Photo or pasted text</small></span></div>
+    </div>
+    <div class="arr rv" style="--d:3"><svg class="flow"><use href="#flow"/></svg></div>
+    <div class="col mid rv" style="--d:3"><span class="ribbon red"><svg class="ic"><use href="#i-shield"/></svg>Verification Engine</span>
+      <div class="engine">
+        <div class="big-chip"><svg class="ic"><use href="#i-shield"/></svg><b>Validate</b><small>SymPy solves every sampled question</small></div>
+        <div class="big-chip"><svg class="ic"><use href="#i-compile"/></svg><b>Compile</b><small>OR-Tools CP-SAT picks isolated papers</small></div>
+        <div class="big-chip"><svg class="ic"><use href="#i-detect"/></svg><b>Match</b><small>OCR, wording, numbers and multilingual meaning</small></div>
+        <div class="big-chip"><svg class="ic"><use href="#i-bulb"/></svg><b>Recommend</b><small>Dependency trace to batches and candidates</small></div>
+        <div class="core"><svg class="ic"><use href="#i-paper"/></svg></div>
+      </div>
+    </div>
+    <div class="arr rv" style="--d:4"><svg class="flow"><use href="#flow"/></svg></div>
+    <div class="col rv" style="--d:4"><span class="ribbon"><svg class="ic"><use href="#i-compile"/></svg>Outputs</span>
+      <div class="batches">
+        <div class="batch"><svg class="ic"><use href="#i-paper"/></svg>Batch A</div>
+        <div class="batch hit"><svg class="ic"><use href="#i-alert"/></svg>Batch B</div>
+        <div class="batch"><svg class="ic"><use href="#i-paper"/></svg>Batch C</div>
+      </div>
+      <div class="big-chip g" style="font-size:15px"><svg class="ic"><use href="#i-lock"/></svg><span>Papers, marking schemes and sealed reserves</span></div>
+      <div class="resp"><svg class="ic" style="font-size:24px"><use href="#i-alert"/></svg><svg class="flow"><use href="#flow"/></svg><svg class="ic" style="font-size:24px"><use href="#i-recover"/></svg><svg class="flow" style="color:var(--green)"><use href="#flow"/></svg><span class="ok"><svg class="ic"><use href="#i-check"/></svg>Only the affected batch changes</span></div>
+    </div>
+  </div>
+  <div class="base rv" style="--d:6">
+    <div><svg class="ic"><use href="#i-db"/></svg>PostgreSQL + pgvector</div><i></i>
+    <div><svg class="ic"><use href="#i-cpu"/></svg>CPU-only backend</div><i></i>
+    <div><svg class="ic"><use href="#i-lock"/></svg>Local-first, synthetic data only</div><i></i>
+    <div><svg class="ic"><use href="#i-approve"/></svg>The AI never produces the answer</div>
+  </div>
+</section>
+
+<!-- 6 · Limitations and future -->
+<section class="slide s6" data-title="Limitations and future">
+  <div class="hdr"><img src="/logo.png" alt="AntiBocor"><i class="bar"></i><span class="tag">Honest about where we are</span><span class="no"></span></div>
+  <h2 class="h h2 rv" style="--d:0">What it doesn’t do <em>yet</em>, and what comes next</h2>
+  <div class="two">
+    <div class="panel r rv" style="--d:1"><h3><svg class="ic"><use href="#i-alert"/></svg>Limitations</h3>
+      <ul>
+        <li><span class="m"><svg class="ic"><use href="#i-lock"/></svg></span><span><b>No authentication or roles</b>It runs on localhost by design.</span></li>
+        <li><span class="m"><svg class="ic"><use href="#i-approve"/></svg></span><span><b>Fairness is structural only</b>Items are uncalibrated, so papers are not psychometrically equated.</span></li>
+        <li><span class="m"><svg class="ic"><use href="#i-detect"/></svg></span><span><b>Forensics tested on rendered evidence</b>Not yet on photographs of real printed pages.</span></li>
+        <li><span class="m"><svg class="ic"><use href="#i-spark"/></svg></span><span><b>Small local models need an examiner</b>In one screen, 4 of 8 drafts passed every gate and none was usable unedited.</span></li>
+        <li><span class="m"><svg class="ic"><use href="#i-vault"/></svg></span><span><b>It cannot stop an insider</b>Nor a breach at the press or packing room.</span></li>
+      </ul></div>
+    <div class="panel g rv" style="--d:2"><h3><svg class="ic"><use href="#i-route"/></svg>Future directions</h3>
+      <ul>
+        <li><span class="m">1</span><span><b>Pilot with examiners</b>Use retired, authorised papers. Measure authoring workload and print logistics.</span></li>
+        <li><span class="m">2</span><span><b>Test on real photographs</b>Capture printed pages and measure tracing on them.</span></li>
+        <li><span class="m">3</span><span><b>Calibrate items</b>So papers from different vaults can be equated fairly.</span></li>
+        <li><span class="m">4</span><span><b>Access control and audit</b>Before any live use.</span></li>
+        <li><span class="m">5</span><span><b>Grow the question inventory</b>A national compile needs 12 independent families per objective. The demo has 6.</span></li>
+      </ul></div>
+  </div>
+  <p class="note rv" style="--d:3">Every result in this deck was measured on synthetic fixtures, not real papers or candidates.</p>
+</section>
+
+<!-- 7 · Conclusion -->
+<section class="slide s7" data-title="Conclusion">
+  <div class="hdr"><img src="/logo.png" alt="AntiBocor"><i class="bar"></i><span class="tag">Verified exam resilience</span><span class="no"></span></div>
+  <h1 class="big rv" style="--d:0">AntiBocor doesn’t stop leaks.<br>It limits what <em>one vault</em> can expose.</h1>
+  <div class="three">
+    <div class="card g rv" style="--d:1"><span class="bub"><svg class="ic"><use href="#i-shield"/></svg></span><span><h3>Contained</h3><p>A breach reaches only the candidates who sat that vault's paper.</p></span></div>
+    <div class="card y rv" style="--d:2"><span class="bub"><svg class="ic"><use href="#i-detect"/></svg></span><span><h3>Traceable</h3><p>Even a cropped photo leads an examiner to the paper it came from.</p></span></div>
+    <div class="card r rv" style="--d:3"><span class="bub"><svg class="ic"><use href="#i-recover"/></svg></span><span><h3>Recoverable</h3><p>A checked reserve replaces it, or the system refuses to guess.</p></span></div>
+  </div>
+  <div class="brush rv" style="--d:4">Protect the paper. Protect the future.</div>
+  <div class="ftr rv" style="--d:5"><span>ATOX × TAMAPUSC Malaysia AI Hackathon 2026</span><span>·</span><span>github.com/ryanlau1220/AntiBocor</span></div>
+</section>
+
+</div></div>
+
+<div id="ui" role="toolbar" aria-label="Slide controls">
+  <button id="prev" aria-label="Previous slide"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="dots"></div>
+  <button id="next" aria-label="Next slide"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="fs" aria-label="Toggle fullscreen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage');
+  const ui = document.getElementById('ui');
+  const dots = document.getElementById('dots');
+  let cur = 0, idle;
+  slides.forEach((s, i) => {
+    const n = s.querySelector('.no');
+    if (n) n.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    const d = document.createElement('i'); d.title = s.dataset.title; d.onclick = () => go(i); dots.appendChild(d);
+  });
+  function fit() {
+    const s = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.setProperty('--s', s);
+    slides.forEach(el => el.style.setProperty('--s', s));
+  }
+  function go(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('active', k === cur));
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === cur));
+    history.replaceState(null, '', '#' + (cur + 1));
+  }
+  function wake() { ui.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => ui.classList.add('idle'), 2600); }
+  addEventListener('resize', fit);
+  addEventListener('mousemove', wake);
+  addEventListener('keydown', e => {
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(slides.length - 1);
+    else if (k === 'f' || k === 'F') toggleFs();
+    wake();
+  });
+  addEventListener('hashchange', () => go((parseInt(location.hash.slice(1)) || 1) - 1));
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; });
+  addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); x0 = null; });
+  stage.addEventListener('click', e => { const r = stage.getBoundingClientRect(); go(cur + (e.clientX - r.left > r.width / 2 ? 1 : -1)); });
+  function toggleFs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  document.getElementById('fs').onclick = toggleFs;
+  fit(); go((parseInt(location.hash.slice(1)) || 1) - 1); wake();
+})();
+</script>
+</body>
+</html>
