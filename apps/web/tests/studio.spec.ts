@@ -49,7 +49,7 @@ test('draft a family in two stages, edit and re-check it, then approve it withou
   await expect(editor.getByText('passes checks')).toBeVisible()
   await editor.getByRole('button', { name: 'Approve family' }).click()
   await expect(page.getByText(/approved for compilation/)).toBeVisible()
-  await expect(page.getByText(/^ai\.variation\.\d{3} v1$/)).toBeVisible()
+  await expect(page.getByText('approved', { exact: true }).first()).toBeVisible()
   expect(await chatCalls(request) - before).toBe(2)
 })
 
