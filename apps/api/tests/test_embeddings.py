@@ -79,3 +79,33 @@ def test_changed_model_does_not_write_vectors_under_previous_fingerprint(monkeyp
     monkeypatch.setattr(retrieval.chunk_vectors, "add", lambda *args: pytest.fail("Changed weights must not be cached"))
     with pytest.raises(ValueError, match="changed"):
         retrieval.embed_candidates([DEFAULT_SOURCE.chunks[0]], "query", Replaced())
+
+
+def test_download_resumes_after_interruption(monkeypatch, tmp_path):
+    import hashlib
+    import httpx
+    from antibocor.embeddings import provision
+
+    data = b"x" * (1024 * 1024) + b"model-weights"
+    offset = 1024 * 1024
+    requests = []
+
+    class Interrupted(httpx.SyncByteStream):
+        def __iter__(self):
+            yield data[:offset]
+            raise httpx.ReadTimeout("interrupted")
+
+    def respond(request):
+        requests.append(request.headers.get("range"))
+        if len(requests) == 1:
+            return httpx.Response(200, stream=Interrupted())
+        return httpx.Response(206, headers={"Content-Range": f"bytes {offset}-{len(data)-1}/{len(data)}"}, content=data[offset:])
+
+    client = httpx.Client(transport=httpx.MockTransport(respond))
+    monkeypatch.setattr(provision.httpx, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(provision, "model_dir", lambda: tmp_path)
+    monkeypatch.setattr(provision, "FILES", {"model.onnx": (len(data), hashlib.sha256(data).hexdigest())})
+    monkeypatch.setattr(provision.time, "sleep", lambda _: None)
+    provision.main()
+    assert requests == [None, f"bytes={offset}-"]
+    assert (tmp_path / "model.onnx").read_bytes() == data

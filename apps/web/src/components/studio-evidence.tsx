@@ -6,6 +6,7 @@ import { DraftStatus } from '@/components/draft-editor'
 import { DocumentSheet, Folio, Rule } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, useAction, type Draft as ApiDraft, type QuestionFamily } from '@/lib/api'
+import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** Validation evidence of the current revision: every check with the failing fields highlighted. */
@@ -57,11 +58,13 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
 }
 
 /** Source citations of the draft: the retrieved curriculum chunks behind it. */
-export function SourceCitations({ chunks }: { chunks: RetrievedChunk[] }) {
+export function SourceCitations({ chunks, lexicalOnly = false }: { chunks: RetrievedChunk[]; lexicalOnly?: boolean }) {
+  const { locale } = useLocale()
   if (chunks.length === 0) return null
   return (
     <section aria-labelledby="studio-citations" className="paper-sheet">
       <h2 id="studio-citations" className="flex items-center gap-2 px-5 pt-4 pb-3 font-display text-title-3 font-medium text-ink"><Quote className="size-4" aria-hidden="true" /> Source citations</h2>
+      {lexicalOnly && <p className="px-5 pb-3 text-xs text-ink-soft">{locale === 'ms' ? 'Carian semantik tidak tersedia; bahagian yang dipetakan disusun mengikut teks.' : 'Semantic retrieval unavailable; mapped sections ranked by text.'}</p>}
       <Rule />
       <ol className="divide-y">
         {chunks.map((chunk) => (

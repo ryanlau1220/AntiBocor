@@ -154,7 +154,7 @@ function Studio() {
               {draft ? (
                 <>
                   <ValidationEvidence draft={draft} revision={draft.revisions[draft.revisions.length - 1]} />
-                  <SourceCitations chunks={draft.retrieved} />
+                  <SourceCitations chunks={draft.retrieved} lexicalOnly={draft.embedding_model === 'lexical-only'} />
                   <RevisionHistory draft={draft} selected />
                   <ApprovalActions draft={draft} unsaved={hasUnsavedEdits} />
                 </>
