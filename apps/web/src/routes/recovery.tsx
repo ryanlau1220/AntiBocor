@@ -23,7 +23,7 @@ import { mytSitting } from '@/lib/recovery'
 import { formatMyt, sampleResit } from '@/lib/time'
 import { reservesNeeded, toggleReserve } from '@/lib/reserves'
 import { itemLabel } from '@/lib/scope'
-import { useT } from '@/lib/i18n'
+import { useLocale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/recovery')({
@@ -58,6 +58,7 @@ function Recovery() {
 
 function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
   const r = useT().recoveryUx
+  const ms = useLocale().locale === 'ms'
   const impact = incident.impact!
   const plans = scenario.recovery_plans.filter((p) => p.incident_id === incident.id)
   const applied = plans.find((p) => p.applied)
@@ -76,25 +77,25 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>
-        <DocumentSheet title="Who depends on the exposed content" folio={`${nf.format(impact.affected_candidate_count)} of ${nf.format(impact.total_candidate_count)}`} className="p-0">
+        <DocumentSheet title={ms ? 'Siapa bergantung pada kandungan terdedah' : 'Who depends on the exposed content'} folio={`${nf.format(impact.affected_candidate_count)} ${ms ? 'daripada' : 'of'} ${nf.format(impact.total_candidate_count)}`} className="p-0">
           <div className="px-5 pb-5 pt-1">
             <Containment impact={impact} />
             <table className="mt-4 w-full text-sm">
-              <caption className="sr-only">Affected centres</caption>
-              <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Centre</th><th className="pb-1 font-normal">Batch</th><th className="pb-1 text-right font-normal">Candidates</th></tr></thead>
+              <caption className="sr-only">{ms ? 'Pusat terjejas' : 'Affected centres'}</caption>
+              <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Pusat' : 'Centre'}</th><th className="pb-1 font-normal">{ms ? 'Kumpulan' : 'Batch'}</th><th className="pb-1 text-right font-normal">{ms ? 'Calon' : 'Candidates'}</th></tr></thead>
               <tbody>
                 {impact.affected_centres.map((c) => <tr key={c.centre_id} className="border-t"><td className="py-1.5">{c.name}</td><td className="text-ink-soft">{batchOf(scenario, c.batch_id)?.name}</td><td className="text-right font-mono">{nf.format(c.candidate_count)}</td></tr>)}
-                {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">No centre sits a paper with this content.</td></tr>}
+                {!impact.affected_centres.length && <tr><td colSpan={3} className="py-2 text-muted-foreground">{ms ? 'Tiada pusat menduduki kertas dengan kandungan ini.' : 'No centre sits a paper with this content.'}</td></tr>}
               </tbody>
             </table>
-            {impact.compromised_reserve_ids.length > 0 && <p className="mt-3 text-xs text-compromise">{impact.compromised_reserve_ids.length} reserve paper(s) also carry exposed content and are no longer eligible.</p>}
+            {impact.compromised_reserve_ids.length > 0 && <p className="mt-3 text-xs text-compromise">{impact.compromised_reserve_ids.length} {ms ? 'kertas simpanan turut mengandungi kandungan terdedah dan tidak lagi layak.' : 'reserve paper(s) also carry exposed content and are no longer eligible.'}</p>}
           </div>
         </DocumentSheet>
       </div>
       {impact.related.length > 0 && <RelatedExposure incident={incident} scenario={scenario} editable={!applied} />}
       <CumulativeExposurePanel scenario={scenario} />
       <details className="rounded-lg border bg-card p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-ink">Dependency graph from the manifest</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-ink">{ms ? 'Graf kebergantungan daripada manifes' : 'Dependency graph from the manifest'}</summary>
         <div className="mt-3"><DependencyGraph scenario={scenario} impact={impact} /></div>
       </details>
       {applied ? <Resolution plan={applied} scenario={scenario} /> : sat ? (
@@ -117,13 +118,14 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
 }
 
 function RelatedExposure({ incident, scenario, editable }: { incident: Incident; scenario: Scenario; editable: boolean }) {
+  const ms = useLocale().locale === 'ms'
   const refresh = useRefresh()
   const [busy, setBusy] = useState(false)
   async function include(item: Related) {
     setBusy(true)
     try {
       await api(`/incidents/${incident.id}/include`, { items: [{ type: item.type, id: item.id }] })
-      toast.success(`${itemLabel(scenario, item)} included in the confirmed scope`)
+      toast.success(ms ? `${itemLabel(scenario, item)} dimasukkan dalam skop disahkan` : `${itemLabel(scenario, item)} included in the confirmed scope`)
       await refresh()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
@@ -133,17 +135,17 @@ function RelatedExposure({ incident, scenario, editable }: { incident: Incident;
   }
   return (
     <div className="rounded-lg border border-dashed border-uncertain bg-uncertain-soft/40 p-5">
-      <p className="eyebrow mb-2 flex items-center gap-1.5 text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> Uncertain related exposure</p>
+      <p className="eyebrow mb-2 flex items-center gap-1.5 text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> {ms ? 'Pendedahan berkaitan yang belum pasti' : 'Uncertain related exposure'}</p>
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">Reason</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">Papers</th><th className="pb-1 text-right font-normal">Candidates</th>{editable && <th className="pb-1"><span className="sr-only">Decision</span></th>}</tr></thead>
+        <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1 font-normal">{ms ? 'Sebab' : 'Reason'}</th><th className="pb-1 font-normal">Item</th><th className="pb-1 font-normal">{ms ? 'Kertas' : 'Papers'}</th><th className="pb-1 text-right font-normal">{ms ? 'Calon' : 'Candidates'}</th>{editable && <th className="pb-1"><span className="sr-only">{ms ? 'Keputusan' : 'Decision'}</span></th>}</tr></thead>
         <tbody>
           {incident.impact!.related.map((item) => (
             <tr key={`${item.type}:${item.id}`} className="border-t border-uncertain/30">
-              <td className="py-2 pr-3 text-ink">{reasonText[item.reason]}</td>
+              <td className="py-2 pr-3 text-ink">{ms ? ({ same_evidence: 'Kandungan dalam bukti yang sama', same_family: 'Keluarga soalan yang sama', same_structure: 'Struktur aritmetik yang sama', same_storage_site: 'Lokasi simpanan yang sama' } as Record<Related['reason'], string>)[item.reason] : reasonText[item.reason]}</td>
               <td className="py-2 pr-3 text-ink-soft">{itemLabel(scenario, item)}</td>
               <td className="py-2 pr-3 text-ink-soft">{item.form_ids.map((id) => paperName(scenario, id)).join(', ')}</td>
-              <td className="py-2 pr-3 text-right font-mono text-xs text-uncertain">+{nf.format(item.candidate_count)} candidates, not counted</td>
-              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><Plus aria-hidden="true" /> Include in confirmed scope</Button></td>}
+              <td className="py-2 pr-3 text-right font-mono text-xs text-uncertain">+{nf.format(item.candidate_count)} {ms ? 'calon, tidak dikira' : 'candidates, not counted'}</td>
+              {editable && <td className="py-2 text-right"><Button size="sm" variant="outline" className="bg-card" disabled={busy} onClick={() => void include(item)}><Plus aria-hidden="true" /> {ms ? 'Masukkan dalam skop disahkan' : 'Include in confirmed scope'}</Button></td>}
             </tr>
           ))}
         </tbody>
@@ -162,6 +164,7 @@ function useRefresh() {
 }
 
 function ReserveOption({ incident, scenario }: { incident: Incident; scenario: Scenario }) {
+  const ms = useLocale().locale === 'ms'
   const refresh = useRefresh()
   const [check, setCheck] = useState<Plan | null>(null)
   const [affirmed, setAffirmed] = useState<string[]>([])
@@ -182,13 +185,13 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
   }
   return (
     <div className="rounded-lg border bg-card p-5">
-      <p className="font-display text-xl text-ink">Activate a sealed reserve</p>
-      <p className="mt-1 text-sm text-ink-soft">The preprinted reserve is sent to the affected centres. Everyone else sits their own paper on schedule.</p>
+      <p className="font-display text-xl text-ink">{ms ? 'Aktifkan kertas simpanan bermeterai' : 'Activate a sealed reserve'}</p>
+      <p className="mt-1 text-sm text-ink-soft">{ms ? 'Kertas simpanan yang telah dicetak dihantar ke pusat terjejas. Calon lain menduduki kertas masing-masing mengikut jadual.' : 'The preprinted reserve is sent to the affected centres. Everyone else sits their own paper on schedule.'}</p>
       {!check ? (
-        <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setCheck(await api<Plan>(`/incidents/${incident.id}/plan`, {})))}>Check eligible reserves</Button>
+        <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(async () => setCheck(await api<Plan>(`/incidents/${incident.id}/plan`, {})))}>{ms ? 'Semak kertas simpanan yang layak' : 'Check eligible reserves'}</Button>
       ) : check.status === 'reserve_selection_required' ? (
         <div className="mt-4 space-y-2">
-          {needed > 1 && <p className="text-sm text-ink-soft">The exposure reaches {needed} papers. Choose {needed} reserves, one for each.</p>}
+          {needed > 1 && <p className="text-sm text-ink-soft">{ms ? `Pendedahan melibatkan ${needed} kertas. Pilih ${needed} kertas simpanan, satu bagi setiap kertas.` : `The exposure reaches ${needed} papers. Choose ${needed} reserves, one for each.`}</p>}
           {(check.eligible_reserve_ids ?? []).map((id) => {
             const form = scenario.active?.forms.find((f) => f.id === id)
             const shared = check?.related.find((r) => r.reserve_ids.includes(id))
@@ -196,7 +199,7 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
             return (
               <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', picked && 'border-uncertain bg-uncertain-soft/50')}>
                 <input type={needed === 1 ? 'radio' : 'checkbox'} name="reserve" checked={picked} disabled={busy || (!picked && needed > 1 && affirmed.length >= needed)} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
-                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure.</span>
+                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · {ms ? 'disimpan di' : 'held at'} {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">{ms ? 'Tiada soalan atau keluarga yang sama dengan kandungan terdedah.' : 'Shares no question or family with the exposure.'}</span>
                   {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><CircleHelp aria-hidden="true" className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
               </label>
             )
@@ -206,9 +209,9 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
           {chosen?.status === 'reserve_available' && <AssumptionChecklist required={chosen.required_assumptions} value={assumptions} onChange={setAssumptions} />}
           <Button disabled={chosen?.status !== 'reserve_available' || missing(chosen.required_assumptions, assumptions).length > 0 || busy} onClick={() => void run(async () => {
             await api(`/recovery-plans/${chosen!.id}/apply`, { assumptions })
-            toast.success('Reserve activated for the affected centres')
+            toast.success(ms ? 'Kertas simpanan diaktifkan untuk pusat terjejas' : 'Reserve activated for the affected centres')
             await refresh()
-          })}><CircleCheck aria-hidden="true" /> Activate reserve</Button>
+          })}><CircleCheck aria-hidden="true" /> {ms ? 'Aktifkan kertas simpanan' : 'Activate reserve'}</Button>
         </div>
       ) : (
         <p className="mt-4 rounded-md bg-compromise-soft p-3 text-sm text-compromise"><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{check.reason}</p>
@@ -218,12 +221,13 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
 }
 
 function ResitScope({ incident }: { incident: Incident }) {
+  const ms = useLocale().locale === 'ms'
   const impact = incident.impact!
   return (
     <div className="rounded-lg border bg-card p-5">
-      <p className="eyebrow mb-1">Already sat</p>
-      <p className="font-display text-xl text-ink">Recommended resit scope</p>
-      <p className="mt-1 text-sm text-ink-soft">A reserve cannot undo exposure for a sitting that has happened. The authority decides on a resit for the {impact.affected_centres.length} centre(s) and {nf.format(impact.affected_candidate_count)} candidates that depend on the exposed content; {nf.format(impact.total_candidate_count - impact.affected_candidate_count)} candidates are not linked to the confirmed exposure; related exposure may still be uncertain.</p>
+      <p className="eyebrow mb-1">{ms ? 'Telah diduduki' : 'Already sat'}</p>
+      <p className="font-display text-xl text-ink">{ms ? 'Skop peperiksaan semula yang disyorkan' : 'Recommended resit scope'}</p>
+      <p className="mt-1 text-sm text-ink-soft">{ms ? `Kertas simpanan tidak dapat menghapuskan pendedahan bagi peperiksaan yang telah berlangsung. Pihak berkuasa menentukan peperiksaan semula untuk ${impact.affected_centres.length} pusat dan ${nf.format(impact.affected_candidate_count)} calon yang bergantung pada kandungan terdedah; ${nf.format(impact.total_candidate_count - impact.affected_candidate_count)} calon tidak dikaitkan dengan pendedahan yang disahkan. Pendedahan berkaitan masih mungkin belum pasti.` : `A reserve cannot undo exposure for a sitting that has happened. The authority decides on a resit for the ${impact.affected_centres.length} centre(s) and ${nf.format(impact.affected_candidate_count)} candidates that depend on the exposed content; ${nf.format(impact.total_candidate_count - impact.affected_candidate_count)} candidates are not linked to the confirmed exposure; related exposure may still be uncertain.`}</p>
     </div>
   )
 }
@@ -233,10 +237,16 @@ const variants = {
   resit: { title: 'Compile a resit paper', field: 'Resit', preview: 'Compile preview', apply: 'Apply resit paper', done: 'Replacement paper assigned' },
   reschedule: { title: 'Reschedule with a fresh paper', field: 'New sitting', preview: 'Preview rescheduled paper', apply: 'Apply reschedule', done: 'Reschedule applied' },
 } as const
+const variantsMs: Record<keyof typeof variants, { title: string; field: string | null; preview: string; apply: string; done: string }> = {
+  replacement: { title: 'Susun kertas gantian', field: null, preview: 'Pratonton susunan', apply: 'Gunakan kertas gantian', done: 'Kertas gantian ditetapkan' },
+  resit: { title: 'Susun kertas peperiksaan semula', field: 'Peperiksaan semula', preview: 'Pratonton susunan', apply: 'Gunakan kertas peperiksaan semula', done: 'Kertas peperiksaan semula ditetapkan' },
+  reschedule: { title: 'Jadual semula dengan kertas baharu', field: 'Sesi baharu', preview: 'Pratonton kertas yang dijadual semula', apply: 'Gunakan jadual baharu', done: 'Jadual baharu digunakan' },
+}
 
 function ReplacementOption({ incident, scenario, variant }: { incident: Incident; scenario: Scenario; variant: keyof typeof variants }) {
   const t = useT()
-  const text = variants[variant]
+  const ms = useLocale().locale === 'ms'
+  const text = ms ? variantsMs[variant] : variants[variant]
   const sitting = text.field !== null
   const refresh = useRefresh()
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -256,9 +266,9 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
       {!plan && <>
         {sitting && <div className="mt-4 grid gap-3">
           <div><SampleButton label={t.sample.sitting} icon={CalendarClock} disabled={!scenario.compilation} onClick={() => { const resit = sampleResit(scenario.compilation!.blueprint.sitting.ends_at); setResitStart(resit.start); setResitEnd(resit.end) }} /></div>
-          <label className="grid gap-1 text-sm">{text.field} paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">{text.field} start (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm">{text.field} end (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">{text.field} {ms ? 'kod kertas' : 'paper code'}<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">{text.field} {ms ? 'mula (waktu Malaysia)' : 'start (Malaysia time)'}<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">{text.field} {ms ? 'tamat (waktu Malaysia)' : 'end (Malaysia time)'}<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>
         </div>}
         <Button className="mt-4" variant="outline" disabled={busy || (sitting && (!resitCode.trim() || !resitStart || !resitEnd))} onClick={() => void run(async () => setPlan(await api<Plan>(`/incidents/${incident.id}/recompile`, sitting ? { sitting: mytSitting(resitCode, resitStart, resitEnd) } : {})))}>{text.preview}</Button>
       </>}
@@ -271,9 +281,9 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
       )}
       {plan && plan.status !== 'recompilation_available' && (
         <div className="mt-4 space-y-2 rounded-md bg-compromise-soft p-3 text-sm text-compromise">
-          <p><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{plan.shortages?.length ? 'Not enough independent families remain. Authority intervention is required until more are approved.' : plan.reason}</p>
+          <p><TriangleAlert aria-hidden="true" className="mr-1 inline size-4" />{plan.shortages?.length ? (ms ? 'Keluarga bebas tidak mencukupi. Campur tangan pihak berkuasa diperlukan sehingga lebih banyak keluarga diluluskan.' : 'Not enough independent families remain. Authority intervention is required until more are approved.') : plan.reason}</p>
           {plan.shortages?.length ? <ShortageCapacity incident={incident} scenario={scenario} shortages={plan.shortages} /> : null}
-          {plan.shortages?.length ? <Button size="sm" variant="ghost" className="text-compromise" onClick={() => setPlan(null)}>Try again after approval</Button> : null}
+          {plan.shortages?.length ? <Button size="sm" variant="ghost" className="text-compromise" onClick={() => setPlan(null)}>{ms ? 'Cuba lagi selepas kelulusan' : 'Try again after approval'}</Button> : null}
         </div>
       )}
     </div>
@@ -286,12 +296,14 @@ const resolved: Record<Plan['kind'], string> = {
 
 function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   const r = useT().recoveryUx
+  const ms = useLocale().locale === 'ms'
+  const resolvedMs: Record<Plan['kind'], string> = { reserve: 'Kertas simpanan bermeterai diaktifkan.', resit: 'Kertas peperiksaan semula ditetapkan.', replacement: 'Kertas gantian ditetapkan.', reschedule: 'Sesi dijadual semula dan kertas gantian ditetapkan.' }
   return (
     <div className="space-y-5">
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
-        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />Resolved · {plan.kind}</p>
-        <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
-        <p className="mt-2 text-sm text-ink-soft">The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
+        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />{ms ? 'Selesai' : 'Resolved'} · {plan.kind}</p>
+        <p className="font-display text-2xl text-ink">{ms ? resolvedMs[plan.kind] : resolved[plan.kind]}</p>
+        <p className="mt-2 text-sm text-ink-soft">{ms ? 'Kertas terdahulu dan sejarahnya disimpan. Kertas akan datang mengecualikan pendedahan ini. Pencetakan dan penghantaran kekal tanggungjawab pihak berkuasa.' : "The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility."}</p>
         <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight aria-hidden="true" /></Link></Button>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />
@@ -302,8 +314,9 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
 /** REC-03: the original paper versus the paper now active, per affected batch, with the change from the deployment history. */
 function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   const r = useT().recoveryUx
+  const ms = useLocale().locale === 'ms'
   return (
-    <DocumentSheet title="Revised active assignment" folio={`${plan.assignments.length} affected batch${plan.assignments.length > 1 ? 'es' : ''}`}>
+    <DocumentSheet title={ms ? 'Penugasan aktif yang dikemas kini' : 'Revised active assignment'} folio={ms ? `${plan.assignments.length} kumpulan terjejas` : `${plan.assignments.length} affected batch${plan.assignments.length > 1 ? 'es' : ''}`}>
       <ol className="grid gap-5 px-5 py-5 md:grid-cols-2">
         {plan.assignments.map((a) => {
           const next = a.reserve_form_id ?? a.replacement_form_id!
@@ -312,17 +325,17 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
             <li key={a.batch_id} className="paper-sheet p-4 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-display text-lg font-medium text-ink">{batchOf(scenario, a.batch_id)?.name}</p>
-                <StatusStamp tone="verified" icon={RecoverIcon}>Active</StatusStamp>
+                <StatusStamp tone="verified" icon={RecoverIcon}>{ms ? 'Aktif' : 'Active'}</StatusStamp>
               </div>
               <p className="mt-2 font-mono text-xs">
                 <span className="text-compromise line-through">{paperName(scenario, a.superseded_form_id)}</span>
-                <ArrowRight className="mx-1 inline size-3" aria-label="superseded by" />
+                <ArrowRight className="mx-1 inline size-3" aria-label={ms ? 'digantikan oleh' : 'superseded by'} />
                 <span className="text-verified">{paperName(scenario, next)}</span>
               </p>
               {change && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground">{r.applied(formatMyt(change.at))}</p>}
               <div className="mt-3 flex gap-2">
-                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> New paper</a></Button>
-                <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">Marking scheme</a></Button>
+                <Button asChild size="sm" variant="outline"><a href={`/api/forms/${next}/paper`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> {ms ? 'Kertas baharu' : 'New paper'}</a></Button>
+                <Button asChild size="sm" variant="ghost"><a href={`/api/forms/${next}/marking-scheme`} target="_blank" rel="noreferrer">{ms ? 'Skema pemarkahan' : 'Marking scheme'}</a></Button>
               </div>
             </li>
           )
@@ -330,7 +343,7 @@ function ActiveAssignment({ plan, scenario }: { plan: Plan; scenario: Scenario }
       </ol>
       <div className="px-5 pb-5">
         <Rule />
-        <p className="mt-3 text-xs text-muted-foreground">Original papers are kept with their history for the record. Every future compilation excludes the confirmed exposure.</p>
+        <p className="mt-3 text-xs text-muted-foreground">{ms ? 'Kertas asal dan sejarahnya disimpan sebagai rekod. Setiap susunan akan datang mengecualikan pendedahan yang disahkan.' : 'Original papers are kept with their history for the record. Every future compilation excludes the confirmed exposure.'}</p>
       </div>
     </DocumentSheet>
   )

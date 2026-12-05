@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n'
 import { sampleFile } from '@/lib/samples'
 
 /** An icon-only control that prefills the input beside it. */
-export function SampleButton({ label, icon: Icon, onClick, disabled }: { label: string; icon: LucideIcon; onClick: () => void | Promise<void>; disabled?: boolean }) {
+export function SampleButton({ label, icon: Icon, onClick, disabled, showLabel = false }: { label: string; icon: LucideIcon; onClick: () => void | Promise<void>; disabled?: boolean; showLabel?: boolean }) {
   const [pending, setPending] = useState(false)
   async function click() {
     setPending(true)
@@ -16,8 +16,9 @@ export function SampleButton({ label, icon: Icon, onClick, disabled }: { label: 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={label} disabled={disabled || pending} onClick={() => void click()}>
+        <Button type="button" variant="ghost" size={showLabel ? 'sm' : 'icon-sm'} aria-label={label} disabled={disabled || pending} onClick={() => void click()}>
           {pending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Icon aria-hidden="true" />}
+          {showLabel && label}
         </Button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
@@ -30,7 +31,7 @@ export function EvidenceSamples({ onFile, disabled }: { onFile: (file: File) => 
   const t = useT()
   return (
     <>
-      <SampleButton label={t.sample.photo} icon={Image} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/cropped-question'))} />
+      <SampleButton label={t.sample.photo} icon={Image} showLabel disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/cropped-question'))} />
       <SampleButton label={t.sample.message} icon={FileText} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/retyped-message'))} />
     </>
   )

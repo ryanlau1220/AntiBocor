@@ -167,6 +167,8 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
 function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident; scenario: Scenario; focusId?: string; onFocus: (instanceId: string) => void }) {
   const u = useT().evidenceUx
   const f = useT().forensicsUx
+  const { locale } = useLocale()
+  const ms = locale === 'ms'
   const report = incident.report!
   const fusion = report.fusion
   const decoded = fusion.papers.filter((p) => p.code)
@@ -174,17 +176,17 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText aria-hidden="true" className="size-3.5" /> Extraction</p>
+        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText aria-hidden="true" className="size-3.5" /> {ms ? 'Pengekstrakan' : 'Extraction'}</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
-          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode aria-hidden="true" className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
-        )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
+          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode aria-hidden="true" className="size-4" /> {ms ? 'Kod bercetak mengenal pasti' : 'Printed code identifies the'} {paperName(scenario, p.form_id)}, {ms ? 'disimpan di' : 'held at'} {siteOf(scenario, p.storage_site_id)?.name}</p>
+        )) : <p className="mt-3 text-xs text-muted-foreground">{ms ? 'Tiada kod bercetak dibaca; pengecaman bergantung pada kandungan soalan.' : 'No printed code decoded; identification relies on the question content.'}</p>}
       </div>
       <div className="rounded-lg border bg-card p-5">
         <div className={cn('rounded-md px-3 py-2.5', fusion.lead ? 'bg-uncertain-soft text-ink' : 'bg-muted text-ink-soft')}>
-          <p className="text-sm font-semibold">{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
+          <p className="text-sm font-semibold">{fusion.lead ? `${ms ? 'Petunjuk' : 'Lead'}: ${leadText(fusion.lead, fusion, scenario)}` : `${ms ? 'Tiada keputusan' : 'Abstained'}: ${fusion.abstention_reason}`}</p>
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
-          {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
+          {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">{ms ? 'Turut menunjukkan' : 'Also shows'}: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
         <div className="mt-3"><MatchedPaper incident={incident} scenario={scenario} candidates={fusion.instances} selectedId={focusId} onSelect={onFocus} /></div>
         <ul className="mt-3 space-y-2">
@@ -220,18 +222,18 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
           </div>
         )}
         <p className="mt-3 text-[10.5px] text-muted-foreground">{fusion.score_note}</p>
-        {report.semantic.status !== 'ok' && <p className="mt-1 text-[11px] text-muted-foreground">Semantic matching unavailable{report.semantic.reason ? ` · ${report.semantic.reason}` : ''}</p>}
+        {report.semantic.status !== 'completed' && <p className="mt-1 text-[11px] text-muted-foreground">{report.semantic.status === 'skipped' ? (ms ? 'Padanan semantik tidak digunakan' : 'Semantic matching not used') : (ms ? 'Padanan semantik tidak tersedia' : 'Semantic matching unavailable')}{report.semantic.reason ? ` · ${report.semantic.reason}` : ''}</p>}
       </div>
       {report.historical && <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2">Historical papers</p>
-        <p className="text-xs text-muted-foreground">{report.historical.complete ? `${report.historical.searched_forms} historical papers searched.` : 'Historical search incomplete: the archive exceeds the search limit.'} Possible matches do not confirm current exposure or the leak’s origin.</p>
+        <p className="eyebrow mb-2">{ms ? 'Kertas terdahulu' : 'Historical papers'}</p>
+        <p className="text-xs text-muted-foreground">{report.historical.complete ? ms ? `${report.historical.searched_forms} kertas terdahulu dicari.` : `${report.historical.searched_forms} historical papers searched.` : ms ? 'Carian terdahulu tidak lengkap: arkib melebihi had carian.' : 'Historical search incomplete: the archive exceeds the search limit.'} {ms ? 'Padanan yang mungkin tidak mengesahkan pendedahan semasa atau asal kebocoran.' : 'Possible matches do not confirm current exposure or the leak’s origin.'}</p>
         {report.historical.matches.length > 0 && <ul className="mt-3 space-y-2">{report.historical.matches.map((match) => <li key={match.form_id} className="rounded-md border p-3 text-xs">
           <p className="text-muted-foreground">{evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
-          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-ink underline">Open historical paper</a>
-          {match.current_content_matches.length > 0 && <p className="mt-1 text-uncertain">Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.</p>}
+          <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-ink underline">{ms ? 'Buka kertas terdahulu' : 'Open historical paper'}</a>
+          {match.current_content_matches.length > 0 && <p className="mt-1 text-uncertain">{ms ? 'Kandungan kertas terdahulu ini juga terdapat dalam kertas semasa. Semak skop yang sepadan di bawah; pendedahan belum disahkan.' : 'Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.'}</p>}
           {match.contradictions.map((text) => <p key={text} className="mt-1 text-compromise">{text}</p>)}
         </li>)}</ul>}
-        {report.historical.complete && report.historical.searched_forms > 0 && report.historical.matches.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No evidence-backed historical matches met the thresholds.</p>}
+        {report.historical.complete && report.historical.searched_forms > 0 && report.historical.matches.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{ms ? 'Tiada padanan terdahulu yang disokong bukti mencapai ambang.' : 'No evidence-backed historical matches met the thresholds.'}</p>}
       </div>}
     </>
   )
