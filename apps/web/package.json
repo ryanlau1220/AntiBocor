@@ -10,6 +10,7 @@
     "test:e2e": "playwright test",
     "audit:routes": "node scripts/screenshots.mjs",
     "capture:states": "node scripts/capture-states.mjs",
+    "prepare:incident": "node scripts/prepare-incident.mjs",
     "generate:api": "openapi-ts -i ../api/openapi.json -o src/client"
   },
   "dependencies": {

@@ -14,7 +14,8 @@ import { scopeOptions } from '@/lib/scope'
 import { sampleFile } from '@/lib/samples'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { reservesNeeded } from '@/lib/reserves'
-import { cachedReview, reviewRole, type Role, type AgentReview } from '@/lib/incident-agents'
+import { auditFacts, forensicsFacts, impactFacts, recoveryFacts } from '@/lib/incident-facts'
+import { buildRoles, coordinate, hashInput, reviewInput, reviewRole, reviewSchema, validateReview, type AgentReview } from '@/lib/incident-agents'
 import { useLocale } from '@/lib/i18n'
 import { useLocalAi } from '@/lib/local-ai/store'
 import { cn } from '@/lib/utils'
@@ -22,10 +23,10 @@ import { cn } from '@/lib/utils'
 export const Route = createFileRoute('/command')({ component: Command })
 const stages = ['Prepare', 'Investigate', 'Authorize', 'Recover']
 const specialists = [
-  { id: 'audit', name: 'Assessment auditor', mission: 'Prioritize assessment integrity and structural comparability.', icon: FileCheck },
-  { id: 'forensics', name: 'Forensic investigator', mission: 'Prioritize evidence-backed attribution and uncertainty.', icon: Fingerprint },
-  { id: 'impact', name: 'Impact analyst', mission: 'Prioritize candidate exposure and related risks.', icon: Network },
-  { id: 'recovery', name: 'Recovery strategist', mission: 'Prioritize eligible reserves and operational constraints.', icon: ShieldCheck },
+  { id: 'audit', name: 'Assessment auditor', icon: FileCheck },
+  { id: 'forensics', name: 'Forensic investigator', icon: Fingerprint },
+  { id: 'impact', name: 'Impact analyst', icon: Network },
+  { id: 'recovery', name: 'Recovery strategist', icon: ShieldCheck },
 ]
 function actionLabel(action:string,ms:boolean) {
   const labels:Record<string,[string,string]>={
@@ -145,29 +146,20 @@ function Journey({ scenario }: { scenario: Scenario }) {
     api<RecoveryOptions>(`/incidents/${incidentId}/options`, {}).then(o => { if (active) setOptions(o) }, e => { if (active) setError(e instanceof Error ? e.message : String(e)) })
     return () => { active = false }
   }, [incidentId, scoped, !!applied])
-  const roles: Role[] = specialists.map(s => ({ ...s, facts: s.id === 'audit' ? (scenario.compilation ? [
-    { id: 'papers', label: 'Independent examination variants', detail: `${scenario.compilation.forms.length} compiled forms under a shared blueprint.` },
-    { id: 'fairness', label: 'Structural assessment review', detail: `${scenario.compilation.fairness.flags.length} advisory flags; difficulty is not empirically calibrated.` },
-  ] : []) : s.id === 'forensics' ? (report ? [
-    { id: 'lead', label: scope?.title ?? 'Evidence requires review', detail: scope?.detail ?? report.fusion.abstention_reason ?? 'Inspect the forensic report.' },
-    { id: 'limits', label: 'Attribution limits', detail: `${report.fusion.contradictions.length} contradictions reported. A content match does not identify a person.` },
-  ] : []) : s.id === 'impact' ? (impact ? [
-    { id: 'affected', label: `${nf.format(impact.affected_candidate_count)} potentially affected`, detail: `${impact.affected_centres.length} centres depend on the selected exposure.` },
-    { id: 'related', label: 'Related exposure remains uncertain', detail: `${nf.format(impact.related_candidate_count)} candidates in related exposure; not counted as confirmed.` },
-  ] : []) : plan ? [
-    { id: 'reserve', label: plan.status === 'reserve_available' ? 'Independent reserve available' : 'Further intervention required', detail: plan.reason },
-    { id: 'logistics', label: 'Human authorization required', detail: 'Confirm separate protection, physical copies and delivery before activation.' },
-  ] : [] }))
-  const reviewContext = JSON.stringify({scenario:scenario.scenario.preset, blueprint:scenario.compilation?.blueprint, mode:scenario.compilation?.mode, scope:impact?.scope_type, affected:impact?.affected_batch_ids, reserve:plan?.status})
-  const signature = JSON.stringify(roles.map(r=>[r.id,r.facts]))
+  const roles = buildRoles({
+    audit: auditFacts(scenario.compilation),
+    forensics: forensicsFacts(report, scope),
+    impact: impactFacts(impact),
+    recovery: recoveryFacts(options),
+  })
+  useEffect(() => { Object.assign(window, { incidentAgents: { roles, reviewInput, reviewSchema, validateReview, hashInput } }) })
+  const signature = JSON.stringify(roles.map(r => [r.id, r.facts]))
   useEffect(() => {
-    let active=true
+    let active = true
     setReviews({})
-    void Promise.all(roles.filter(r=>r.facts.length).map(async r=>[r.id,await cachedReview(r,reviewContext)] as const)).then(items=>{
-      if(active) setReviews(Object.fromEntries(items.filter((x): x is readonly [string,AgentReview]=>x[1]!==null)))
-    })
-    return ()=>{active=false}
-  },[signature,reviewContext])
+    void coordinate(roles).then(found => { if (active) setReviews(found) })
+    return () => { active = false }
+  }, [signature])
   async function aiReview() {
     if (reviewing || busy) return
     setReviewError('')
@@ -175,7 +167,7 @@ function Journey({ scenario }: { scenario: Scenario }) {
     try {
       for (const role of roles.filter(r => r.facts.length)) {
         setReviewing(role.id)
-        const review = await reviewRole(role, reviewContext, controller.signal)
+        const review = await reviewRole(role, controller.signal)
         if (!controller.signal.aborted) setReviews(old => ({ ...old, [role.id]: review }))
       }
     } catch (e) { setReviewError(e instanceof Error ? e.message : String(e)) } finally { setReviewing(''); reviewAbort.current = null }
@@ -227,8 +219,8 @@ function Journey({ scenario }: { scenario: Scenario }) {
           const Icon=specialists[i].icon; const review=reviews[role.id]; const facts=role.facts
           const ordered=review?[...facts].sort((a,b)=>Number(b.id===review.focus)-Number(a.id===review.focus)):facts
           return <article key={role.id} className={cn('rise border bg-sheet p-4',facts.length?'border-verified/40':'border-rule')} style={{animationDelay:`${i*70}ms`}}>
-            <div className="flex items-center justify-between"><Icon className="size-6 text-verified"/><span className="font-mono text-[10px] uppercase text-ink-soft">{reviewing===role.id?'AI reviewing':review?.source==='cached-ai'?'Cached AI':review?.source==='test-fixture'?'Test fixture':review?'Browser AI':facts.length?'Service findings':'Awaiting evidence'}</span></div>
-            <h3 className="mt-3 font-display text-xl">{locale==='ms'?['Juruaudit pentaksiran','Penyiasat forensik','Penganalisis impak','Pakar strategi pemulihan'][i]:role.name}</h3>
+            <div className="flex items-center justify-between"><Icon className="size-6 text-verified"/><span className="font-mono text-[10px] uppercase text-ink-soft">{reviewing===role.id?'AI reviewing':review?{'prepared-ai':'Prepared AI','cached-ai':'Cached AI','test-fixture':'Test fixture','live-ai':'Browser AI'}[review.source]:facts.length?'Service findings':'Awaiting evidence'}</span></div>
+            <h3 className="mt-3 font-display text-xl">{locale==='ms'?['Juruaudit pentaksiran','Penyiasat forensik','Penganalisis impak','Pakar strategi pemulihan'][i]:specialists[i].name}</h3>
             {ordered.length?ordered.map(f=><div key={f.id} className={cn('mt-3 border-t pt-2',review?.focus===f.id&&'border-verified')}><p className="text-sm font-semibold">{f.label}</p><p className="mt-1 text-xs text-ink-soft">{f.detail}</p>{review?.focus===f.id&&<p className="mt-1 text-xs text-verified">{tr('AI-prioritized finding','Dapatan keutamaan AI')}</p>}</div>):<p className="mt-3 text-sm text-ink-soft">{role.mission}</p>}
           {review && <div className="mt-4 border-t border-verified/40 bg-verified-soft p-3"><p className="eyebrow">{tr('Specialist recommendation','Cadangan pakar')}</p><p className="mt-1 text-sm font-semibold">{actionLabel(review.action,locale==='ms')}</p><p className="mt-1 text-xs text-ink-soft">{tr('Supporting evidence','Bukti sokongan')}: {review.supporting.map(id=>facts.find(f=>f.id===id)?.label).filter(Boolean).join(' · ')}</p></div>}
           </article>
