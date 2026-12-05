@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, FileSearch, QrCode, ScanText, Upload } from 'lucide-react'
+import { ArrowRight, QrCode, ScanText } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { IncidentEvidence, reportIsCurrent } from '@/components/incident-evidence'
-import { stageIcons } from '@/components/icons'
+import { EvidenceIcon, LeadIcon, scopeIcons, stageIcons } from '@/components/icons'
 import { EvidenceSamples } from '@/components/sample-button'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { MatchedPaper } from '@/components/matched-paper'
@@ -81,7 +81,7 @@ function Forensics() {
             <form onSubmit={submit} className="rounded-lg border bg-card p-5">
               <p className="eyebrow mb-3">{u.submit}</p>
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-input bg-canvas/60 px-4 py-6 text-center hover:border-ink">
-                <Upload aria-hidden="true" className="size-5 text-ink" />
+                <EvidenceIcon aria-hidden="true" className="size-6 text-ink" />
                 <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
@@ -94,7 +94,7 @@ function Forensics() {
                 <Label htmlFor="reported-posted" className="text-xs">{t.evidenceUx.postedAt}</Label>
                 <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
-              <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><FileSearch aria-hidden="true" /> {busy ? u.analysing : u.analyse}</Button>
+              <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><stageIcons.detect aria-hidden="true" /> {busy ? u.analysing : u.analyse}</Button>
             </form>
             {run.running && <Button type="button" variant="outline" onClick={cancel}>{u.cancel}</Button>}
             <StepTimeline run={run} title={u.run} />
@@ -180,7 +180,7 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
       </div>
       <div className="rounded-lg border bg-card p-5">
         <div className={cn('rounded-md px-3 py-2.5', fusion.lead ? 'bg-uncertain-soft text-ink' : 'bg-muted text-ink-soft')}>
-          <p className="text-sm font-semibold">{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
+          <p className="flex items-center gap-1.5 text-sm font-semibold"><LeadIcon aria-hidden="true" className="size-4 shrink-0" />{fusion.lead ? `Lead: ${leadText(fusion.lead, fusion, scenario)}` : `Abstained: ${fusion.abstention_reason}`}</p>
           {fusion.lead_reason && <p className="mt-0.5 text-xs">{fusion.lead_reason}</p>}
           {fusion.other_leads.length > 0 && <p className="mt-1 text-xs font-medium">Also shows: {fusion.other_leads.map((item) => leadText(item, fusion, scenario)).join('; ')}</p>}
         </div>
@@ -278,7 +278,7 @@ function ConfirmScope({ incident, scenario }: { incident: Incident; scenario: Sc
                 const preview = previews[option.key]
                 return (
                   <button key={option.key} type="button" onClick={() => void confirm(option.scope, option.id)} className="group rounded-md border bg-canvas/60 p-3 text-left transition-colors hover:border-compromise hover:bg-compromise-soft/50">
-                    <p className="text-sm font-semibold text-ink">{option.title}</p>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">{(() => { const Icon = scopeIcons[option.scope]; return <Icon aria-hidden="true" className="size-4 shrink-0" /> })()}{option.title}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">{option.detail}</p>
                     <p className="mt-2 text-sm">{typeof preview === 'object' ? <><span className="numeral text-lg text-compromise">{nf.format(preview.affected_candidate_count)}</span> <span className="text-xs text-muted-foreground">{u.candidatesBatches(preview.affected_batch_ids.length)}</span>{preview.related.length > 0 && <span className="block text-xs text-uncertain">{u.uncertainRelated(preview.related.length)}</span>}</> : <span className="text-xs text-muted-foreground">{preview ?? u.tracing}</span>}</p>
                   </button>

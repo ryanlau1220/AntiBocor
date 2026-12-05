@@ -1,4 +1,5 @@
-import { createLucideIcon } from 'lucide-react'
+import { createLucideIcon, FileQuestion, Shapes, type LucideIcon } from 'lucide-react'
+import type { Scope } from '@/lib/api'
 
 /** Brand icons on lucide's 24x24 grid and stroke language, so size, className and the LucideIcon type work like every other icon. */
 export const VaultIcon = createLucideIcon('Vault', [
@@ -40,4 +41,93 @@ export const LeakIcon = createLucideIcon('Leak', [
   ['path', { d: 'm13 9-3 4 3 1-2 4', key: 'crack' }],
 ])
 
+export const ReserveIcon = createLucideIcon('Reserve', [
+  ['rect', { width: '18', height: '15', x: '3', y: '3', rx: '2', key: 'body' }],
+  ['path', { d: 'M12 6.5 8.5 8v2.5c0 2 1.5 3.3 3.5 4 2-.7 3.5-2 3.5-4V8z', key: 'shield' }],
+  ['path', { d: 'M7 18v3M17 18v3', key: 'feet' }],
+])
+export const BatchIcon = createLucideIcon('Batch', [
+  ['path', { d: 'M7 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1', key: 'back' }],
+  ['rect', { width: '13', height: '14', x: '3', y: '7', rx: '2', key: 'front' }],
+  ['path', { d: 'M7 12h5M7 16h3', key: 'lines' }],
+])
+export const CandidateIcon = createLucideIcon('Candidate', [
+  ['circle', { cx: '12', cy: '7', r: '3', key: 'head' }],
+  ['path', { d: 'M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2', key: 'body' }],
+  ['path', { d: 'M3 21h18', key: 'desk' }],
+])
+export const CentreIcon = createLucideIcon('Centre', [
+  ['path', { d: 'M3 21h18', key: 'ground' }],
+  ['path', { d: 'M5 21V10l7-5 7 5v11', key: 'hall' }],
+  ['path', { d: 'M12 5V2h4', key: 'flag' }],
+  ['path', { d: 'M10 21v-5h4v5', key: 'door' }],
+])
+export const PaperIcon = createLucideIcon('Paper', [
+  ['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', key: 'sheet' }],
+  ['path', { d: 'M14 3v5h5', key: 'fold' }],
+  ['path', { d: 'M9 13h6M9 17h4', key: 'lines' }],
+])
+export const EvidenceIcon = createLucideIcon('Evidence', [
+  ['path', { d: 'M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3', key: 'frame' }],
+  ['circle', { cx: '12', cy: '12', r: '3', key: 'target' }],
+  ['path', { d: 'M12 7v2M12 15v2M7 12h2M15 12h2', key: 'cross' }],
+])
+export const LeadIcon = createLucideIcon('Lead', [
+  ['path', { d: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z', key: 'pin' }],
+  ['circle', { cx: '12', cy: '10', r: '2', key: 'dot' }],
+])
+export const ScopeIcon = createLucideIcon('Scope', [
+  ['circle', { cx: '12', cy: '12', r: '9', key: 'outer' }],
+  ['circle', { cx: '12', cy: '12', r: '4', key: 'inner' }],
+  ['path', { d: 'M12 1v4M12 19v4M1 12h4M19 12h4', key: 'ticks' }],
+])
+export const ReplacementIcon = createLucideIcon('Replacement', [
+  ['rect', { width: '8', height: '10', x: '2', y: '3', rx: '1.5', key: 'old' }],
+  ['rect', { width: '8', height: '10', x: '14', y: '11', rx: '1.5', key: 'new' }],
+  ['path', { d: 'M13 6h3a3 3 0 0 1 3 3M16 3l-3 3 3 3', key: 'swap' }],
+])
+export const ApprovalIcon = createLucideIcon('Approval', [
+  ['path', { d: 'M12 3l2.5 1.8 3.1-.2.9 3 2.5 1.8-1 2.9 1 2.9-2.5 1.8-.9 3-3.1-.2L12 21l-2.5-1.8-3.1.2-.9-3L3 14.600l1-2.9-1-2.9 2.5-1.8.9-3 3.1.2z', key: 'seal' }],
+  ['path', { d: 'm9 12 2 2 4-4', key: 'check' }],
+])
+export const RefusalIcon = createLucideIcon('Refusal', [
+  ['path', { d: 'M12 3l2.5 1.8 3.1-.2.9 3 2.5 1.8-1 2.9 1 2.9-2.5 1.8-.9 3-3.1-.2L12 21l-2.5-1.8-3.1.2-.9-3L3 14.600l1-2.9-1-2.9 2.5-1.8.9-3 3.1.2z', key: 'seal' }],
+  ['path', { d: 'M8.5 12h7', key: 'bar' }],
+])
+export const ResitIcon = createLucideIcon('Resit', [
+  ['rect', { width: '18', height: '16', x: '3', y: '5', rx: '2', key: 'cal' }],
+  ['path', { d: 'M8 3v4M16 3v4M3 10h18', key: 'rings' }],
+  ['path', { d: 'M15.5 13.5a3 3 0 1 0 .5 3.5M16 13v2.5h-2.5', key: 'again' }],
+])
+export const LanguageIcon = createLucideIcon('Language', [
+  ['path', { d: 'M4 6h9M8.5 4v2M6 6c0 3 2.5 5.5 5.5 6.5M11 6c-.5 3-3 5.5-6.5 6.5', key: 'script' }],
+  ['path', { d: 'm13 20 4.5-10L22 20M14.5 17h6', key: 'latin' }],
+])
+export const ResetIcon = createLucideIcon('Reset', [
+  ['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4', key: 'sheet' }],
+  ['path', { d: 'M14 3l4 4v2', key: 'fold' }],
+  ['path', { d: 'M21 15a5 5 0 1 0-1.5 3.5M21 11v4h-4', key: 'return' }],
+])
+export const DuplicateIcon = createLucideIcon('Duplicate', [
+  ['rect', { width: '16', height: '14', x: '2', y: '3', rx: '2', key: 'body' }],
+  ['circle', { cx: '10', cy: '10', r: '3', key: 'dial' }],
+  ['path', { d: 'M19 14v8M15 18h8', key: 'plus' }],
+])
+export const ModelOffIcon = createLucideIcon('ModelOff', [
+  ['rect', { width: '10', height: '10', x: '7', y: '7', rx: '2', key: 'chip' }],
+  ['path', { d: 'M10 3v2M14 3v2M10 19v2M14 19v2M3 10h2M3 14h2M19 10h2M19 14h2', key: 'pins' }],
+  ['path', { d: 'm3 3 18 18', key: 'slash' }],
+])
+export const PdfIcon = createLucideIcon('Pdf', [
+  ['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', key: 'sheet' }],
+  ['path', { d: 'M14 3v5h5', key: 'fold' }],
+  ['path', { d: 'M8.5 17c1.5-1 2.5-3 3-5 .5 2 1.5 4 3.5 5-2-.5-4.5-.5-6.5 0z', key: 'mark' }],
+])
+export const UncertainIcon = createLucideIcon('Uncertain', [
+  ['circle', { cx: '12', cy: '12', r: '9', strokeDasharray: '3 3', key: 'ring' }],
+  ['path', { d: 'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.01', key: 'mark' }],
+])
 export const stageIcons = { author: AuthorIcon, compile: CompileIcon, detect: DetectIcon, recover: RecoverIcon }
+
+/** One icon per scope a leak can be confirmed at, so the scope reads at a glance. */
+export const scopeIcons: Record<Scope, LucideIcon> = { instance: FileQuestion, family: Shapes, paper: PaperIcon, batch: BatchIcon, storage_site: VaultIcon }

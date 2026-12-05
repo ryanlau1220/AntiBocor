@@ -1,5 +1,5 @@
+import { UncertainIcon } from '@/components/icons'
 import { useQuery } from '@tanstack/react-query'
-import { CircleHelp } from 'lucide-react'
 import { DocumentSheet, Empty } from '@/components/paper'
 import { api, nf, paperName, scopeLabel, totalCandidates, type CumulativeExposure, type Scenario } from '@/lib/api'
 
@@ -32,7 +32,7 @@ export function CumulativeExposurePanel({ scenario }: { scenario: Scenario }) {
         </div>
         {data.structural_siblings.length > 0 && (
           <div>
-            <p className="mb-1 flex items-center gap-1 text-[11px] text-uncertain"><CircleHelp aria-hidden="true" className="size-3" /> Same structure, not confirmed; still usable ({data.structural_siblings.length})</p>
+            <p className="mb-1 flex items-center gap-1 text-[11px] text-uncertain"><UncertainIcon aria-hidden="true" className="size-3" /> Same structure, not confirmed; still usable ({data.structural_siblings.length})</p>
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">

@@ -1,4 +1,5 @@
-import { ArrowRight, FileSearch, Layers3 } from 'lucide-react'
+import { ArrowRight, FileSearch } from 'lucide-react'
+import { CompileIcon } from '@/components/icons'
 import { Link } from '@tanstack/react-router'
 import { ExposureWhatIf } from '@/components/exposure-whatif'
 import { Empty, StatusStamp } from '@/components/paper'
@@ -36,7 +37,7 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
           <p className="mt-3 max-w-prose text-sm text-sheet/75">{detail}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             {!scenario.compilation || !isolated ? (
-              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Layers3 aria-hidden="true" /> {busy ? '…' : t.atlas.compileIsolated}</Button>
+              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><CompileIcon aria-hidden="true" /> {busy ? '…' : t.atlas.compileIsolated}</Button>
             ) : (
               <Button asChild className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Link to="/forensics" search={{ incident: undefined }}><FileSearch aria-hidden="true" /> {t.atlas.investigate}</Link></Button>
             )}

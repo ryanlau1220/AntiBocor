@@ -1,8 +1,18 @@
-import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
+import { Library, LoaderCircle, QrCode, Save, ScanText, type LucideIcon } from 'lucide-react'
+import { ApprovalIcon, AuthorIcon, EvidenceIcon, LanguageIcon, LeadIcon, RefusalIcon, ScopeIcon } from '@/components/icons'
 import { stepLabel, type AgentRun } from '@/lib/agent'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
+const stepIcons: Array<[RegExp, LucideIcon]> = [
+  [/^decode_codes/, QrCode], [/^(ocr_|read_)/, ScanText], [/^derive_copy/, EvidenceIcon], [/^match_channels/, ScopeIcon],
+  [/^semantic_retrieval/, LanguageIcon], [/^fuse_evidence/, LeadIcon], [/^(embed|retrieve)_sources/, Library],
+  [/^(draft_|interpret_)/, AuthorIcon], [/^save_/, Save],
+]
+function StepIcon({ name }: { name: string }) {
+  const Icon = stepIcons.find(([pattern]) => pattern.test(name))?.[1] ?? ApprovalIcon
+  return <Icon aria-hidden="true" className="size-3" />
+}
 /** Real agent step events, with measured durations. */
 export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
   const t = useT()
@@ -14,7 +24,7 @@ export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
         {run.steps.map((step, index) => (
           <li key={`${step.name}-${index}`} className="rise flex gap-3" style={{ animationDelay: `${index * 40}ms` }}>
             <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', step.status === 'done' && 'border-verified bg-verified text-white', step.status === 'failed' && 'border-compromise bg-compromise text-white', step.status === 'running' && 'border-ink text-ink')}>
-              {step.status === 'running' ? <LoaderCircle aria-hidden="true" className="size-3 animate-spin" /> : step.status === 'failed' ? <CircleAlert aria-hidden="true" className="size-3" /> : <Check aria-hidden="true" className="size-3" />}
+              {step.status === 'running' ? <LoaderCircle aria-hidden="true" className="size-3 animate-spin" /> : step.status === 'failed' ? <RefusalIcon aria-hidden="true" className="size-3" /> : <StepIcon name={step.name} />}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">

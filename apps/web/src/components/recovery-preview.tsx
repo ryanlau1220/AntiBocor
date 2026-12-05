@@ -1,5 +1,4 @@
-import { ArrowRight, FileText } from 'lucide-react'
-import { LeakIcon } from '@/components/icons'
+import { LeakIcon, PdfIcon, ReplacementIcon } from '@/components/icons'
 import { DocumentSheet, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { batchOf, objectiveTitle, paperName, type Plan, type QuestionChange, type Scenario } from '@/lib/api'
@@ -24,7 +23,7 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
                 <p className="font-display text-lg font-medium text-ink">{batchOf(scenario, p.batch_id)?.name ?? p.batch_id}</p>
                 <p className="font-mono text-xs">
                   <span className="text-compromise">{paperName(scenario, p.before_form_id)}</span>
-                  <ArrowRight className="mx-1 inline size-3" aria-label="would be replaced by" />
+                  <ReplacementIcon className="mx-1 inline size-3.5" aria-label="would be replaced by" />
                   <span className="text-verified">{paperName(scenario, p.after_form_id)}</span>
                 </p>
               </div>
@@ -48,7 +47,7 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
               <p className="text-xs text-ink-soft">{counts.retained} kept · {counts.renumbered} renumbered · {counts.replaced} replaced</p>
               <p className="text-xs text-ink-soft">{p.retained_family_ids.length} families kept · {p.removed_family_ids.length} removed · {p.added_family_ids.length} added</p>
               <div className="flex gap-2">
-                <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> Paper PDF</a></Button>
+                <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><PdfIcon aria-hidden="true" /> Paper PDF</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={pdf(p.after_form_id, 'marking-scheme')} target="_blank" rel="noreferrer">Marking scheme PDF</a></Button>
               </div>
             </div>

@@ -1,4 +1,5 @@
-import { FileSpreadsheet, LockKeyhole, Plus, Trash2, Upload } from 'lucide-react'
+import { FileSpreadsheet, Trash2 } from 'lucide-react'
+import { BatchIcon, CentreIcon, ReserveIcon, VaultIcon } from '@/components/icons'
 import { useId, useRef, useState } from 'react'
 import type { Batch, Centre, CsvError, Network, NetworkPreview, StorageSite } from '@/client'
 import { DataTable, DocumentSheet, StatusStamp } from '@/components/paper'
@@ -10,6 +11,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 import { useT } from '@/lib/i18n'
 import { sampleFile } from '@/lib/samples'
 import { cn } from '@/lib/utils'
+import { NativeSelect } from '@/components/ui/native-select'
 
 /** The editable network: sites, the batches each vault holds, and the centres sitting each batch. */
 export type EditableNetwork = {
@@ -144,7 +146,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
       <DocumentSheet
         title="Storage sites"
         folio={`${network.storage_sites.length} ${network.storage_sites.length === 1 ? 'site' : 'sites'} · 1 reserve store`}
-        actions={<Button variant="outline" size="sm" onClick={addSite}><Plus aria-hidden="true" /> Add site</Button>}
+        actions={<Button variant="outline" size="sm" onClick={addSite}><VaultIcon aria-hidden="true" /> Add site</Button>}
       >
         <DataTable label="Storage sites">
           <TableHeader>
@@ -164,22 +166,22 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 <TableCell><CellInput value={site.name} label={`Name of ${site.id || 'storage site'}`} onChange={(name) => setSite(index, { name })} /></TableCell>
                 <TableCell>
                   <Label className="sr-only" htmlFor={`kind-${index}`}>Kind of {site.id || 'storage site'}</Label>
-                  <select
+                  <NativeSelect
                     id={`kind-${index}`}
-                    className="h-8 w-full min-w-28 rounded-md border border-input bg-transparent px-2 text-sm"
+                    className="min-w-28"
                     value={site.kind}
                     onChange={(e) => setSite(index, { kind: e.target.value as StorageSite['kind'] })}
                   >
                     <option value="vault">Vault</option>
                     <option value="reserve_store">Reserve store</option>
-                  </select>
+                  </NativeSelect>
                 </TableCell>
                 <TableCell><CellInput value={site.region} label={`Region of ${site.name || site.id}`} onChange={(region) => setSite(index, { region })} /></TableCell>
                 <TableCell>
                   <span className="text-sm tabular-nums text-ink-soft">
-                    {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><LockKeyhole className="inline size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
+                    {site.kind === 'vault' ? network.batches.filter((b) => b.storage_site_id === site.id).length : <><ReserveIcon className="inline size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.sealed}</span></>}
                   </span>
-                  {site.id === reserveSiteId && <StatusStamp tone="neutral" className="ml-2"><LockKeyhole aria-hidden="true" /> Reserve</StatusStamp>}
+                  {site.id === reserveSiteId && <StatusStamp tone="neutral" className="ml-2"><ReserveIcon aria-hidden="true" /> Reserve</StatusStamp>}
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label={`Remove ${site.name || site.id}`} disabled={network.storage_sites.length <= 1} onClick={() => removeSite(index)}>
@@ -202,7 +204,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
       <DocumentSheet
         title="Batches & centres"
         folio={`${network.batches.length} ${network.batches.length === 1 ? 'batch' : 'batches'} · ${totalCandidates(network).toLocaleString('en-MY')} candidates`}
-        actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><Plus aria-hidden="true" /> Add batch</Button>}
+        actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><BatchIcon aria-hidden="true" /> Add batch</Button>}
       >
         <DataTable label="Batches and centres">
           <TableHeader>
@@ -222,16 +224,16 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 <TableCell><CellInput value={batch.name} label={`Name of ${batch.id || 'batch'}`} onChange={(name) => setBatch(index, { name })} /></TableCell>
                 <TableCell>
                   <Label className="sr-only" htmlFor={`vault-${index}`}>Vault of {batch.id || 'batch'}</Label>
-                  <select
+                  <NativeSelect
                     id={`vault-${index}`}
-                    className="h-8 w-full min-w-32 rounded-md border border-input bg-transparent px-2 text-sm"
+                    className="min-w-32"
                     value={batch.storage_site_id}
                     onChange={(e) => setBatch(index, { storage_site_id: e.target.value })}
                   >
                     {vaultOptions.length
                       ? vaultOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
                       : <option value={batch.storage_site_id}>{batch.storage_site_id || 'No vault yet'}</option>}
-                  </select>
+                  </NativeSelect>
                 </TableCell>
                 <TableCell className="max-w-md whitespace-normal">
                   <ul className="space-y-1.5">
@@ -253,7 +255,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                       </li>
                     ))}
                     <li>
-                      <Button variant="ghost" size="xs" onClick={() => addCentre(index)}><Plus aria-hidden="true" /> Add centre</Button>
+                      <Button variant="ghost" size="xs" onClick={() => addCentre(index)}><CentreIcon aria-hidden="true" /> Add centre</Button>
                     </li>
                   </ul>
                 </TableCell>
@@ -369,7 +371,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             }}
           />
           <Button variant="outline" size="sm" disabled={disabled || pending} onClick={() => fileInput.current?.click()}>
-            <Upload aria-hidden="true" /> {pending ? 'Checking…' : 'Choose CSV file'}
+            <FileSpreadsheet aria-hidden="true" /> {pending ? 'Checking…' : 'Choose CSV file'}
           </Button>
           {fileName && <span className="font-mono text-xs text-ink-soft" role="status">{pending ? 'Reading' : 'Checked'}: {fileName}</span>}
         </div>

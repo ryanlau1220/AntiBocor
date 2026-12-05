@@ -1,4 +1,5 @@
-import { FileText, Image, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { FileText, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { EvidenceIcon } from '@/components/icons'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ export function EvidenceSamples({ onFile, disabled }: { onFile: (file: File) => 
   const t = useT()
   return (
     <>
-      <SampleButton label={t.sample.photo} icon={Image} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/cropped-question'))} />
+      <SampleButton label={t.sample.photo} icon={EvidenceIcon} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/cropped-question'))} />
       <SampleButton label={t.sample.message} icon={FileText} disabled={disabled} onClick={async () => onFile(await sampleFile('/api/demo-evidence/retyped-message'))} />
     </>
   )

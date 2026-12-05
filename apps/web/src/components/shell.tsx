@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLinkProps, useRouterState } from '@tanstack/react-router'
-import { ChevronRight, CircleAlert, RotateCcw } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LocalAiStatus } from '@/components/local-ai'
 import { ErrorState } from '@/components/page'
-import { stageIcons } from '@/components/icons'
+import { LanguageIcon, ModelOffIcon, PaperIcon, ResetIcon, ResitIcon, stageIcons } from '@/components/icons'
 import { StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -39,7 +39,9 @@ export function AppShell({ children, sittingSlot, scenarioSlot }: { children: Re
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-16 focus:outline-none sm:px-6 lg:px-8">
         {scenario.isError ? <ErrorState title={t.states.apiDown} detail={t.states.apiDownDetail} onRetry={() => void scenario.refetch()} /> : children}
       </main>
-      <footer className="border-t px-4 py-5 text-center text-[11px] text-ink-soft">{t.footer}</footer>
+      <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t px-4 py-5 text-center text-[11px] text-ink-soft">
+        {t.footer.split(' · ').map((part, index) => <span key={part} className="flex items-center gap-3">{index > 0 && <span aria-hidden="true" className="h-3 w-px bg-rule" />}{part}</span>)}
+      </footer>
     </div>
   )
 }
@@ -70,8 +72,9 @@ function SittingFolio({ scenario }: { scenario?: Scenario }) {
   if (!sitting) return <span className="text-xs text-ink-soft">{t.sitting.none}</span>
   const starts = new Intl.DateTimeFormat(locale === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(sitting.starts_at))
   return (
-    <p className="min-w-0 truncate font-mono text-[11px] text-ink">
-      {sitting.paper_code} <span className="text-ink-soft">· {starts} MYT</span>
+    <p className="flex min-w-0 items-center gap-2 truncate font-mono text-[11px] text-ink">
+      <PaperIcon aria-hidden="true" className="size-3.5 shrink-0" />{sitting.paper_code}
+      <ResitIcon aria-hidden="true" className="size-3.5 shrink-0 text-ink-soft" /><span className="text-ink-soft">{starts} MYT</span>
     </p>
   )
 }
@@ -94,7 +97,7 @@ function ModelReadiness() {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <LocalAiStatus />
-      {serverUnavailable && <StatusStamp tone="uncertain" icon={CircleAlert}>{t.ai.serverModelUnavailable}</StatusStamp>}
+      {serverUnavailable && <StatusStamp tone="uncertain" icon={ModelOffIcon}>{t.ai.serverModelUnavailable}</StatusStamp>}
     </span>
   )
 }
@@ -102,7 +105,8 @@ function LanguageSwitch() {
   const t = useT()
   const { locale, setLocale } = useLocale()
   return (
-    <div role="group" aria-label={t.language.label} className="flex rounded-md border border-control p-0.5">
+    <div role="group" aria-label={t.language.label} className="flex items-center rounded-md border border-control p-0.5">
+      <LanguageIcon aria-hidden="true" className="mx-1.5 size-4 text-ink-soft" />
       <Button size="sm" variant={locale === 'en' ? 'default' : 'ghost'} aria-pressed={locale === 'en'} lang="en" onClick={() => setLocale('en')}>EN</Button>
       <Button size="sm" variant={locale === 'ms' ? 'default' : 'ghost'} aria-pressed={locale === 'ms'} lang="ms" onClick={() => setLocale('ms')}>BM</Button>
     </div>
@@ -117,7 +121,7 @@ function ResetScenario() {
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!reset.isPending) setOpen(next) }}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" title={unsavedEvidence ? t.evidenceUx.finishFirst : undefined} disabled={reset.isPending || unsavedEvidence}><RotateCcw aria-hidden="true" />{t.reset.open}</Button>
+        <Button variant="outline" size="sm" title={unsavedEvidence ? t.evidenceUx.finishFirst : undefined} disabled={reset.isPending || unsavedEvidence}><ResetIcon aria-hidden="true" />{t.reset.open}</Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogHeader>

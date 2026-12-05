@@ -1,4 +1,4 @@
-import { Scale, Timer } from 'lucide-react'
+import { ReplacementIcon, ResitIcon } from '@/components/icons'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DocumentSheet, Empty, StatusStamp } from '@/components/paper'
@@ -52,8 +52,8 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
         <div className="flex flex-wrap items-end gap-4">
           {input('Reserve delivery lead time (hours)', reserveLead, setReserveLead)}
           {input('Printing and delivery lead time (hours)', replacementLead, setReplacementLead)}
-          <SampleButton label={t.sample.leadTimes} icon={Timer} onClick={() => { setReserveLead('6'); setReplacementLead('48'); setResult(null) }} />
-          <Button variant="outline" disabled={busy} onClick={() => void compare()}><Scale aria-hidden="true" /> Compare options</Button>
+          <SampleButton label={t.sample.leadTimes} icon={ResitIcon} onClick={() => { setReserveLead('6'); setReplacementLead('48'); setResult(null) }} />
+          <Button variant="outline" disabled={busy} onClick={() => void compare()}><ReplacementIcon aria-hidden="true" /> Compare options</Button>
         </div>
         {result && <>
           <p className="text-sm text-ink-soft">{result.recommendation_reason}</p>

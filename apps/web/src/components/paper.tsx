@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Minus, X } from 'lucide-react'
+import { ApprovalIcon, LeakIcon, UncertainIcon } from '@/components/icons'
 import { useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
@@ -47,6 +48,7 @@ const stampTones = {
   uncertain: 'border-dashed border-uncertain text-uncertain',
   neutral: 'border-control text-ink-soft',
 }
+const stampIcons: Partial<Record<keyof typeof stampTones, LucideIcon>> = { verified: ApprovalIcon, compromise: LeakIcon, uncertain: UncertainIcon }
 
 /** An empty value cell. */
 export function Empty() {
@@ -54,7 +56,8 @@ export function Empty() {
   return <><Minus aria-hidden="true" className="inline size-3 text-muted-foreground" /><span className="sr-only">{t.states.none}</span></>
 }
 /** A status that always carries visible text, so colour is never the only signal. Uncertain is dashed. */
-export function StatusStamp({ tone, icon: Icon, className, children }: { tone: keyof typeof stampTones; icon?: LucideIcon; className?: string; children: ReactNode }) {
+export function StatusStamp({ tone, icon, className, children }: { tone: keyof typeof stampTones; icon?: LucideIcon; className?: string; children: ReactNode }) {
+  const Icon = icon ?? stampIcons[tone]
   return (
     <span className={cn('stamp', stampTones[tone], className)}>
       {Icon && <Icon aria-hidden="true" className="size-3" />}

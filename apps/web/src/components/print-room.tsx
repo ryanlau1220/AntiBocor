@@ -1,4 +1,5 @@
-import { FileText, ScrollText, X } from 'lucide-react'
+import { KeyRound, X } from 'lucide-react'
+import { PdfIcon } from '@/components/icons'
 import { useState } from 'react'
 import { Empty } from '@/components/paper'
 import { Question } from '@/components/question'
@@ -95,8 +96,8 @@ function PaperDetail({ form, scenario, compact = false }: { form: ExamForm; scen
         <div className="text-right"><p className="numeral text-2xl text-ink">{form.total_marks}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.marks}</p></div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="sm"><a href={`/api/forms/${form.id}/paper`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" /> {p.paperPdf}</a></Button>
-        <Button asChild variant="ghost" size="sm"><a href={`/api/forms/${form.id}/marking-scheme`} target="_blank" rel="noreferrer"><ScrollText aria-hidden="true" /> {p.markingScheme}</a></Button>
+        <Button asChild variant="outline" size="sm"><a href={`/api/forms/${form.id}/paper`} target="_blank" rel="noreferrer"><PdfIcon aria-hidden="true" /> {p.paperPdf}</a></Button>
+        <Button asChild variant="ghost" size="sm"><a href={`/api/forms/${form.id}/marking-scheme`} target="_blank" rel="noreferrer"><KeyRound aria-hidden="true" /> {p.markingScheme}</a></Button>
         <ValidationReportDialog formId={form.id} scenario={scenario} />
       </div>
       <Tabs defaultValue="questions" className="mt-3 min-w-0">

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { FileText, FileUp, Library } from 'lucide-react'
+import { FileText, Library, ScrollText } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { FamilyEntry, FamilyInventory, Objective } from '@/client'
 import { DocumentSheet, Folio, Rule, StatusStamp } from '@/components/paper'
@@ -55,13 +55,13 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
         </ul>
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" size="sm" asChild>
-            <label className="cursor-pointer"><FileUp aria-hidden="true" /> {file ? file.name : 'Choose file'}
+            <label className="cursor-pointer"><ScrollText aria-hidden="true" /> {file ? file.name : 'Choose file'}
               <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
             </label>
           </Button>
           <SampleButton label={t.sample.curriculum} icon={FileText} onClick={async () => { setFile(await sampleFile('/api/sources/sample')); setAttribution(t.sample.curriculumAttribution) }} />
           <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="h-8 max-w-72 text-xs" />
-          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><FileUp aria-hidden="true" /> Import text or PDF</Button>
+          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><ScrollText aria-hidden="true" /> Import text or PDF</Button>
         </form>
         <p className="mt-2 text-xs text-muted-foreground">Import only material you are permitted to use.</p>
       </div>

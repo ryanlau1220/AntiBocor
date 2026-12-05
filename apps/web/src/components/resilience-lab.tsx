@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { PolicyComparisonPanel } from '@/components/policy-comparison'
 import { api, nf, paperName, questionLabel, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { NativeSelect } from '@/components/ui/native-select'
 
 /** A what-if never creates an incident or changes the issued assignments. */
 export function ResilienceLab({ scenario }: { scenario: Scenario }) {
@@ -38,7 +39,7 @@ export function ResilienceLab({ scenario }: { scenario: Scenario }) {
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3"><h2 id="resilience-title" className="font-display text-title-3 font-medium text-ink">{t.title}</h2></div>
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(220px,1fr)_minmax(0,1.4fr)]">
       <div className="space-y-3"><label className="block text-sm font-medium" htmlFor="simulation-type">{t.hypothetical}</label>
-        <select id="simulation-type" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={type} onChange={(e) => { setType(e.target.value as SimulationScope['type']); setIds([]); simulate.reset() }}>{(Object.keys(t.scopeTypes) as (keyof typeof t.scopeTypes)[]).map((kind) => <option key={kind} value={kind}>{t.scopeTypes[kind]}</option>)}</select>
+        <NativeSelect id="simulation-type"  value={type} onChange={(e) => { setType(e.target.value as SimulationScope['type']); setIds([]); simulate.reset() }}>{(Object.keys(t.scopeTypes) as (keyof typeof t.scopeTypes)[]).map((kind) => <option key={kind} value={kind}>{t.scopeTypes[kind]}</option>)}</NativeSelect>
         <fieldset className="max-h-52 space-y-2 overflow-auto"><legend className="sr-only">{t.selectItems}</legend>{options.map((option) => <label key={option.id} className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ids.includes(option.id)} disabled={!ids.includes(option.id) && ids.length >= 10} onChange={(e) => { setIds(e.target.checked ? [...ids, option.id] : ids.filter((id) => id !== option.id)); simulate.reset() }} /><span>{option.label}</span></label>)}{!options.length && <p className="text-sm text-muted-foreground">{t.noItems}</p>}</fieldset>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={checkReplacement} onChange={(e) => { setCheckReplacement(e.target.checked); simulate.reset() }} /> {t.checkReplacement}</label>
         <Button type="button" disabled={!ids.length || simulate.isPending} onClick={() => simulate.mutate(ids.map((id) => ({ type, id })))}>{simulate.isPending ? t.calculating : t.calculate}</Button>

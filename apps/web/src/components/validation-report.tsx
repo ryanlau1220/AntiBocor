@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Download, ListChecks } from 'lucide-react'
+import { FileCheck, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import type { FairnessFlag, Overlap, QuestionProfile, ValidationReport } from '@/client'
 import { Badge } from '@/components/ui/badge'
@@ -51,7 +51,7 @@ export function ValidationReportDialog({ formId, scenario }: { formId: string; s
           : report.data ? <ValidationBody report={report.data} scenario={scenario} />
           : <p className="text-sm text-muted-foreground">{v.checking}</p>}
         <DialogFooter>
-          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><Download aria-hidden="true" /> {v.download}</a></Button>
+          <Button asChild variant="outline" size="sm"><a href={`/api${endpoint}`} download={`${formId}-validation-report.json`}><FileCheck aria-hidden="true" /> {v.download}</a></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

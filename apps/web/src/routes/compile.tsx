@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, FileArchive, Layers3 } from 'lucide-react'
+import { ArrowDown, Package } from 'lucide-react'
 import { useState } from 'react'
 import type { Blueprint, BlueprintCheck, BlueprintIssue, ReplayReport } from '@/client'
 import { stageIcons } from '@/components/icons'
@@ -72,7 +72,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   const allForms = c ? [...c.forms, ...replacements] : []
   return (
     <>
-      <PageTitle icon={stageIcons.compile} title={t.pages.compile} actions={<Button size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><Layers3 aria-hidden="true" /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>} />
+      <PageTitle icon={stageIcons.compile} title={t.pages.compile} actions={<Button size="lg" disabled={compile.isPending || savePolicy.isPending} onClick={() => void run()}><stageIcons.compile aria-hidden="true" /> {compile.isPending ? t.printRoom.solving : c ? t.printRoom.compileAgain : t.printRoom.compile}</Button>} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-5">
@@ -109,7 +109,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
             {c && (
               <div className="mt-3 space-y-2">
                 <ReplayBadge compilation={c} />
-                <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><FileArchive aria-hidden="true" /> {r.download}</a></Button>
+                <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><Package aria-hidden="true" /> {r.download}</a></Button>
               </div>
             )}
           </div>

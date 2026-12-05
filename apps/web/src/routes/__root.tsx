@@ -10,7 +10,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { LocaleProvider, useT } from '@/lib/i18n'
 import '../style.css'
 export const Route = createRootRoute({
-  head: () => ({ meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }, { title: 'AntiBocor · Examination resilience' }], links: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }] }),
+  head: () => ({ meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }, { title: 'AntiBocor: Examination resilience' }], links: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }] }),
   component: Root,
   notFoundComponent: NotFound,
 })

@@ -100,6 +100,41 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1, h2, h3 { @apply font-display; letter-spacing: -0.015em; }
+
+  /* Native controls drawn in the product's own ink, rule and sheet tokens. */
+  html { accent-color: var(--ink); scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
+  input[type="checkbox"], input[type="radio"] {
+    @apply relative inline-grid size-4 shrink-0 cursor-pointer place-content-center border border-input bg-sheet align-middle;
+    appearance: none;
+  }
+  input[type="checkbox"] { border-radius: 3px; }
+  input[type="radio"] { border-radius: 9999px; }
+  input[type="checkbox"]::before {
+    content: ""; width: 0.75rem; height: 0.75rem; background: var(--sheet); transform: scale(0);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  input[type="radio"]::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--sheet); transform: scale(0); }
+  input[type="checkbox"]:checked, input[type="radio"]:checked { background: var(--ink); border-color: var(--ink); }
+  input[type="checkbox"]:checked::before, input[type="radio"]:checked::before { transform: scale(1); }
+  input[type="checkbox"]:disabled, input[type="radio"]:disabled { cursor: not-allowed; opacity: 0.5; }
+  input[type="number"] { appearance: textfield; -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+  input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    width: 1rem; height: 1rem; cursor: pointer; background: var(--ink-soft);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='16' x='3' y='5' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  textarea { resize: none; }
+  summary { @apply flex cursor-pointer list-none items-center gap-2; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before {
+    content: ""; width: 1rem; height: 1rem; flex: none; background: var(--ink-soft); transition: transform 0.15s;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  details[open] > summary::before { transform: rotate(90deg); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--control); border-radius: 9999px; }
+  ::-webkit-scrollbar-track { background: transparent; }
   ::selection { background: rgb(23 44 40 / 0.16); }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 }

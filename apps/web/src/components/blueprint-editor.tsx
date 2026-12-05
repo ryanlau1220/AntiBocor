@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, useAction, type Scenario } from '@/lib/api'
+import { NativeSelect } from '@/components/ui/native-select'
 
-const field = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm'
+const field = 'w-full'
 
 /** Edits an unissued blueprint version; issued compilation snapshots never change. */
 export function BlueprintEditor({ scenario }: { scenario: Scenario }) {
@@ -60,13 +61,13 @@ export function BlueprintEditor({ scenario }: { scenario: Scenario }) {
         </div>
         {section.slots.map((slot, qi) => <div key={qi} className="space-y-2 border-l-2 border-rule pl-3">
           <Label htmlFor={`slot-objective-${si}-${qi}`}>Objective {qi + 1}</Label>
-          <select id={`slot-objective-${si}-${qi}`} className={field} value={slot.objective_id} onChange={(e) => editSlot(si, qi, { objective_id: e.target.value })}>{scenario.objectives.map((o) => <option key={o.id} value={o.id}>{o.title.en}</option>)}</select>
+          <NativeSelect id={`slot-objective-${si}-${qi}`} className={field} value={slot.objective_id} onChange={(e) => editSlot(si, qi, { objective_id: e.target.value })}>{scenario.objectives.map((o) => <option key={o.id} value={o.id}>{o.title.en}</option>)}</NativeSelect>
           <div className="grid grid-cols-2 gap-2">
             <div><Label htmlFor={`slot-count-${si}-${qi}`}>Questions</Label><Input id={`slot-count-${si}-${qi}`} type="number" min={1} max={20} value={slot.count ?? 1} onChange={(e) => editSlot(si, qi, { count: Number(e.target.value) })} /></div>
             <div><Label htmlFor={`slot-marks-${si}-${qi}`}>Marks each</Label><Input id={`slot-marks-${si}-${qi}`} type="number" min={1} max={20} value={slot.marks} onChange={(e) => editSlot(si, qi, { marks: Number(e.target.value) })} /></div>
           </div>
-          <Label htmlFor={`slot-kind-${si}-${qi}`}>Question type</Label><select id={`slot-kind-${si}-${qi}`} className={field} value={slot.kind ?? ''} onChange={(e) => editSlot(si, qi, { kind: (e.target.value || null) as BlueprintSlot['kind'] })}><option value="">Any</option><option value="numeric">Numeric</option><option value="multiple_choice">Multiple choice</option><option value="structured">Structured</option></select>
-          <Label htmlFor={`slot-level-${si}-${qi}`}>Cognitive level</Label><select id={`slot-level-${si}-${qi}`} className={field} value={slot.cognitive_level ?? ''} onChange={(e) => editSlot(si, qi, { cognitive_level: (e.target.value || null) as BlueprintSlot['cognitive_level'] })}><option value="">Any</option><option value="knowledge">Knowledge</option><option value="application">Application</option><option value="reasoning">Reasoning</option></select>
+          <Label htmlFor={`slot-kind-${si}-${qi}`}>Question type</Label><NativeSelect id={`slot-kind-${si}-${qi}`} className={field} value={slot.kind ?? ''} onChange={(e) => editSlot(si, qi, { kind: (e.target.value || null) as BlueprintSlot['kind'] })}><option value="">Any</option><option value="numeric">Numeric</option><option value="multiple_choice">Multiple choice</option><option value="structured">Structured</option></NativeSelect>
+          <Label htmlFor={`slot-level-${si}-${qi}`}>Cognitive level</Label><NativeSelect id={`slot-level-${si}-${qi}`} className={field} value={slot.cognitive_level ?? ''} onChange={(e) => editSlot(si, qi, { cognitive_level: (e.target.value || null) as BlueprintSlot['cognitive_level'] })}><option value="">Any</option><option value="knowledge">Knowledge</option><option value="application">Application</option><option value="reasoning">Reasoning</option></NativeSelect>
           {section.slots.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => editSection(si, { slots: section.slots.filter((_, i) => i !== qi) })}>Remove objective</Button>}
         </div>)}
         <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" disabled={section.slots.length >= 20} onClick={() => editSection(si, { slots: [...section.slots, { objective_id: scenario.objectives[0].id, marks: 3, count: 1, kind: null, cognitive_level: null }] })}>Add objective</Button>{sections.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => { setDraft({ ...draft, sections: sections.filter((_, i) => i !== si) }); check.reset() }}>Remove section</Button>}</div>
