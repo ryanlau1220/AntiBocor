@@ -31,6 +31,7 @@ dependencies = [
   "pgvector>=0.5,<0.6",
   "python-dotenv>=1.2,<2",
   "tokenizers>=0.21,<1",
+  "scalar-fastapi>=1.13.2",
 ]
 
 [dependency-groups]
