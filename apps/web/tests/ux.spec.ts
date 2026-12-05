@@ -39,6 +39,7 @@ test('unsaved policy edits do not leak into another scenario', async ({ page, re
 })
 
 test('the atlas shows an unsupported baseline plainly and never changes the papers', async ({ page, request }) => {
+  expect((await request.post(`${API}/scenarios/quick/activate`)).ok()).toBeTruthy()
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   expect((await request.post(`${API}/compile`, { data: {} })).ok()).toBeTruthy()
   const before = await (await request.get(`${API}/scenario`)).json()
