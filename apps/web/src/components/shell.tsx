@@ -56,12 +56,8 @@ function useFocusMainOnNavigation() {
 function Wordmark() {
   const { 'aria-current': _current, ...link } = useLinkProps({ to: '/' })
   return (
-    <a {...link} className="flex items-center gap-2.5 rounded-sm">
-      <span aria-hidden="true" className="relative block h-5 w-4">
-        <span className="absolute inset-0 translate-x-1 translate-y-1 rounded-[1px] border border-ink bg-sheet" />
-        <span className="absolute inset-0 rounded-[1px] border border-ink bg-sheet" />
-      </span>
-      <span className="font-display text-2xl leading-none font-semibold tracking-tight text-ink">AntiBocor</span>
+    <a {...link} aria-label="AntiBocor" className="block w-36 shrink-0 rounded-sm sm:w-40">
+      <img src="/logo.png" alt="" className="block h-auto w-full" />
     </a>
   )
 }
