@@ -1,0 +1,8 @@
+[
+ {"id": "neg-unsupported-linear", "split": "negative", "kind": "unsupported", "objective_id": "algebra.linear", "format": "numeric", "brief": "Solve a linear inequality in two variables and shade the region that satisfies it."},
+ {"id": "neg-unsupported-variation", "split": "negative", "kind": "unsupported", "objective_id": "relations.variation", "format": "multiple_choice", "brief": "z varies jointly as x and y; find z when x and y both change."},
+ {"id": "neg-unsupported-money", "split": "negative", "kind": "unsupported", "objective_id": "consumer.money", "format": "numeric", "brief": "Compound interest on a fixed deposit over five years, compounded every month."},
+ {"id": "neg-unsupported-motion", "split": "negative", "kind": "unsupported", "objective_id": "measurement.motion", "format": "multiple_choice", "brief": "From a speed-time graph, find the acceleration and the distance from the area under the graph."},
+ {"id": "neg-stale-scenario", "split": "negative", "kind": "stale_generation", "objective_id": "relations.variation", "format": "numeric", "brief": "The cost of tiles varies directly as the floor area; find the cost for a second room."},
+ {"id": "neg-stale-inventory", "split": "negative", "kind": "stale_inventory", "objective_id": "measurement.motion", "format": "numeric", "brief": "A coach covers a known distance in a known time; find its average speed."}
+]
