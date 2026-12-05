@@ -93,12 +93,13 @@ def test_draft_records_learning_standard_retrieval(client, tmp_path, monkeypatch
 
 def test_format_and_brief_reach_the_draft(client, monkeypatch):
     sent = fake_model(monkeypatch, iter([GUIDED_INTENT, GUIDED_WORDING]))
-    events = run(client, "synthetic-curriculum-v2", format="multiple_choice", brief="Use a school canteen.")
+    brief = "A shop sells sheets of paper; find the price per sheet from the total cost."
+    events = run(client, "synthetic-curriculum-v2", format="multiple_choice", brief=brief)
     assert events[-1]["type"] == "RUN_FINISHED" and events[-1]["result"]["status"] == "validated", events[-1]
     draft = stored(client, events[-1]["result"]["draft_id"])
-    assert (draft["format"], draft["brief"]) == ("multiple_choice", "Use a school canteen.") and draft["revisions"][-1]["family"]["kind"] == "multiple_choice"
+    assert (draft["format"], draft["brief"]) == ("multiple_choice", brief) and draft["revisions"][-1]["family"]["kind"] == "multiple_choice"
     assert [(a["kind"], a["provenance"]) for a in draft["attempts"]] == [("intent", "server_observed"), ("wording", "server_observed")]
-    assert all('Examiner brief: "Use a school canteen."' in call[0][-1].parts[0].content for call in sent)
+    assert all(f'Examiner brief: "{brief}"' in call[0][-1].parts[0].content for call in sent)
     result = next(e["value"] for e in events if e["type"] == "CUSTOM" and e["value"]["step"] == "validate_wording_1")
     assert result == {"step": "validate_wording_1", "errors": [], "failed_checks": []}
     for props in ({"format": "essay"}, {"brief": "x" * 201}, {"brief": ""}):

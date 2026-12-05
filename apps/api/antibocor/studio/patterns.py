@@ -62,7 +62,7 @@ def _forward(expression: str, unit: str | None, ms: str, en: str) -> tuple[dict,
 
 def _linear_count(ms: str, en: str) -> Spec:
     return Spec(
-        _value("n", 12, 20, None, f"bilangan {ms}", f"number of {en}s"),
+        _value("n", 12, 20, None, f"bilangan {ms}", "number of items"),
         [_value("p", 2, 9, "RM", f"harga seunit {ms}", f"price per {en}"), _value("f", 30, 45, "RM", "caj tetap", "fixed charge")],
         [_total("r", "p*n + f", "RM", "jumlah bayaran", "total payment")], "r = p*n + f",
         "Harga setiap item ialah RM{p}, dan caj tetap ialah RM{f}. Jumlah bayaran ialah RM{r}.",
@@ -76,7 +76,7 @@ def _linear_count(ms: str, en: str) -> Spec:
 def _linear_rate(ms: str, en: str) -> Spec:
     return Spec(
         _value("p", 2, 9, "RM", f"harga seunit {ms}", f"price per {en}"),
-        [_value("n", 10, 19, None, f"bilangan {ms}", f"number of {en}s"), _value("f", 10, 40, "RM", "caj tetap", "fixed charge", step=2)],
+        [_value("n", 10, 19, None, f"bilangan {ms}", "number of items"), _value("f", 10, 40, "RM", "caj tetap", "fixed charge", step=2)],
         [_total("r", "p*n + f", "RM", "jumlah bayaran", "total payment")], "r = p*n + f",
         "Seorang pelanggan membeli {n} item dan membayar caj tetap RM{f}. Jumlah bayaran ialah RM{r}.",
         "A customer buys {n} items and pays a fixed charge of RM{f}. The total payment is RM{r}.",
@@ -197,6 +197,19 @@ def _speed_find(ms: str, en: str) -> Spec:
          ("d + t", "menambah masa kepada jarak", "added the time to the distance")])
 
 
+def _time_find(ms: str, en: str) -> Spec:
+    return Spec(
+        _value("t", 2, 8, "h", "masa perjalanan", f"journey time of the {en}"),
+        [_value("v", 40, 100, "km/h", f"laju purata {ms}", f"average speed of the {en}", step=10)],
+        [_total("d", "v*t", "km", "jarak perjalanan", "distance travelled")], "d = v*t",
+        "Laju purata ialah {v} km/j, dan jarak yang dilalui ialah {d} km.",
+        "The average speed is {v} km/h, and the distance travelled is {d} km.",
+        [("d/v", "mengira jawapan", "calculate the answer")],
+        [("d*v", "mendarab jarak dengan laju", "multiplied the distance by the speed"),
+         ("d - v", "menolak laju daripada jarak", "subtracted the speed from the distance"),
+         ("d + v", "menambah laju kepada jarak", "added the speed to the distance")])
+
+
 def _distance_find(ms: str, en: str) -> Spec:
     answer, hidden, relation = _forward("v*t", "km", f"jarak keseluruhan yang diliputi oleh {ms}", f"whole distance covered by the {en}")
     return Spec(
@@ -247,6 +260,8 @@ PATTERNS: tuple[Pattern, ...] = (
             "the savings account or plan", "a person saving money with the named account or plan", False, _simple_interest),
     Pattern("speed_find", "measurement.motion", "speed-distance-time", "A distance and a journey time are given; ask for the average speed.",
             "the vehicle or traveller", "a journey made by the named vehicle or traveller", False, _speed_find),
+    Pattern("time_find", "measurement.motion", "speed-distance-time", "An average speed and a distance are given; ask for the journey time.",
+            "the vehicle or traveller", "a journey made by the named vehicle or traveller", False, _time_find),
     Pattern("distance_find", "measurement.motion", "speed-distance-time", "An average speed and a journey time are given; ask for the distance travelled.",
             "the vehicle or traveller", "a journey made by the named vehicle or traveller", False, _distance_find),
     Pattern("average_speed", "measurement.motion", "average-speed", "The distance and time of two parts of a journey are given; ask for the overall average speed.",

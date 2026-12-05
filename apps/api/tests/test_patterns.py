@@ -33,9 +33,9 @@ def build(pattern, format, **intent):
 
 
 def test_the_registry_covers_every_objective_and_both_formats_with_distinct_ids():
-    assert len({p.id for p in PATTERNS}) == len(PATTERNS) == 12
+    assert len({p.id for p in PATTERNS}) == len(PATTERNS) == 13
     assert {p.objective_id for p in PATTERNS} == {o.id for o in OBJECTIVES} and FORMATS == ("numeric", "multiple_choice")
-    assert {o.id: len(for_objective(o.id)) for o in OBJECTIVES} == {"algebra.linear": 2, "relations.variation": 3, "consumer.money": 4, "measurement.motion": 3}
+    assert {o.id: len(for_objective(o.id)) for o in OBJECTIVES} == {"algebra.linear": 2, "relations.variation": 3, "consumer.money": 4, "measurement.motion": 4}
     # Targets of one relation are different tasks but one concept; the concept count is the independent mathematical content.
     concepts = {p.concept for p in PATTERNS}
     assert concepts == {"fixed-plus-rate", "direct-variation", "inverse-variation", "percentage-change", "simple-interest", "speed-distance-time", "average-speed"}
@@ -153,7 +153,7 @@ def test_wording_is_checked_for_drift_translation_and_leakage(ms, en, expected):
 
 
 def test_intent_settings_must_come_from_the_brief_and_be_bilingual():
-    context = plan(BY_ID["linear_count"], "numeric", brief="A museum sells tickets; find how many were sold.")
+    context = plan(BY_ID["linear_count"], "numeric", brief="A museum sells tickets with a fixed booking fee; find how many were sold.")
     assert intent_problem(context, MUSEUM) is None and intent_problem(context, intent()) is None
     assert intent_problem(context, intent(setting_ms="hospital", setting_en="hospital"))[0] == "invalid_setting"
     assert intent_problem(context, intent(setting_ms="muzium"))[0] == "invalid_setting"
@@ -161,6 +161,26 @@ def test_intent_settings_must_come_from_the_brief_and_be_bilingual():
     code, message = intent_problem(context, intent(pattern="unsupported"))
     assert code == "unsupported_intent" and "linear_count" in message and "linear_rate" in message and "nothing was changed silently" in message
     assert intent_problem(context, intent(item_en="number of tickets"))[0] == "invalid_item"
+
+
+@pytest.mark.parametrize(("pattern", "brief"), [
+    ("linear_count", "A school canteen sells set lunches at one fixed price; find how many lunches were sold."),
+    ("linear_rate", "A mobile plan charges a monthly fee plus a rate per gigabyte; find the gigabytes used."),
+    ("linear_count", "A booking fee and number of tickets are given; find the price per ticket."),
+    ("variation_direct", "The extension of a spring varies directly as the load; find the extension for a new load."),
+    ("sales_tax", "A restaurant adds a service charge as a percentage of the bill; find the amount paid."),
+])
+def test_observed_semantic_mismatches_are_declined(pattern, brief):
+    context = plan(BY_ID[pattern], "numeric", brief=brief)
+    proposed = GuidedIntent.model_validate({**ITEM, "pattern": pattern})
+    assert intent_problem(context, proposed)[0] == "unsupported_intent"
+
+
+def test_explicit_linear_unit_price_and_purchase_variation_remain_supported():
+    linear = plan(BY_ID["linear_rate"], "numeric", brief="A booking fee and total for several tickets are given; find the price per ticket.")
+    variation = plan(BY_ID["variation_direct"], "numeric", brief="The cost of a purchase varies with the number of notebooks; find the cost of a second purchase.")
+    assert intent_problem(linear, GuidedIntent.model_validate({**ITEM, "pattern": "linear_rate"})) is None
+    assert intent_problem(variation, GuidedIntent.model_validate({**ITEM, "pattern": "variation_direct"})) is None
 
 
 def test_the_fallback_sentence_is_neutral_and_passes_the_same_checks():

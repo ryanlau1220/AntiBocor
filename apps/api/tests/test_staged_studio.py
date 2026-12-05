@@ -76,6 +76,24 @@ def test_a_run_issues_typed_requests_and_saves_the_validated_draft(client):
     assert approved.status_code == 200 and approved.json()["approval_status"] == "approved"
 
 
+def test_webllm_empty_thinking_prefix_is_recorded_and_nonempty_reasoning_is_rejected(client):
+    prefix = "<think>\n\n</think>\n\n"
+    run = start(client)
+    raw_intent = prefix + json.dumps(INTENT)
+    run = send(client, run, raw_intent).json()
+    assert run["stage"] == "wording"
+    raw_wording = prefix + json.dumps(WORDING)
+    run = send(client, run, raw_wording).json()
+    draft = client.get(f"/api/drafts/{run['draft_id']}").json()
+    assert draft["status"] == "validated"
+    assert [a["output"] for a in draft["attempts"]] == [raw_intent, raw_wording]
+    assert sum("empty thinking prefix" in note for note in draft["revisions"][0]["notes"]) == 2
+
+    other = start(client)
+    other = send(client, other, '<think>hidden reasoning</think>\n\n' + json.dumps(INTENT)).json()
+    assert other["stage"] == "intent" and other["results"][0]["errors"]
+
+
 def test_the_staged_and_ollama_paths_share_prompts_schemas_and_gates(client, monkeypatch):
     run = start(client)
     staged_prompt, staged_schema = run["request"]["prompt"], run["request"]["json_schema"]
@@ -214,9 +232,10 @@ def test_unparsable_output_and_client_errors_consume_attempts_then_fail_the_draf
 def test_wording_that_drifts_from_the_requested_setting_is_retried_then_replaced_by_a_labelled_template(client):
     intent = {**INTENT, "setting_ms": "muzium", "setting_en": "museum", "item_ms": "tiket", "item_en": "ticket", "pattern": "linear_count"}
     drift = {"context_ms": "Sebuah hospital menjual tiket parkir.", "context_en": "A hospital sells parking tickets."}
-    run = start(client, objective_id="algebra.linear", brief="A museum sells tickets; find how many were sold.")
+    run = start(client, objective_id="algebra.linear", brief="A museum sells tickets with a fixed booking fee; find how many were sold.")
     run = send(client, run, intent).json()
-    assert "Malay setting: muzium. English setting: museum." in run["request"]["prompt"]
+    assert "Malay sentence must include the exact word muzium" in run["request"]["prompt"]
+    assert "English sentence must include the exact word museum" in run["request"]["prompt"]
     run = send(client, run, drift).json()
     assert run["stage"] == "wording" and "must keep the requested setting" in run["request"]["prompt"]
     done = send(client, run, drift).json()
@@ -259,12 +278,28 @@ def test_terminal_records_expire_from_memory_but_saved_drafts_remain(client):
 
 def test_the_registry_is_published(client):
     patterns = client.get("/api/studio/patterns").json()
-    assert {p["objective_id"] for p in patterns} == {o.id for o in OBJECTIVES} and len(patterns) == 12
+    assert {p["objective_id"] for p in patterns} == {o.id for o in OBJECTIVES} and len(patterns) == 13
     assert all(p["formats"] == ["numeric", "multiple_choice"] for p in patterns)
 
 
 def agent(client, props, thread="thread"):
     return sse(client.post("/api/agents/studio/staged", json={**AGENT, "threadId": thread, "runId": "r", "forwardedProps": props}))
+
+
+def test_agui_template_wording_has_a_matching_started_event(client):
+    first = agent(client, {"action": "start", "objective_id": "algebra.linear", "brief": "A museum sells tickets with a fixed booking fee; find how many were sold."})
+    request = next(e["value"] for e in first if e["type"] == "CUSTOM" and e["name"] == "antibocor.client_generation_request")
+    run_id = request["run_id"]
+    intent = {**INTENT_LINEAR, "setting_ms": "muzium", "setting_en": "museum"}
+    second = agent(client, {"action": "result", "run_id": run_id, "result": result(request, intent)})
+    request = next(e["value"] for e in second if e["type"] == "CUSTOM" and e["name"] == "antibocor.client_generation_request")
+    drift = {"context_ms": "Sebuah hospital menjual tiket parkir.", "context_en": "A hospital sells parking tickets."}
+    third = agent(client, {"action": "result", "run_id": run_id, "result": result(request, drift)})
+    request = next(e["value"] for e in third if e["type"] == "CUSTOM" and e["name"] == "antibocor.client_generation_request")
+    final = agent(client, {"action": "result", "run_id": run_id, "result": result(request, drift)})
+    matching = [(e["type"], e.get("stepName")) for e in final if e["type"] in {"STEP_STARTED", "STEP_FINISHED"} and e.get("stepName") == "deterministic_wording"]
+    assert matching == [("STEP_STARTED", "deterministic_wording"), ("STEP_FINISHED", "deterministic_wording")]
+    assert final[-1]["type"] == "RUN_FINISHED" and final[-1]["result"]["status"] == "validated"
 
 
 def test_agui_turns_stream_server_steps_the_next_request_and_the_review_surface(client):
