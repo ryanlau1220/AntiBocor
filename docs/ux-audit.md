@@ -167,3 +167,9 @@ No request failed in either capture. Compile's overflow came from grids with an 
 - The per-screen redesigns (UX-03 to UX-08) are still pending, so findings such as the Control Room reach from the original compilation and the Forensics "First seen" device-clock default remain.
 - The scenario selector is a slot (`scenarioSlot`) that waits for the scenario API. Today it shows a read-only "Synthetic scenario" stamp and the candidate total.
 - The sitting selector is read-only and shows the original compilation's sitting.
+
+### Unsaved evidence corrections
+
+While an OCR correction has unsaved changes, the application blocks in-app navigation, incident switching, new evidence or analysis, scenario changes and reset. Refreshing or closing the tab still uses the browser's unload warning. Save or discard the correction to continue. A separate tab or external API client can still change the active scenario; this is a local interface safeguard, not a cross-client lock.
+
+Verified with two production-build browser tests covering correction, navigation and incident switching, plus TypeScript and frontend unit checks. No first-time participant session was conducted for this change.
