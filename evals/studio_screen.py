@@ -1,7 +1,7 @@
 """Screen the pre-registered Studio authoring models, apply the switch rule, and optionally run the real-inference demo.
 Run from apps/api on a database of its own:
   POSTGRES_DB=antibocor_eval_studio5 ARTIFACT_DIR=/tmp/antibocor-eval-studio5 uv run python ../../evals/studio_screen.py --tag v5 --demo
-The models run in the order docs/decisions.md pre-registers, one at a time:
+The models run in the order listed in MODELS, one at a time:
 each is pulled when Ollama lacks it, runs the 16 dev cases through studio.py
 (warmed, no load wait), and is unloaded. An alternative stops early once it
 cannot reach qwen3:8b's dev gate passes. qwen3:8b and the best alternative

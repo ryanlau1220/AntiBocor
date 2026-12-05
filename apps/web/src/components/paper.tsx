@@ -1,8 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
-import { Minus, X } from 'lucide-react'
+import { Minus } from 'lucide-react'
 import { ApprovalIcon, LeakIcon, UncertainIcon } from '@/components/icons'
 import { Children, Fragment, useId, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -24,21 +23,6 @@ export function DocumentSheet({ title, folio, actions, as: Element = 'section', 
       )}
       {children}
     </Element>
-  )
-}
-
-/** Details for the current selection, beside the sheet on wide screens and below it otherwise. */
-export function InspectorPanel({ title, children, onClose }: { title: string; children: ReactNode; onClose?: () => void }) {
-  const t = useT()
-  return (
-    <aside aria-label={title} className="border-t bg-sheet lg:border-t-0 lg:border-l">
-      <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-        <h2 className="font-display text-title-3 font-medium text-ink">{title}</h2>
-        {onClose && <Button variant="ghost" size="icon-sm" aria-label={t.states.close} onClick={onClose}><X aria-hidden="true" /></Button>}
-      </div>
-      <Rule />
-      <div className="px-5 py-4">{children}</div>
-    </aside>
   )
 }
 

@@ -65,12 +65,6 @@ export function validateNetwork(network: EditableNetwork, locale: Locale = 'en')
   return problems
 }
 
-export function networkTotals(network: EditableNetwork) {
-  const centres = network.batches.reduce((n, b) => n + b.centres.length, 0)
-  const candidates = network.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0)
-  return { sites: network.storage_sites.length, batches: network.batches.length, centres, candidates }
-}
-
 export function totalCandidates(network: EditableNetwork) {
   return network.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0)
 }

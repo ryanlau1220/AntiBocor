@@ -154,7 +154,7 @@ export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
 }
 
 
-export function LibraryStatusStamp({ status }: { status: FamilyEntry['status'] }) {
+function LibraryStatusStamp({ status }: { status: FamilyEntry['status'] }) {
   const s = studioCopy[useLocale().locale]
   if (status === 'exposed') return <StatusStamp tone="compromise">{s.exposed}</StatusStamp>
   if (status === 'in_use') return <StatusStamp tone="neutral">{s.inUse}</StatusStamp>
