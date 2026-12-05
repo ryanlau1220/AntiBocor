@@ -106,7 +106,7 @@ def test_a_staged_run_on_an_imported_source_stops_when_the_objective_is_absent(c
         repository.add_source(session, dskp.model_copy(update={"original_sha256": "0" * 64, "revision_id": "rev-1"}))
         session.commit()
 
-    def absent(source, objective, model, cache_key):  # the real model's similarities are stubbed below the threshold
+    def absent(source, objective):  # the real model's similarities are stubbed below the threshold
         pool, mapped = candidates(source, objective)
         return rank(objective, source, pool, {c.sha256: 0.3 for c in pool}, mapped=mapped)
     monkeypatch.setattr(pipeline, "retrieve", absent)
