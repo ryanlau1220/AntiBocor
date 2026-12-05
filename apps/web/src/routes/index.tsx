@@ -27,6 +27,10 @@ function ControlRoom() {
     <>
       <PageTitle icon={VaultIcon} title={t.pages.controlRoom} />
       <div className="space-y-6">
+        <section className="flex flex-wrap items-center justify-between gap-5 border border-ink bg-ink p-6 text-sheet">
+          <div><p className="text-xs font-mono uppercase tracking-widest text-sheet/70">Flagship experience · Synthetic scenario</p><h2 className="mt-2 font-display text-3xl">A local leak need not become a national crisis.</h2><p className="mt-1 text-sm text-sheet/80">Follow the evidence, trace the exposure and authorize a targeted recovery in one guided workspace.</p></div>
+          <Link to="/command" className="inline-flex min-h-12 items-center gap-3 rounded-md bg-sheet px-5 py-3 font-semibold text-ink hover:bg-verified-soft">Launch Incident Command <span aria-hidden="true">→</span></Link>
+        </section>
         <HeadlineBand
           scenario={data}
           latest={latest ? { id: latest.id, impact: latest.impact! } : undefined}

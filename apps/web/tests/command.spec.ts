@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+import { API } from './env'
+
+test('guided synthetic incident: compile, investigate, confirm and apply an independent reserve', async ({ page, request }) => {
+  expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
+  await page.goto('/')
+  await page.getByRole('link', { name: /Launch Incident Command/ }).click()
+  await expect(page.getByRole('heading', { name: /One leak/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Prepare isolated papers' }).click()
+  await page.getByRole('button', { name: /Load & investigate sample leak/ }).click({ timeout: 60000 })
+  await expect(page.getByRole('button', { name: /Confirm scope & find reserve/ })).toBeVisible({ timeout: 90000 })
+  await page.getByRole('button', { name: /Confirm scope & find reserve/ }).click()
+  const authorize = page.getByRole('button', { name: 'Authorize reserve activation' })
+  await expect(authorize).toBeVisible({ timeout: 60000 })
+  await expect(authorize).toBeDisabled()
+  const operational = page.getByRole('group', { name: 'Operational assumptions' })
+  for (const check of await operational.getByRole('checkbox').all()) await check.check()
+  await authorize.click()
+  await expect(page.getByRole('heading', { name: 'Local incident. Targeted response.' })).toBeVisible({ timeout: 30000 })
+  const scenario = await (await request.get(`${API}/scenario`)).json()
+  const plan = scenario.recovery_plans.find((p: {applied: boolean}) => p.applied)
+  expect(plan.kind).toBe('reserve')
+  expect(plan.assignments).toHaveLength(1)
+  expect(scenario.deployments.filter((d: {original_form_id: string; active_form_id: string}) => d.original_form_id !== d.active_form_id)).toHaveLength(1)
+})

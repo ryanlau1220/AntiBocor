@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CommandRouteImport } from './routes/command'
 import { Route as CompileRouteImport } from './routes/compile'
 import { Route as ForensicsRouteImport } from './routes/forensics'
 import { Route as NetworkRouteImport } from './routes/network'
@@ -20,6 +21,11 @@ import { Route as DevLocalAiRouteImport } from './routes/dev.local-ai'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommandRoute = CommandRouteImport.update({
+  id: '/command',
+  path: '/command',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompileRoute = CompileRouteImport.update({
@@ -55,6 +61,7 @@ const DevLocalAiRoute = DevLocalAiRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/command': typeof CommandRoute
   '/compile': typeof CompileRoute
   '/forensics': typeof ForensicsRoute
   '/network': typeof NetworkRoute
@@ -64,6 +71,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/command': typeof CommandRoute
   '/compile': typeof CompileRoute
   '/forensics': typeof ForensicsRoute
   '/network': typeof NetworkRoute
@@ -74,6 +82,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/command': typeof CommandRoute
   '/compile': typeof CompileRoute
   '/forensics': typeof ForensicsRoute
   '/network': typeof NetworkRoute
@@ -85,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/command'
     | '/compile'
     | '/forensics'
     | '/network'
@@ -94,6 +104,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/command'
     | '/compile'
     | '/forensics'
     | '/network'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/command'
     | '/compile'
     | '/forensics'
     | '/network'
@@ -113,6 +125,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CommandRoute: typeof CommandRoute
   CompileRoute: typeof CompileRoute
   ForensicsRoute: typeof ForensicsRoute
   NetworkRoute: typeof NetworkRoute
@@ -128,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/command': {
+      id: '/command'
+      path: '/command'
+      fullPath: '/command'
+      preLoaderRoute: typeof CommandRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compile': {
@@ -177,6 +197,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CommandRoute: CommandRoute,
   CompileRoute: CompileRoute,
   ForensicsRoute: ForensicsRoute,
   NetworkRoute: NetworkRoute,
