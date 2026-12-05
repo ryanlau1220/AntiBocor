@@ -1,7 +1,9 @@
 """Local synthetic-data API. Model and CPU work run in worker threads."""
 from __future__ import annotations
 
+from pathlib import Path
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from scalar_fastapi import get_scalar_api_reference
 
 from antibocor.api import incidents, resilience, scenarios, staged, state, studio
@@ -45,7 +47,8 @@ class ScenarioResponse(Strict):
 app = FastAPI(title="AntiBocor", version="0.2.0", docs_url=None, redoc_url=None)
 @app.get("/docs", include_in_schema=False)
 def api_reference():
-    return get_scalar_api_reference(openapi_url=app.openapi_url, title=app.title, telemetry=False, scalar_favicon_url="")
+    return get_scalar_api_reference(openapi_url=app.openapi_url, title=app.title, telemetry=False, scalar_favicon_url="", scalar_js_url="/docs/scalar/standalone.js")
+app.mount("/docs/scalar", StaticFiles(directory=Path(__file__).parent / "scalar"), name="scalar")
 app.include_router(incidents.router)
 app.include_router(resilience.router)
 app.include_router(studio.router)
