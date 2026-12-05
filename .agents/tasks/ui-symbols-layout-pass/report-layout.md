@@ -62,3 +62,14 @@ Final measurement: all 44 states show 0 px horizontal overflow, 0 visible contro
 - `./manage.sh check`: typecheck and build pass.
 - `./manage.sh test`: 497 API tests and 1026 web unit tests pass.
 - `./manage.sh e2e --grep-invert "layout audit"`: 36 passed and 1 failed (`shell.spec` 390 px overflow from the header). After the header fix, `./manage.sh e2e shell.spec` passed 5 of 5.
+## Review round 2
+- L66 focus order (no change): each atlas column is a vault followed by its batch, so DOM order reads column by column. Focus follows the same unit order as the visual grouping.
+- L65 focus-visible: the visually hidden file inputs on Forensics, the additional-evidence form and Studio sources now show the ring on their label through one global `label:has(input.sr-only:focus-visible)` rule. The per-component Studio variant was removed. Atlas sealed-reserve buttons were already removed in round 1, and checkboxes take the global `:focus-visible` outline.
+- L58 page title anatomy: `PageTitle` now requires an icon. Control room uses the vault icon, Network the distribution icon, the local AI page the code icon, so every title starts at the same x offset.
+- L25 source mapping: rows are 40 px minimum, the whole row is the click target, excerpts are `line-clamp-2`, and the checkbox is centred with a 12 px gap.
+- L38 fairness table: `table-fixed` with a 12 rem label column gives the five paper columns equal width.
+- L12, L20, L24, L26: verified fixed in round 1 (both actions 40 px, title row `items-center`, selects `min-w-0` truncating in two equal columns, objective cards a constant 2 px top border).
+- New: the Network CSV preview counts wrapped and clipped "Candidates" in the narrow 4-column rail. They are now a 2x2 grid.
+- Coverage: the sweep now includes `network-invalid-csv` and `compile-reserve-paper` (52 states at 4 viewports). 0 small targets, 0 tiny text, no page overflow. The only flagged items at 768 are wide tables inside their own horizontal scroll container.
+## Checks run (round 2)
+`./manage.sh check` passes. `./manage.sh test`: 497 API and 1026 web tests pass. `./manage.sh e2e`: 37 passed.

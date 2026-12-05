@@ -57,7 +57,7 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
         <form onSubmit={submit} className="mt-4 grid gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" variant="outline" size="sm" asChild>
-              <label className="cursor-pointer has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring"><CurriculumIcon aria-hidden="true" /> {file ? file.name : 'Choose file'}
+              <label className="cursor-pointer"><CurriculumIcon aria-hidden="true" /> {file ? file.name : 'Choose file'}
                 <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
               </label>
             </Button>

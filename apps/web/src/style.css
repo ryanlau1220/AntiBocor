@@ -137,6 +137,8 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::selection { background: rgb(23 44 40 / 0.16); }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  /* A visually hidden file input shows its focus on the label that stands in for it. */
+  label:has(input.sr-only:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
 }
 
 @layer components {

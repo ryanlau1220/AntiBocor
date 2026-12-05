@@ -384,7 +384,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
 
         {preview && (
           <div className="mt-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 border-t pt-4">
               <SummaryCount label="Storage sites" value={preview.storage_sites} />
               <SummaryCount label="Batches" value={preview.batches} />
               <SummaryCount label="Centres" value={preview.centres} />

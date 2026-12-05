@@ -175,9 +175,9 @@ function Fairness({ compilation, scenario }: { compilation: Compilation; scenari
         <Badge variant="outline" className="text-muted-foreground">{r.uncalibrated}</Badge>
       </div>
       <p className="mb-3 text-xs text-ink-soft">{r.uncalibratedNote}</p>
-      <Table className="font-mono text-xs">
+      <Table className="table-fixed font-mono text-xs">
         <TableHeader>
-          <TableRow><TableHead />{profiles.map(({ form }) => <TableHead key={form.id}>{label(form, scenario)}</TableHead>)}</TableRow>
+          <TableRow><TableHead className="w-48" />{profiles.map(({ form }) => <TableHead key={form.id}>{label(form, scenario)}</TableHead>)}</TableRow>
         </TableHeader>
         <TableBody>
           <TableRow>

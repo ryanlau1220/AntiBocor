@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Spinner } from '@/components/ui/spinner'
 import { Meta } from '@/components/paper'
 import { useRef, useState } from 'react'
+import { CodeIcon } from '@/components/icons'
 import { PageTitle } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { ARTIFACT, formatGigabytes } from '@/lib/local-ai/artifact'
@@ -75,7 +76,7 @@ function Benchmark() {
 
   return (
     <>
-      <PageTitle title="Local AI benchmark" />
+      <PageTitle icon={CodeIcon} title="Local AI benchmark" />
       <section className="paper-sheet max-w-3xl space-y-3 p-5">
         <p className="font-mono text-xs text-ink-soft"><Meta><span>{ARTIFACT.id}</span><span>{ARTIFACT.runtime}</span><span>weights {ARTIFACT.revision.slice(0, 7)}</span><span>{formatGigabytes(ARTIFACT.downloadBytes)}</span><span>state {ai.status}</span></Meta></p>
         <label className="flex items-center gap-2 text-sm">Rounds of {CASES.length} cases (the first case is a warm-up)

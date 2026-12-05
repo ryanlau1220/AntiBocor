@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Spinner } from '@/components/ui/spinner'
-import { RecordIcon, RefusalIcon, ReserveIcon } from '@/components/icons'
+import { DistributionIcon, RecordIcon, RefusalIcon, ReserveIcon } from '@/components/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -63,6 +63,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
   return (
     <>
       <PageTitle
+        icon={DistributionIcon}
         title="Distribution network"
         actions={
           <div className="flex items-center gap-3">

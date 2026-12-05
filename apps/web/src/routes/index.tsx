@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { Meta } from '@/components/paper'
 import { Atlas, type Selection } from '@/components/atlas'
 import { AtlasInspector, HeadlineBand } from '@/components/atlas-inspector'
+import { VaultIcon } from '@/components/icons'
 import { Loading, PageTitle } from '@/components/page'
 import { nf, scopeLabel, timeAgo, useAction, useScenario, type Incident } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -24,7 +25,7 @@ function ControlRoom() {
   const latestConfirmed = [...data.incidents].reverse().find((i) => i.scope)
   return (
     <>
-      <PageTitle title={t.pages.controlRoom} />
+      <PageTitle icon={VaultIcon} title={t.pages.controlRoom} />
       <div className="space-y-6">
         <HeadlineBand
           scenario={data}
