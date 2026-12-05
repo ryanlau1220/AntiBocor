@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { Meta } from '@/components/paper'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, QrCode, ScanText } from 'lucide-react'
+import { ArrowRight, Ellipsis } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { IncidentEvidence, reportIsCurrent } from '@/components/incident-evidence'
-import { EvidenceIcon, LeadIcon, scopeIcons, stageIcons } from '@/components/icons'
+import { CodeIcon, EvidenceIcon, LeadIcon, ReadIcon, scopeIcons, stageIcons } from '@/components/icons'
 import { EvidenceSamples } from '@/components/sample-button'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { MatchedPaper } from '@/components/matched-paper'
@@ -74,7 +75,7 @@ function Forensics() {
     <>
       <PageTitle icon={stageIcons.detect} title={t.pages.forensics} />
       {!data.compilation ? (
-        <EmptyState title={u.compileFirst} action={<Button asChild><Link to="/compile">{u.goCompiler}</Link></Button>} />
+        <EmptyState icon={stageIcons.compile} title={u.compileFirst} action={<Button asChild><Link to="/compile">{u.goCompiler}</Link></Button>} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
           <aside className="space-y-4">
@@ -172,10 +173,10 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText aria-hidden="true" className="size-3.5" /> Extraction</p>
+        <p className="eyebrow mb-2 flex items-center gap-1.5"><ReadIcon aria-hidden="true" className="size-3.5" /> Extraction</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
-          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode aria-hidden="true" className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
+          <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><CodeIcon aria-hidden="true" className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
         )) : <p className="mt-3 text-xs text-muted-foreground">No printed code decoded; identification relies on the question content.</p>}
       </div>
       <div className="rounded-lg border bg-card p-5">
@@ -197,7 +198,7 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
               {c.spans.length > 0 && (
                 <blockquote className="mt-1.5 border-l-2 border-ink/30 pl-2 font-mono text-[11px] text-ink-soft">
                   {c.spans.slice(0, 4).map((i) => <p key={i} className="truncate">{report.extraction.lines[i]?.text}</p>)}
-                  {c.spans.length > 4 && <p>…</p>}
+                  {c.spans.length > 4 && <Ellipsis aria-hidden="true" className="size-3.5" />}
                 </blockquote>
               )}
               {c.contradictions.map((x) => <p key={x} className="mt-1 text-[11px] text-compromise">{x}</p>)}
@@ -218,7 +219,7 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
           </div>
         )}
         <p className="mt-3 text-[10.5px] text-muted-foreground">{fusion.score_note}</p>
-        {report.semantic.status !== 'ok' && <p className="mt-1 text-[11px] text-muted-foreground">Semantic matching unavailable{report.semantic.reason ? ` · ${report.semantic.reason}` : ''}</p>}
+        {report.semantic.status !== 'ok' && <p className="mt-1 text-[11px] text-muted-foreground"><Meta>Semantic matching unavailable{report.semantic.reason}</Meta></p>}
       </div>
       {report.historical && <div className="rounded-lg border bg-card p-5">
         <p className="eyebrow mb-2">Historical papers</p>

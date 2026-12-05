@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Meta } from '@/components/paper'
 import { useEffect, useState } from 'react'
 import type { SimulationImpact, SimulationResult, SimulationScope, SiteAnalysis } from '@/client'
 import { Button } from '@/components/ui/button'
@@ -55,5 +56,5 @@ export function ResilienceLab({ scenario }: { scenario: Scenario }) {
 
 export function Impact({ title, impact }: { title: string; impact: SimulationImpact }) {
   const t = useT().resilience
-  return <div className="border-t-2 border-ink pt-2"><h3 className="font-display text-lg">{title}</h3><p className="numeral mt-2 text-3xl text-ink">{nf.format(impact.affected_candidate_count)}</p><p className="text-xs text-ink-soft">{t.ofCandidates(nf.format(impact.total_candidate_count))}</p><p className="mt-2 text-xs text-ink-soft">{t.outsideRecorded(nf.format(impact.outside_recorded_exposure))} · {t.uncertainRelated(nf.format(impact.uncertain_related_candidate_count))}</p><p className="mt-2 text-xs">{impact.required_reserves ? t.reserves(impact.eligible_reserve_ids.length, impact.required_reserves) : t.noPrimary}</p></div>
+  return <div className="border-t-2 border-ink pt-2"><h3 className="font-display text-lg">{title}</h3><p className="numeral mt-2 text-3xl text-ink">{nf.format(impact.affected_candidate_count)}</p><p className="text-xs text-ink-soft">{t.ofCandidates(nf.format(impact.total_candidate_count))}</p><p className="mt-2 text-xs text-ink-soft"><Meta><span>{t.outsideRecorded(nf.format(impact.outside_recorded_exposure))}</span><span>{t.uncertainRelated(nf.format(impact.uncertain_related_candidate_count))}</span></Meta></p><p className="mt-2 text-xs">{impact.required_reserves ? t.reserves(impact.eligible_reserve_ids.length, impact.required_reserves) : t.noPrimary}</p></div>
 }

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Spinner } from '@/components/ui/spinner'
+import { Meta } from '@/components/paper'
 import { useMutation } from '@tanstack/react-query'
 import type { Blueprint, BlueprintCheck, BlueprintContent, BlueprintSlot } from '@/client'
 import { Button } from '@/components/ui/button'
@@ -44,20 +46,20 @@ export function BlueprintEditor({ scenario }: { scenario: Scenario }) {
       <div className="grid gap-2">
         <Label htmlFor="blueprint-subject">Subject</Label>
         <Input id="blueprint-subject" value={draft.subject ?? ''} maxLength={80} onChange={(e) => { setDraft({ ...draft, subject: e.target.value }); check.reset() }} />
-        <Label htmlFor="blueprint-title-en">Title · English</Label>
+        <Label htmlFor="blueprint-title-en">Title (English)</Label>
         <Input id="blueprint-title-en" value={draft.title.en} onChange={(e) => { setDraft({ ...draft, title: { ...draft.title, en: e.target.value } }); check.reset() }} />
-        <Label htmlFor="blueprint-title-ms">Title · Bahasa Melayu</Label>
+        <Label htmlFor="blueprint-title-ms">Title (Bahasa Melayu)</Label>
         <Input id="blueprint-title-ms" value={draft.title.ms} onChange={(e) => { setDraft({ ...draft, title: { ...draft.title, ms: e.target.value } }); check.reset() }} />
         <Label htmlFor="blueprint-code">Paper code</Label>
         <Input id="blueprint-code" value={draft.sitting.paper_code} maxLength={40} onChange={(e) => { setDraft({ ...draft, sitting: { ...draft.sitting, paper_code: e.target.value } }); check.reset() }} />
-        {([['starts_at', 'Sitting start · Malaysia time'], ['ends_at', 'Sitting end · Malaysia time']] as const).map(([key, label]) => <div key={key} className="grid gap-1.5"><Label htmlFor={`blueprint-${key}`}>{label}</Label><Input id={`blueprint-${key}`} type="datetime-local" value={malaysiaInput(draft.sitting[key])} onChange={(e) => { if (e.target.value) setDraft({ ...draft, sitting: { ...draft.sitting, [key]: `${e.target.value}:00+08:00` } }); check.reset() }} /></div>)}
+        {([['starts_at', 'Sitting start (Malaysia time)'], ['ends_at', 'Sitting end (Malaysia time)']] as const).map(([key, label]) => <div key={key} className="grid gap-1.5"><Label htmlFor={`blueprint-${key}`}>{label}</Label><Input id={`blueprint-${key}`} type="datetime-local" value={malaysiaInput(draft.sitting[key])} onChange={(e) => { if (e.target.value) setDraft({ ...draft, sitting: { ...draft.sitting, [key]: `${e.target.value}:00+08:00` } }); check.reset() }} /></div>)}
       </div>
       {sections.map((section, si) => <fieldset key={si} className="space-y-3 border-t pt-3">
         <legend className="px-1 font-display text-lg">Section {si + 1}</legend>
         <div className="grid gap-2">
           <Label htmlFor={`section-id-${si}`}>Section ID</Label><Input id={`section-id-${si}`} value={section.id} onChange={(e) => editSection(si, { id: e.target.value })} />
-          <Label htmlFor={`section-en-${si}`}>Title · English</Label><Input id={`section-en-${si}`} value={section.title.en} onChange={(e) => editSection(si, { title: { ...section.title, en: e.target.value } })} />
-          <Label htmlFor={`section-ms-${si}`}>Title · Bahasa Melayu</Label><Input id={`section-ms-${si}`} value={section.title.ms} onChange={(e) => editSection(si, { title: { ...section.title, ms: e.target.value } })} />
+          <Label htmlFor={`section-en-${si}`}>Title (English)</Label><Input id={`section-en-${si}`} value={section.title.en} onChange={(e) => editSection(si, { title: { ...section.title, en: e.target.value } })} />
+          <Label htmlFor={`section-ms-${si}`}>Title (Bahasa Melayu)</Label><Input id={`section-ms-${si}`} value={section.title.ms} onChange={(e) => editSection(si, { title: { ...section.title, ms: e.target.value } })} />
         </div>
         {section.slots.map((slot, qi) => <div key={qi} className="space-y-2 border-l-2 border-rule pl-3">
           <Label htmlFor={`slot-objective-${si}-${qi}`}>Objective {qi + 1}</Label>
@@ -73,8 +75,8 @@ export function BlueprintEditor({ scenario }: { scenario: Scenario }) {
         <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" disabled={section.slots.length >= 20} onClick={() => editSection(si, { slots: [...section.slots, { objective_id: scenario.objectives[0].id, marks: 3, count: 1, kind: null, cognitive_level: null }] })}>Add objective</Button>{sections.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => { setDraft({ ...draft, sections: sections.filter((_, i) => i !== si) }); check.reset() }}>Remove section</Button>}</div>
       </fieldset>)}
       <Button type="button" size="sm" variant="outline" disabled={sections.length >= 10} onClick={() => { setDraft({ ...draft, sections: [...sections, { id: `section-${sections.length + 1}`, title: { en: `Section ${sections.length + 1}`, ms: `Bahagian ${sections.length + 1}` }, slots: [{ objective_id: scenario.objectives[0].id, marks: 3, count: 1, kind: null, cognitive_level: null }] }] }); check.reset() }}>Add section</Button>
-      <p className="font-mono text-xs">{total} marks · {sections.reduce((n, section) => n + section.slots.reduce((s, slot) => s + (slot.count ?? 1), 0), 0)} questions</p>
-      <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={check.isPending} onClick={() => check.mutate(content)}>{check.isPending ? 'Checking…' : 'Check feasibility'}</Button><Button type="button" disabled={save.isPending} onClick={() => void saveDraft()}>{save.isPending ? 'Saving…' : 'Save blueprint'}</Button></div>
+      <p className="font-mono text-xs"><Meta><span>{total} marks</span><span>{sections.reduce((n, section) => n + section.slots.reduce((s, slot) => s + (slot.count ?? 1), 0), 0)} questions</span></Meta></p>
+      <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={check.isPending} onClick={() => check.mutate(content)}>{check.isPending && <Spinner />}{check.isPending ? 'Checking' : 'Check feasibility'}</Button><Button type="button" disabled={save.isPending} onClick={() => void saveDraft()}>{save.isPending && <Spinner />}{save.isPending ? 'Saving' : 'Save blueprint'}</Button></div>
       {check.isError && <p role="alert" className="text-xs text-compromise">{check.error.message}</p>}
       {check.data && <div role="status" className="text-xs">{check.data.feasible ? 'Inventory can fill this blueprint.' : check.data.issues.map((issue, i) => <p key={i} className="text-compromise">{issue.message}</p>)}</div>}
       {save.isError && <p role="alert" className="text-xs text-compromise">{save.error.message}</p>}

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, Package } from 'lucide-react'
+import { ArrowDown, Minus } from 'lucide-react'
 import { useState } from 'react'
 import type { Blueprint, BlueprintCheck, BlueprintIssue, ReplayReport } from '@/client'
-import { stageIcons } from '@/components/icons'
+import { DistributionIcon, stageIcons } from '@/components/icons'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { BlueprintEditor } from '@/components/blueprint-editor'
 import { InventoryPlanPanel } from '@/components/inventory-plan'
@@ -109,7 +109,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
             {c && (
               <div className="mt-3 space-y-2">
                 <ReplayBadge compilation={c} />
-                <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><Package aria-hidden="true" /> {r.download}</a></Button>
+                <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><DistributionIcon aria-hidden="true" /> {r.download}</a></Button>
               </div>
             )}
           </div>
@@ -137,7 +137,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
               <PrintRoom key={c.id} scenario={data} compilation={c} forms={allForms} />
             </div>
           ) : (
-            <EmptyState title={r.empty} />
+            <EmptyState icon={stageIcons.compile} title={r.empty} />
           )}
           {c && <ResilienceLab key={`${data.scenario.id}-${data.state?.compilation_id}-${data.state?.version}`} scenario={data} />}
           {c && <Fairness compilation={c} scenario={data} />}
@@ -217,7 +217,7 @@ function Overlap({ compilation, scenario }: { compilation: Compilation; scenario
               <th className="pr-1 text-left font-normal text-muted-foreground">{label(row, scenario)}</th>
               {compilation.forms.map((col, c) => {
                 const shared = r === c ? null : [...families[r]].filter((f) => families[c].has(f)).length
-                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-compromise-soft text-compromise' : 'bg-verified-soft text-verified')}>{shared ?? '·'}</span></td>
+                return <td key={col.id} className="p-0.5"><span className={cn('grid h-7 place-items-center rounded', shared === null ? 'bg-muted/40' : shared ? 'bg-compromise-soft text-compromise' : 'bg-verified-soft text-verified')}>{shared ?? <Minus aria-hidden="true" className="size-3 text-muted-foreground" />}</span></td>
               })}
             </tr>
           ))}

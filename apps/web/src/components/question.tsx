@@ -43,7 +43,7 @@ export function Question({ item, number, showAnswer, compact, tone }: { item: Qu
           </ol>
         )}
         {item.kind === 'structured' && <StructuredBody table={item.table} parts={item.parts} showAnswer={showAnswer} answer={(part) => `${t.question.answer} ${answerText({ answer: part.answer, answer_unit: part.answer_unit })}`} />}
-        {showAnswer && item.kind !== 'structured' && <p className="font-mono text-xs text-verified">{t.question.answer} {item.kind === 'multiple_choice' ? `${item.key} · ` : ''}{answerText(item)}</p>}
+        {showAnswer && item.kind !== 'structured' && <p className="font-mono text-xs text-verified">{t.question.answer} {item.kind === 'multiple_choice' ? `${item.key}: ` : ''}{answerText(item)}</p>}
       </div>
       <span className="font-mono text-[10.5px] whitespace-nowrap text-muted-foreground">[{item.marks}]</span>
     </div>

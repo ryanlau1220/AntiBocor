@@ -36,10 +36,10 @@ export function leadSpans(fusion: Fusion) {
   return [...new Set(fusion.instances.filter((c) => leads.some((item) => backs(c, item))).flatMap((c) => c.spans))]
 }
 
-/** "2 questions · code", or "wording only" for a paper listed on similar wording alone. */
+/** "2 questions, code", or "wording only" for a paper listed on similar wording alone. */
 export function evidenceText(questions: number, families: number, code: boolean) {
   const parts = [questions && `${questions} question${questions > 1 ? 's' : ''}`, families && `${families} famil${families > 1 ? 'ies' : 'y'}`, code && 'code']
-  return parts.filter(Boolean).join(' · ') || 'wording only'
+  return parts.filter(Boolean).join(', ') || 'wording only'
 }
 
 export type ScopeOption = { key: string; scope: Scope; id: string; title: string; detail: string }

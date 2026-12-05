@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LocalAiStatus } from '@/components/local-ai'
 import { ErrorState } from '@/components/page'
 import { LanguageIcon, ModelOffIcon, PaperIcon, ResetIcon, ResitIcon, stageIcons } from '@/components/icons'
-import { StatusStamp } from '@/components/paper'
+import { Meta, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { totalCandidates, useAction, useScenario, type Scenario } from '@/lib/api'
@@ -40,7 +40,7 @@ export function AppShell({ children, sittingSlot, scenarioSlot }: { children: Re
         {scenario.isError ? <ErrorState title={t.states.apiDown} detail={t.states.apiDownDetail} onRetry={() => void scenario.refetch()} /> : children}
       </main>
       <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t px-4 py-5 text-center text-[11px] text-ink-soft">
-        {t.footer.split(' · ').map((part, index) => <span key={part} className="flex items-center gap-3">{index > 0 && <span aria-hidden="true" className="h-3 w-px bg-rule" />}{part}</span>)}
+        <Meta className="justify-center gap-x-3">{t.footer.map((part) => <span key={part}>{part}</span>)}</Meta>
       </footer>
     </div>
   )

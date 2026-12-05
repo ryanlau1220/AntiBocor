@@ -1,4 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Spinner } from '@/components/ui/spinner'
+import { Meta } from '@/components/paper'
 import { Link } from '@tanstack/react-router'
 import { PenLine } from 'lucide-react'
 import { useState } from 'react'
@@ -29,16 +31,16 @@ export function InventoryPlanPanel({ scenario }: { scenario: Scenario }) {
       {shown?.variants.map((variant, index) => (
         <section key={index} className="mb-4 border-b pb-3 last:mb-0 last:border-0 last:pb-0" aria-label={index === 0 ? 'Stored policy' : `Compared policy ${index}`}>
           <p className="text-xs font-semibold text-ink">
-            {index === 0 ? 'Stored policy' : `Compared policy ${index}`} · {variant.papers} papers · {variant.policy.max_shared_families} shared families · {variant.policy.reserve_count} reserves
+            <Meta>{index === 0 ? 'Stored policy' : `Compared policy ${index}`}<span>{variant.papers} papers</span><span>{variant.policy.max_shared_families} shared families</span><span>{variant.policy.reserve_count} reserves</span></Meta>
             {index > 0 && <button type="button" className="ml-2 font-normal underline" onClick={() => { setVariants(variants.filter((_, n) => n !== index - 1)); setProof(null) }}>Remove</button>}
           </p>
           <table className="mt-2 w-full text-xs">
             <caption className="sr-only">Independent families per objective</caption>
-            <thead><tr className="text-left text-[10px] text-muted-foreground"><th className="py-1 font-normal">Objective</th><th className="py-1 text-right font-normal">Marks</th><th className="py-1 text-right font-normal" title="Necessary lower bound">Need ≥</th><th className="py-1 text-right font-normal">Usable</th><th className="py-1 text-right font-normal">Missing</th><th className="py-1"><span className="sr-only">Action</span></th></tr></thead>
+            <thead><tr className="text-left text-[10px] text-muted-foreground"><th className="py-1 font-normal">Objective</th><th className="py-1 text-right font-normal">Marks</th><th className="py-1 text-right font-normal" title="Necessary lower bound">Need</th><th className="py-1 text-right font-normal">Usable</th><th className="py-1 text-right font-normal">Missing</th><th className="py-1"><span className="sr-only">Action</span></th></tr></thead>
             <tbody>
               {variant.objectives.map((row) => (
                 <tr key={`${row.objective_id}-${row.marks}`} className="border-t">
-                  <td className="py-1 pr-2">{objectiveTitle(scenario, row.objective_id)}{row.kinds.length > 0 && <span className="text-muted-foreground"> · {row.kinds.join(', ').replace('_', ' ')}</span>}</td>
+                  <td className="py-1 pr-2">{objectiveTitle(scenario, row.objective_id)}{row.kinds.length > 0 && <> <span className="ml-2 text-muted-foreground">{row.kinds.join(', ').replace('_', ' ')}</span></>}</td>
                   <td className="py-1 text-right font-mono">{row.marks}</td>
                   <td className="py-1 text-right font-mono">{row.required}</td>
                   <td className={cn('py-1 text-right font-mono', row.missing > 0 && 'text-compromise')}>{row.usable}</td>
@@ -69,7 +71,7 @@ export function InventoryPlanPanel({ scenario }: { scenario: Scenario }) {
         ))}
         <Button type="submit" size="sm" variant="outline" className="col-span-3" disabled={variants.length >= 4}>Compare this policy</Button>
       </form>
-      <Button type="button" size="sm" variant="outline" className="mt-2 w-full" disabled={prove.isPending} onClick={() => prove.mutate()}>{prove.isPending ? 'Solving…' : 'Run solver check'}</Button>
+      <Button type="button" size="sm" variant="outline" className="mt-2 w-full" disabled={prove.isPending} onClick={() => prove.mutate()}>{prove.isPending && <Spinner />}{prove.isPending ? 'Solving' : 'Run solver check'}</Button>
       {prove.isError && <p role="alert" className="mt-1 text-xs text-compromise">{prove.error.message}</p>}
     </div>
   )

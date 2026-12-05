@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, RefreshCw, Save, X } from 'lucide-react'
+import { Meta } from '@/components/paper'
+import { RecordIcon } from '@/components/icons'
+import { Check, RefreshCw, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Question } from '@/components/question'
@@ -55,8 +57,7 @@ export function DraftEditor({ draft, onEdit }: { draft: Draft; onEdit: (key: str
       <ol className="mt-5 space-y-1 border-t pt-3">
         {[...draft.revisions].reverse().map((r) => (
           <li key={r.version} className="text-xs text-ink-soft">
-            <span className="font-mono text-ink">v{r.version}</span> · {r.author === 'model' ? 'model' : 'examiner'} · {timeAgo(r.at)} · <span className={r.validation.passed ? 'text-verified' : 'text-compromise'}>{r.validation.passed ? 'passes' : 'fails'}</span>
-            {r.notes.length > 0 && ` · ${r.notes.join('; ')}`}
+            <Meta><span className="font-mono text-ink">v{r.version}</span>{r.author === 'model' ? 'model' : 'examiner'}{timeAgo(r.at)}<span className={r.validation.passed ? 'text-verified' : 'text-compromise'}>{r.validation.passed ? 'passes' : 'fails'}</span>{r.notes.length > 0 && r.notes.join('; ')}</Meta>
           </li>
         ))}
       </ol>
@@ -122,7 +123,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor={`${id}-relation`}>Relation <span className="font-normal text-muted-foreground">· unknown {family.unknown}</span></Label>
+            <Label htmlFor={`${id}-relation`}>Relation <span className="font-normal text-muted-foreground">unknown {family.unknown}</span></Label>
             <Input id={`${id}-relation`} value={form.relation} maxLength={120} readOnly={!open} onChange={(e) => update({ relation: e.target.value })} className="font-mono" />
           </div>
           {form.derived.map((d, i) => (
@@ -155,7 +156,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
         <div className="mt-3 space-y-4">
           {form.quantities?.map((quantity, i) => (
             <fieldset key={quantity.name} className="grid gap-2 border-l-2 pl-3 sm:grid-cols-2">
-              <legend className="font-mono text-xs text-ink">{quantity.name} · {family.quantities[i].role}</legend>
+              <legend className="font-mono text-xs text-ink"><Meta>{quantity.name}{family.quantities[i].role}</Meta></legend>
               <div className="grid gap-1"><Label htmlFor={`${id}-quantity-${i}-ms`}>Bahasa Melayu</Label><Input id={`${id}-quantity-${i}-ms`} value={quantity.label_ms} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_ms: e.target.value } : q) })} /></div>
               <div className="grid gap-1"><Label htmlFor={`${id}-quantity-${i}-en`}>English</Label><Input id={`${id}-quantity-${i}-en`} value={quantity.label_en} maxLength={80} readOnly={!open} onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, label_en: e.target.value } : q) })} /></div>
               <div className="grid gap-1 sm:col-span-2"><Label htmlFor={`${id}-quantity-${i}-unit`}>Unit</Label><Input id={`${id}-quantity-${i}-unit`} aria-label={`${quantity.name} unit`} value={quantity.unit ?? ''} readOnly={!open} placeholder="No unit" className="max-w-36 font-mono" onChange={(e) => update({ quantities: form.quantities!.map((q, j) => j === i ? { ...q, unit: e.target.value || null } : q) })} /></div>
@@ -169,7 +170,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
           <fieldset key={i} className="grid gap-2 border-l-2 pl-3 sm:grid-cols-2">
             <legend className="text-xs font-medium text-ink">Distractor {i + 1}</legend>
             <div className="grid gap-1 sm:col-span-2"><Label htmlFor={`${id}-distractor-${i}`}>Expression</Label><Input id={`${id}-distractor-${i}`} value={distractor.expression} maxLength={120} readOnly={!open} className="font-mono" onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, expression: e.target.value } : d) })} /></div>
-            {(['ms', 'en'] as const).map((lang) => <div key={lang} className="grid gap-1"><Label htmlFor={`${id}-distractor-${i}-${lang}`}>{lang === 'ms' ? 'Reason · Bahasa Melayu' : 'Reason · English'}</Label><Input id={`${id}-distractor-${i}-${lang}`} value={distractor[`rationale_${lang}`]} maxLength={200} readOnly={!open} onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, [`rationale_${lang}`]: e.target.value } : d) })} /></div>)}
+            {(['ms', 'en'] as const).map((lang) => <div key={lang} className="grid gap-1"><Label htmlFor={`${id}-distractor-${i}-${lang}`}>{lang === 'ms' ? 'Reason (Bahasa Melayu)' : 'Reason (English)'}</Label><Input id={`${id}-distractor-${i}-${lang}`} value={distractor[`rationale_${lang}`]} maxLength={200} readOnly={!open} onChange={(e) => update({ distractors: form.distractors!.map((d, j) => j === i ? { ...d, [`rationale_${lang}`]: e.target.value } : d) })} /></div>)}
           </fieldset>
         ))}</div>
       </details>}
@@ -177,7 +178,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
         <Button variant="outline" disabled={!complete || resample.isPending} onClick={() => resample.mutate(Math.floor(Math.random() * 2 ** 31))}><RefreshCw aria-hidden="true" /> Resample</Button>
         {open && (
           <>
-            <Button variant="outline" disabled={!complete || !changed || busy} onClick={saveRevision}><Save aria-hidden="true" /> Save and re-check</Button>
+            <Button variant="outline" disabled={!complete || !changed || busy} onClick={saveRevision}><RecordIcon aria-hidden="true" /> Save and re-check</Button>
             <Button disabled={draft.status !== 'validated' || changed || !complete || busy} onClick={approveRevision}><Check aria-hidden="true" /> Approve family</Button>
             <Button variant="ghost" disabled={busy} onClick={() => reject.mutate({ path: `/drafts/${draft.id}/reject` })}><X aria-hidden="true" /> Reject</Button>
           </>
@@ -188,7 +189,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
       {resample.error && <p role="alert" className="rounded-md bg-compromise-soft px-3 py-2 text-sm text-compromise">{resample.error.message}</p>}
       {resample.data && (
         <div className="space-y-2">
-          <p className="font-mono text-xs text-ink-soft">{resample.data.valid} of {resample.data.checked} valid · {resample.data.distinct_answers} answer{resample.data.distinct_answers === 1 ? '' : 's'}</p>
+          <p className="font-mono text-xs text-ink-soft"><Meta><span>{resample.data.valid} of {resample.data.checked} valid</span><span>{resample.data.distinct_answers} answer{resample.data.distinct_answers === 1 ? '' : 's'}</span></Meta></p>
           {resample.data.samples.map((item) => <div key={item.id} className="paper-sheet p-3"><Question item={item} showAnswer compact /></div>)}
         </div>
       )}

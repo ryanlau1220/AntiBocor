@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
+import { RefusalIcon } from '@/components/icons'
 import { useEffect } from 'react'
 import { StatusStamp } from '@/components/paper'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -26,12 +27,12 @@ export function LocalAiStatus() {
   const busy = ai.status === 'downloading' || ai.status === 'loading' || ai.status === 'generating'
   if (!busy && ai.status !== 'failed' && ai.status !== 'unsupported') return null
   const tone = ai.status === 'failed' ? 'compromise' : 'neutral'
-  const icon = ai.status === 'failed' ? CircleAlert : undefined
+  const icon = ai.status === 'failed' ? RefusalIcon : undefined
   return (
     <Link to="/studio" search={{ objective: undefined }} className="flex min-w-0 items-center gap-2 rounded-sm" data-testid="local-ai-status">
       <span role="status">
         <StatusStamp tone={tone} icon={icon}>
-          {busy && <LoaderCircle aria-hidden="true" className="size-3 animate-spin motion-reduce:animate-none" />}
+          {busy && <Spinner className="size-3" />}
           {label}
         </StatusStamp>
       </span>

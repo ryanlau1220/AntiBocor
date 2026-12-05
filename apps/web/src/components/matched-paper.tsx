@@ -4,6 +4,7 @@ import type { InstanceCandidate, SourceMatch } from '@/client'
 import { EvidenceViewer } from '@/components/evidence-viewer'
 import { api, paperName, questionLabel, type Incident, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { Meta } from '@/components/paper'
 import { NativeSelect } from '@/components/ui/native-select'
 
 /** Only the recorded candidate's PDF and the words actually supported by evidence are shown. */
@@ -25,7 +26,7 @@ export function MatchedPaper({ incident, scenario, candidates, selectedId, onSel
     <div className="space-y-3 border-b p-4"><h3 className="font-display text-xl">{u.matchedTitle}</h3>
       {supported.length > 1 && <label className="grid gap-1 text-xs">{u.candidateQuestion}<NativeSelect value={candidate.instance_id} onChange={(event) => { onSelect(event.target.value); setSelectedForm(undefined) }}>{supported.map((item) => <option key={item.instance_id} value={item.instance_id}>{questionLabel(scenario, item.instance_id)}</option>)}</NativeSelect></label>}
       {candidate.form_ids.length > 1 && <label className="grid gap-1 text-xs">{u.paper}<NativeSelect value={form} onChange={(event) => setSelectedForm(event.target.value)}>{candidate.form_ids.map((id) => <option key={id} value={id}>{paperName(scenario, id)}</option>)}</NativeSelect></label>}
-      <p className="text-xs text-ink-soft">{questionLabel(scenario, candidate.instance_id)} · {paperName(scenario, form)}</p>
+      <p className="text-xs text-ink-soft"><Meta>{questionLabel(scenario, candidate.instance_id)}{paperName(scenario, form)}</Meta></p>
     </div>
     {match.isPending ? <p role="status" className="p-4 text-sm text-ink-soft">{u.locating}</p> : match.isError ? <p role="alert" className="p-4 text-sm text-compromise">{match.error.message}</p> : match.data && !match.data.located ? <p className="p-4 text-sm text-ink-soft">{u.notLocated}</p> : match.data && match.data.page !== null && match.data.page_width && match.data.page_height ? <>
       <EvidenceViewer key={`${candidate.instance_id}:${form}:${match.data.page}`} src={`/api/incidents/${encodeURIComponent(incident.id)}/source/${encodeURIComponent(form)}/pages/${match.data.page}`} alt={u.matchedAlt(paperName(scenario, form), match.data.page + 1)} badge={u.pageBadge(match.data.page + 1, match.data.page_count)}

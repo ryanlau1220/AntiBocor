@@ -14,7 +14,7 @@ import { TimingStamp } from '@/components/incident-evidence'
 import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { ApprovalIcon, PaperIcon, RecoverIcon, RefusalIcon, ReplacementIcon, ReserveIcon, ResitIcon, ScopeIcon, UncertainIcon, stageIcons } from '@/components/icons'
-import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
+import { DocumentSheet, Meta, Rule, StatusStamp } from '@/components/paper'
 import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, paperName, reasonText, scopeLabel, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
@@ -43,11 +43,11 @@ function Recovery() {
     <>
       <PageTitle icon={stageIcons.recover} title={t.pages.recovery} />
       {!incident ? (
-        <EmptyState title={t.recoveryUx.none} action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>{t.recoveryUx.goForensics}</Link></Button>} />
+        <EmptyState icon={stageIcons.recover} title={t.recoveryUx.none} action={<Button asChild><Link to="/forensics" search={{ incident: undefined }}>{t.recoveryUx.goForensics}</Link></Button>} />
       ) : (
         <>
           {confirmed.length > 1 && (
-            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}>{i.evidence[0].filename} · {i.status}</Button>)}</div>
+            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}><Meta>{i.evidence[0].filename}{i.status}</Meta></Button>)}</div>
           )}
           <IncidentRecovery key={`${incident.id}-${incident.status}-${incident.included?.length ?? 0}`} incident={incident} scenario={data} />
         </>
@@ -72,7 +72,7 @@ function IncidentRecovery({ incident, scenario }: { incident: Incident; scenario
             <span className="stamp border-compromise text-compromise">{scopeLabel(incident, scenario)}</span>
             {incident.included?.map((item) => <span key={`${item.type}:${item.id}`} className="stamp flex items-center gap-1 border-compromise/60 text-compromise"><ScopeIcon aria-hidden="true" className="size-3" />{itemLabel(scenario, item)}</span>)}
             <TimingStamp incident={incident} />
-            <span className="text-sm text-ink-soft">{sat ? r.sat : r.notSat} · {incident.timing.first_seen_at ? r.firstSeen(formatMyt(incident.timing.first_seen_at)) : r.firstSeenUnknown}</span>
+            <span className="text-sm text-ink-soft"><Meta>{sat ? r.sat : r.notSat}{incident.timing.first_seen_at ? r.firstSeen(formatMyt(incident.timing.first_seen_at)) : r.firstSeenUnknown}</Meta></span>
           </div>
           <NetworkMap scenario={scenario} impact={applied ? null : impact} />
         </div>
@@ -196,7 +196,7 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
             return (
               <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', picked && 'border-uncertain bg-uncertain-soft/50')}>
                 <input type={needed === 1 ? 'radio' : 'checkbox'} name="reserve" checked={picked} disabled={busy || (!picked && needed > 1 && affirmed.length >= needed)} onChange={() => choose(id)} className="mt-1 accent-uncertain" />
-                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> · held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure.</span>
+                <span className="text-sm"><span className="font-semibold">{paperName(scenario, id)}</span> held at {siteOf(scenario, form?.storage_site_id ?? '')?.name}<br /><span className="text-xs text-muted-foreground">Shares no question or family with the exposure.</span>
                   {shared && <><br /><span className="flex items-center gap-1 text-xs text-uncertain"><UncertainIcon aria-hidden="true" className="size-3.5" /> Shares {sharedText[shared.reason]} with the exposure (uncertain)</span></>}</span>
               </label>
             )
@@ -289,7 +289,7 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
   return (
     <div className="space-y-5">
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
-        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />Resolved · {plan.kind}</p>
+        <p className="eyebrow mb-1 text-verified"><RecoverIcon className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />Resolved: {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
         <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight aria-hidden="true" /></Link></Button>

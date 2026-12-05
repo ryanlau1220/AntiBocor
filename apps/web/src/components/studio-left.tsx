@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Library, ScrollText } from 'lucide-react'
+import { CurriculumIcon, FamilyIcon } from '@/components/icons'
+import { FileText } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { FamilyEntry, FamilyInventory, Objective } from '@/client'
 import { DocumentSheet, Folio, Rule, StatusStamp } from '@/components/paper'
@@ -49,19 +50,19 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
         <ul className="space-y-2">
           {scenario.sources.map((source) => (
             <li key={source.id} className="text-sm">
-              <span className="text-ink">{source.title}</span> <span className="text-xs text-muted-foreground">· {extent(source)}</span>
+              <span className="text-ink">{source.title}</span> <span className="text-xs text-muted-foreground">{extent(source)}</span>
             </li>
           ))}
         </ul>
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" size="sm" asChild>
-            <label className="cursor-pointer"><ScrollText aria-hidden="true" /> {file ? file.name : 'Choose file'}
+            <label className="cursor-pointer"><CurriculumIcon aria-hidden="true" /> {file ? file.name : 'Choose file'}
               <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
             </label>
           </Button>
           <SampleButton label={t.sample.curriculum} icon={FileText} onClick={async () => { setFile(await sampleFile('/api/sources/sample')); setAttribution(t.sample.curriculumAttribution) }} />
           <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="h-8 max-w-72 text-xs" />
-          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><ScrollText aria-hidden="true" /> Import text or PDF</Button>
+          <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><CurriculumIcon aria-hidden="true" /> Import text or PDF</Button>
         </form>
         <p className="mt-2 text-xs text-muted-foreground">Import only material you are permitted to use.</p>
       </div>
@@ -89,7 +90,7 @@ export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
   const capacity = inventory.data?.capacity.find((c) => c.objective_id === objectiveId)
   return (
     <section aria-labelledby="studio-library" className="paper-sheet">
-      <h2 id="studio-library" className="flex items-center gap-2 px-5 pt-4 pb-3 font-display text-title-3 font-medium text-ink"><Library className="size-4" aria-hidden="true" /> Family library</h2>
+      <h2 id="studio-library" className="flex items-center gap-2 px-5 pt-4 pb-3 font-display text-title-3 font-medium text-ink"><FamilyIcon className="size-4" aria-hidden="true" /> Family library</h2>
       <Rule />
       <div className="px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -113,11 +114,11 @@ export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
               <SelectItem value="exposed">Exposed</SelectItem>
             </SelectContent>
           </Select>
-          {capacity && <Folio>{capacity.usable} usable · {capacity.needed_per_paper} per paper</Folio>}
+          {capacity && <Folio><span>{capacity.usable} usable</span><span>{capacity.needed_per_paper} per paper</span></Folio>}
         </div>
         {inventory.isError && <p role="alert" className="mt-3 text-sm text-compromise">{inventory.error.message}</p>}
         <ul className="mt-3 divide-y">
-          {inventory.isPending && <li className="py-3 text-sm text-muted-foreground">Loading families…</li>}
+          {inventory.isPending && <li className="py-3 text-sm text-muted-foreground">Loading families</li>}
           {families.map((family) => (
             <li key={`${family.family_id}:${family.version}`} className="py-3">
               <button type="button" aria-expanded={openId === family.family_id} onClick={() => setOpenId(openId === family.family_id ? undefined : family.family_id)}

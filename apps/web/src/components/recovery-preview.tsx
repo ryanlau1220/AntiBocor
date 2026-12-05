@@ -1,5 +1,5 @@
 import { LeakIcon, PdfIcon, ReplacementIcon } from '@/components/icons'
-import { DocumentSheet, StatusStamp } from '@/components/paper'
+import { DocumentSheet, Meta, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { batchOf, objectiveTitle, paperName, type Plan, type QuestionChange, type Scenario } from '@/lib/api'
 import { previewCounts } from '@/lib/recovery'
@@ -44,8 +44,8 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
                   ))}
                 </tbody>
               </table>
-              <p className="text-xs text-ink-soft">{counts.retained} kept · {counts.renumbered} renumbered · {counts.replaced} replaced</p>
-              <p className="text-xs text-ink-soft">{p.retained_family_ids.length} families kept · {p.removed_family_ids.length} removed · {p.added_family_ids.length} added</p>
+              <p className="text-xs text-ink-soft"><Meta><span>{counts.retained} kept</span><span>{counts.renumbered} renumbered</span><span>{counts.replaced} replaced</span></Meta></p>
+              <p className="text-xs text-ink-soft"><Meta><span>{p.retained_family_ids.length} families kept</span><span>{p.removed_family_ids.length} removed</span><span>{p.added_family_ids.length} added</span></Meta></p>
               <div className="flex gap-2">
                 <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><PdfIcon aria-hidden="true" /> Paper PDF</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={pdf(p.after_form_id, 'marking-scheme')} target="_blank" rel="noreferrer">Marking scheme PDF</a></Button>

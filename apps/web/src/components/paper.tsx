@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { Minus, X } from 'lucide-react'
 import { ApprovalIcon, LeakIcon, UncertainIcon } from '@/components/icons'
-import { useId, type ReactNode } from 'react'
+import { Children, Fragment, useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
 import { useT } from '@/lib/i18n'
@@ -66,8 +66,17 @@ export function StatusStamp({ tone, icon, className, children }: { tone: keyof t
   )
 }
 
+/** Inline facts set apart by a hairline divider instead of a punctuation mark. Falsy children are skipped. */
+export function Meta({ className, children }: { className?: string; children: ReactNode }) {
+  const items = Children.toArray(children)
+  return (
+    <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-0.5', className)}>
+      {items.map((item, index) => <Fragment key={index}>{index > 0 && <> <span aria-hidden="true" className="h-3 w-px shrink-0 bg-rule" /> </>}{item}</Fragment>)}
+    </span>
+  )
+}
 export function Folio({ children }: { children: ReactNode }) {
-  return <span className="font-mono text-[11px] tabular-nums text-ink-soft">{children}</span>
+  return <Meta className="font-mono text-[11px] tabular-nums text-ink-soft">{children}</Meta>
 }
 
 export function Rule({ variant = 'hair' }: { variant?: 'hair' | 'double' }) {

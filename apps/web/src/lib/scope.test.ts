@@ -134,7 +134,7 @@ describe('leadSpans', () => {
 })
 
 describe('evidenceText', () => {
-  it('lists questions, families and code', () => expect(evidenceText(2, 1, true)).toBe('2 questions · 1 family · code'))
+  it('lists questions, families and code', () => expect(evidenceText(2, 1, true)).toBe('2 questions, 1 family, code'))
   it('lists a single question', () => expect(evidenceText(1, 0, false)).toBe('1 question'))
   it('pluralises families', () => expect(evidenceText(0, 2, false)).toBe('2 families'))
   it('falls back to wording only', () => expect(evidenceText(0, 0, false)).toBe('wording only'))

@@ -9,7 +9,7 @@ test('edit a blueprint and explore exposure without changing the active scenario
   await expect(page.getByText('Can be filled from the approved inventory')).toBeVisible({ timeout: 30000 })
   await page.getByLabel('Shared families allowed between papers').fill('0')
   await page.getByRole('button', { name: 'Edit blueprint' }).click()
-  await page.getByLabel('Title · English').first().fill('Mathematics practice')
+  await page.getByLabel('Title (English)').first().fill('Mathematics practice')
   await page.getByRole('button', { name: 'Check feasibility' }).click()
   await expect(page.getByText('Inventory can fill this blueprint.')).toBeVisible({ timeout: 30000 })
   await page.getByRole('button', { name: 'Save blueprint' }).click()

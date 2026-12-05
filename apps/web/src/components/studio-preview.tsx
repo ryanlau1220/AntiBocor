@@ -28,12 +28,12 @@ export function DraftPreview({ draft, edit }: { draft: Draft; edit: FamilyEdit |
   })
   return (
     <DocumentSheet as="section" title="Rendered preview"
-      folio={data && ready ? <Folio>{data.valid} of {data.checked} valid · {data.distinct_answers} answer{data.distinct_answers === 1 ? '' : 's'}</Folio> : undefined}
+      folio={data && ready ? <Folio><span>{data.valid} of {data.checked} valid</span><span>{data.distinct_answers} answer{data.distinct_answers === 1 ? '' : 's'}</span></Folio> : undefined}
       actions={<Button variant="outline" size="sm" onClick={() => setSample(Math.floor(Math.random() * (2 ** 31 - 1)) + 1)} disabled={!ready || isFetching}><Shuffle aria-hidden="true" /> Resample preview</Button>}>
       <div className="px-5 py-4">
         {!key && <p className="text-sm text-ink-soft">Complete the parameter ranges to preview.</p>}
         {ready && error && <p role="alert" className="text-sm text-compromise">{error.message}</p>}
-        {key && (!ready || isFetching) && <p role="status" className="text-sm text-muted-foreground">Rendering instances…</p>}
+        {key && (!ready || isFetching) && <p role="status" className="text-sm text-muted-foreground">Rendering instances</p>}
         {data && ready && !isFetching && (
           <ol className="space-y-3">
             {data.samples.slice(0, SAMPLES).map((item, index) => (

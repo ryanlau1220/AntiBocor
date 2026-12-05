@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Meta } from '@/components/paper'
 import { FileCheck, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import type { FairnessFlag, Overlap, QuestionProfile, ValidationReport } from '@/client'
@@ -21,8 +22,10 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
   const part = (check: FairnessFlag['check'], text: string) => <span className={cn('whitespace-nowrap', mark(check))}>{text}</span>
   return (
     <>
-      {part('operations', `${ops} ops`)} · {part('shown_values', `${shown} values`)} · {part('answer_magnitude', `${digits}-digit`)}
-      {flagged.includes('cognitive_level') && <> · {part('cognitive_level', [...new Set(questions.map((q) => q.cognitive_level))].join(' + '))}</>}
+      <Meta>
+        {part('operations', `${ops} ops`)}{part('shown_values', `${shown} values`)}{part('answer_magnitude', `${digits}-digit`)}
+        {flagged.includes('cognitive_level') && part('cognitive_level', [...new Set(questions.map((q) => q.cognitive_level))].join(' + '))}
+      </Meta>
       {(choice || flagged.includes('kind')) && <span className={cn('ml-1.5 rounded border border-current px-1 text-[9.5px]', mark('kind'))}>{choice ? 'MCQ' : structured ? 'Structured' : 'Written'}</span>}
     </>
   )
@@ -31,7 +34,7 @@ export function Structure({ questions, flagged = [] }: { questions: QuestionProf
 export function FlagList({ flags, scenario }: { flags: FairnessFlag[]; scenario: Scenario }) {
   return (
     <ul className="grid gap-x-6 gap-y-1 text-xs text-compromise sm:grid-cols-2">
-      {flags.map((f) => <li key={`${f.check}-${f.objective_id}`}>{objectiveTitle(scenario, f.objective_id)} · {f.detail}</li>)}
+      {flags.map((f) => <li key={`${f.check}-${f.objective_id}`}><Meta>{objectiveTitle(scenario, f.objective_id)}{f.detail}</Meta></li>)}
     </ul>
   )
 }
@@ -90,7 +93,7 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
       <section className="space-y-2">
         <p className="eyebrow">{v.structure}</p>
         <ol className="space-y-1 font-mono text-[11px]">
-          {report.profile.questions.map((q, n) => <li key={q.instance_id}>{v.marksOf(n + 1, objectiveTitle(scenario, q.objective_id), q.marks)} · <Structure questions={[q]} flagged={report.flags.filter((f) => f.objective_id === q.objective_id).map((f) => f.check)} /></li>)}
+          {report.profile.questions.map((q, n) => <li key={q.instance_id}>{v.marksOf(n + 1, objectiveTitle(scenario, q.objective_id), q.marks)} <Structure questions={[q]} flagged={report.flags.filter((f) => f.objective_id === q.objective_id).map((f) => f.check)} /></li>)}
         </ol>
         {report.flags.length > 0 && <FlagList flags={report.flags} scenario={scenario} />}
       </section>

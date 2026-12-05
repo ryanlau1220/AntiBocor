@@ -1,5 +1,5 @@
-import { FileSpreadsheet, Trash2 } from 'lucide-react'
-import { BatchIcon, CentreIcon, ReserveIcon, VaultIcon } from '@/components/icons'
+import { BatchIcon, CentreIcon, NetworkSheetIcon, RemoveIcon, ReserveIcon, VaultIcon } from '@/components/icons'
+import { Spinner } from '@/components/ui/spinner'
 import { useId, useRef, useState } from 'react'
 import type { Batch, Centre, CsvError, Network, NetworkPreview, StorageSite } from '@/client'
 import { DataTable, DocumentSheet, StatusStamp } from '@/components/paper'
@@ -52,7 +52,7 @@ export function validateNetwork(network: EditableNetwork): NetworkProblem[] {
     else if (kind !== 'vault') push(batch.id || 'New batch', `Batch ${batch.id || '(new)'} must sit at a vault, not the reserve store`)
     if (!batch.centres.length) push(batch.id || 'New batch', `Batch ${batch.id || '(new)'} needs at least one centre`)
     for (const centre of batch.centres) {
-      const where = `${batch.id || '(new batch)'} · ${centre.id || '(new centre)'}`
+      const where = `${batch.id || '(new batch)'}, ${centre.id || '(new centre)'}`
       if (!centre.id) push(where, 'A centre needs an id')
       else if (!IDENTIFIER.test(centre.id)) push(where, `Centre id "${centre.id}" may only use letters, digits, ".", "_" and "-"`)
       else if (seen.centre.has(centre.id)) push(where, `Duplicate centre id "${centre.id}"`)
@@ -145,7 +145,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
     <div className="space-y-6">
       <DocumentSheet
         title="Storage sites"
-        folio={`${network.storage_sites.length} ${network.storage_sites.length === 1 ? 'site' : 'sites'} · 1 reserve store`}
+        folio={<><span>{network.storage_sites.length} {network.storage_sites.length === 1 ? 'site' : 'sites'}</span><span>1 reserve store</span></>}
         actions={<Button variant="outline" size="sm" onClick={addSite}><VaultIcon aria-hidden="true" /> Add site</Button>}
       >
         <DataTable label="Storage sites">
@@ -185,7 +185,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label={`Remove ${site.name || site.id}`} disabled={network.storage_sites.length <= 1} onClick={() => removeSite(index)}>
-                    <Trash2 aria-hidden="true" />
+                    <RemoveIcon aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -196,14 +196,14 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
           <p className="text-xs text-muted-foreground">
             {reserve
               ? <>The reserve store <span className="font-mono">{reserve.id}</span> holds sealed papers apart from every batch. Exactly one site must be the reserve store.</>
-              : "No reserve store yet — set one site's kind to Reserve store."}
+              : "No reserve store yet. Set one site's kind to Reserve store."}
           </p>
         </div>
       </DocumentSheet>
 
       <DocumentSheet
         title="Batches & centres"
-        folio={`${network.batches.length} ${network.batches.length === 1 ? 'batch' : 'batches'} · ${totalCandidates(network).toLocaleString('en-MY')} candidates`}
+        folio={<><span>{network.batches.length} {network.batches.length === 1 ? 'batch' : 'batches'}</span><span>{totalCandidates(network).toLocaleString('en-MY')} candidates</span></>}
         actions={<Button variant="outline" size="sm" onClick={addBatch} disabled={!vaultOptions.length}><BatchIcon aria-hidden="true" /> Add batch</Button>}
       >
         <DataTable label="Batches and centres">
@@ -250,7 +250,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                           onChange={(e) => setCentre(index, centreIndex, { candidate_count: e.target.value === '' ? 0 : Number(e.target.value) })}
                         />
                         <Button variant="ghost" size="icon-xs" aria-label={`Remove centre ${centre.name || centre.id}`} onClick={() => removeCentre(index, centreIndex)}>
-                          <Trash2 aria-hidden="true" />
+                          <RemoveIcon aria-hidden="true" />
                         </Button>
                       </li>
                     ))}
@@ -264,7 +264,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label={`Remove batch ${batch.name || batch.id}`} onClick={() => removeBatch(index)}>
-                    <Trash2 aria-hidden="true" />
+                    <RemoveIcon aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -285,7 +285,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
           <p className="eyebrow mb-2">Resolve before saving</p>
           <ul className="space-y-1 text-sm text-compromise">
             {problems.map((p, i) => (
-              <li key={i} className="font-mono text-xs"><span className="font-sans text-compromise">{p.row}</span> — {p.message}</li>
+              <li key={i} className="font-mono text-xs"><span className="font-sans text-compromise">{p.row}</span> <span className="text-ink-soft">{p.message}</span></li>
             ))}
           </ul>
         </div>
@@ -352,7 +352,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
   return (
     <DocumentSheet
       title="Import from CSV"
-      folio={<SampleButton label={t.sample.network} icon={FileSpreadsheet} disabled={disabled} onClick={async () => previewFile(await sampleFile('/api/network-csv/sample'))} />}
+      folio={<SampleButton label={t.sample.network} icon={NetworkSheetIcon} disabled={disabled} onClick={async () => previewFile(await sampleFile('/api/network-csv/sample'))} />}
     >
       <div className="px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -371,7 +371,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
             }}
           />
           <Button variant="outline" size="sm" disabled={disabled || pending} onClick={() => fileInput.current?.click()}>
-            <FileSpreadsheet aria-hidden="true" /> {pending ? 'Checking…' : 'Choose CSV file'}
+            {pending ? <Spinner /> : <NetworkSheetIcon aria-hidden="true" />} {pending ? 'Checking' : 'Choose CSV file'}
           </Button>
           {fileName && <span className="font-mono text-xs text-ink-soft" role="status">{pending ? 'Reading' : 'Checked'}: {fileName}</span>}
         </div>
@@ -391,7 +391,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
 
             {errors.length > 0 ? (
               <div role="alert" className="rounded border border-compromise/40 bg-compromise-soft px-4 py-3">
-                <p className="eyebrow mb-2 text-compromise">{errors.length} {errors.length === 1 ? 'problem' : 'problems'} — nothing has been applied</p>
+                <p className="eyebrow mb-2 text-compromise">{errors.length} {errors.length === 1 ? 'problem' : 'problems'}, nothing has been applied</p>
                 <ul className="space-y-1 text-sm text-compromise">
                   {errors.map((e, i) => <CsvErrorRow key={i} error={e} />)}
                 </ul>
@@ -421,10 +421,10 @@ function SummaryCount({ label, value }: { label: string; value: number }) {
 }
 
 function CsvErrorRow({ error }: { error: CsvError }) {
-  const where = [error.row !== null ? `row ${error.row}` : null, error.field].filter(Boolean).join(' · ')
+  const where = [error.row !== null ? `row ${error.row}` : null, error.field].filter(Boolean).join(', ')
   return (
     <li className="font-mono text-xs">
-      {where && <span className="font-sans font-semibold">{where} — </span>}
+      {where && <span className="font-sans font-semibold">{where}: </span>}
       {error.message}
     </li>
   )

@@ -1,4 +1,5 @@
 import { ArrowRight, FileSearch } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { CompileIcon } from '@/components/icons'
 import { Link } from '@tanstack/react-router'
 import { ExposureWhatIf } from '@/components/exposure-whatif'
@@ -37,19 +38,19 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
           <p className="mt-3 max-w-prose text-sm text-sheet/75">{detail}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             {!scenario.compilation || !isolated ? (
-              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><CompileIcon aria-hidden="true" /> {busy ? '…' : t.atlas.compileIsolated}</Button>
+              <Button disabled={busy} onClick={onCompileIsolated} className="border border-sheet bg-sheet text-ink hover:bg-sheet/90">{busy ? <Spinner /> : <CompileIcon aria-hidden="true" />} {t.atlas.compileIsolated}</Button>
             ) : (
               <Button asChild className="border border-sheet bg-sheet text-ink hover:bg-sheet/90"><Link to="/forensics" search={{ incident: undefined }}><FileSearch aria-hidden="true" /> {t.atlas.investigate}</Link></Button>
             )}
-            {scenario.compilation && <Button variant="outline" disabled={busy} onClick={onCompileShared} className="border-sheet/40 bg-transparent text-sheet hover:bg-sheet/10 hover:text-sheet">{busy ? '…' : t.atlas.compileShared}</Button>}
+            {scenario.compilation && <Button variant="outline" disabled={busy} onClick={onCompileShared} className="border-sheet/40 bg-transparent text-sheet hover:bg-sheet/10 hover:text-sheet">{busy && <Spinner />}{t.atlas.compileShared}</Button>}
           </div>
         </div>
         {deployed && baseline && isolated ? (
           <div aria-label={t.atlas.comparison} className="border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
             <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.comparison}</p>
             <dl className="grid grid-cols-2 gap-4">
-              <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches} · {t.atlas.compileIsolated}</dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(worst)}</dd></div>
-              <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches} · {t.stage.sharedBaseline}</dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(baseline.reach_candidate_count)}</dd></div>
+              <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches}<span className="block text-sheet">{t.atlas.compileIsolated}</span></dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(worst)}</dd></div>
+              <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches}<span className="block text-sheet">{t.stage.sharedBaseline}</span></dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(baseline.reach_candidate_count)}</dd></div>
             </dl>
           </div>
         ) : (
@@ -121,7 +122,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
       ) : (
         <>
           <h3 className="font-display text-xl text-ink">{body.title}</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">{body.kind === 'storage_site' ? (scenario.network.reserve_storage_site_id === selection?.id ? t.atlas.reserveStore : t.atlas.vault) : body.kind === 'batch' ? t.network.batch : t.network.candidates} · {body.siteName}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{body.kind === 'storage_site' ? (scenario.network.reserve_storage_site_id === selection?.id ? t.atlas.reserveStore : t.atlas.vault) : body.kind === 'batch' ? t.network.batch : t.network.candidates} {body.siteName}</p>
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.currentPaper}</dt>

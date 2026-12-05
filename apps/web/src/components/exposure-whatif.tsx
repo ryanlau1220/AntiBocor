@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import type { SimulationResult } from '@/client'
 import { Impact } from '@/components/resilience-lab'
-import { StatusStamp } from '@/components/paper'
+import { Meta, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, type Scenario } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -29,7 +29,7 @@ export function ExposureWhatIf({ scenario, scope, name }: { scenario: Scenario; 
         {stale && <p className="mt-2 text-sm text-compromise">{t.resilience.stale}</p>}
         {fresh && reserves && (
           <>
-            <p className="font-mono text-[11px] text-muted-foreground">{name} · {t.whatIf.snapshot(fresh.view_version)}</p>
+            <p className="font-mono text-[11px] text-muted-foreground"><Meta>{name}{t.whatIf.snapshot(fresh.view_version)}</Meta></p>
             <div className="grid grid-cols-1 gap-4">
               <Impact title={t.resilience.currentPapers} impact={fresh.current} />
               {fresh.shared_baseline ? <Impact title={t.resilience.sharedBaseline} impact={fresh.shared_baseline} /> : <div className="border-t-2 border-rule pt-2"><h3 className="font-display text-lg">{t.resilience.sharedBaseline}</h3><p className="mt-2 text-xs text-ink-soft">{fresh.shared_baseline_reason ?? t.whatIf.noBaseline}</p></div>}

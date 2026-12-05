@@ -50,13 +50,13 @@ function timelineEvents(incident: Incident, scenario: Scenario): Event[] {
   if (incident.report && incident.analysed_at) events.push({ key: 'matched', at: incident.analysed_at, title: 'Content matched', detail: 'The forensic report identified the exposed content.', icon: LeadIcon })
   for (const decision of [...(incident.decisions ?? [])].sort((a, b) => a.at.localeCompare(b.at))) {
     if (decision.action === 'confirmed')
-      events.push({ key: `confirmed-${decision.at}`, at: decision.at, title: 'Scope confirmed', detail: `${scopeLabel(incident, scenario)} · ${decision.sitting_status === 'sat' ? 'paper already sat' : 'paper not yet sat'}`, icon: ScopeIcon })
+      events.push({ key: `confirmed-${decision.at}`, at: decision.at, title: 'Scope confirmed', detail: `${scopeLabel(incident, scenario)}, ${decision.sitting_status === 'sat' ? 'paper already sat' : 'paper not yet sat'}`, icon: ScopeIcon })
     else if (decision.items?.length)
       events.push({ key: `included-${decision.at}`, at: decision.at, title: 'Scope expanded', detail: decision.items.map((item) => itemLabel(scenario, item)).join(', '), icon: ScopeIcon })
   }
   if (plans.length) {
     const earliest = [...plans].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
-    events.push({ key: `planned-${earliest.id}`, at: earliest.created_at, title: 'Plan proposed', detail: `${plans.length} recovery plan${plans.length > 1 ? 's' : ''} recorded · ${earliest.kind}`, icon: PaperIcon })
+    events.push({ key: `planned-${earliest.id}`, at: earliest.created_at, title: 'Plan proposed', detail: `${plans.length} recovery plan${plans.length > 1 ? 's' : ''} recorded, ${earliest.kind}`, icon: PaperIcon })
   }
   for (const plan of plans.filter((p) => p.applied)) {
     const changes = deploymentChanges(scenario, plan)

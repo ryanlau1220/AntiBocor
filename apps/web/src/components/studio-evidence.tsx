@@ -3,7 +3,7 @@ import { ArrowRight, GitCompare, Quote, Check, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Draft, RetrievedChunk, Revision, RevisionDiff } from '@/client'
 import { DraftStatus } from '@/components/draft-editor'
-import { DocumentSheet, Empty, Folio, Rule } from '@/components/paper'
+import { DocumentSheet, Empty, Folio, Meta, Rule } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { api, useAction, type Draft as ApiDraft, type QuestionFamily } from '@/lib/api'
 import { useLocale } from '@/lib/i18n'
@@ -25,8 +25,11 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
           {typeof intent?.reason === 'string' && <p className="mt-1 text-xs text-ink-soft">Model interpretation: {intent.reason}</p>}
         </div>}
         <p className="mb-3 font-mono text-[11px] text-ink-soft">
-          v{revision.version} · {revision.validation.valid ?? <Empty />} of {revision.validation.checked ?? <Empty />} instances valid
-          {revision.validation.combinations !== null && <> · {revision.validation.combinations} combinations</>}
+          <Meta>
+            <span>v{revision.version}</span>
+            <span>{revision.validation.valid ?? <Empty />} of {revision.validation.checked ?? <Empty />} instances valid</span>
+            {revision.validation.combinations !== null && <span>{revision.validation.combinations} combinations</span>}
+          </Meta>
         </p>
         <ul className="space-y-1">
           {revision.validation.checks.map((check) => (
@@ -48,7 +51,7 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
           <div className="mt-4 space-y-2 border-t pt-3">
             <p className="eyebrow">Flags for the examiner</p>
             <ul className="space-y-1 text-sm text-uncertain">
-              {(revision.validation.flags ?? []).map((flag) => <li key={`${flag.name}:${flag.detail}`}><span className="font-mono text-[10.5px]">{flag.name}</span> · {flag.detail}</li>)}
+              {(revision.validation.flags ?? []).map((flag) => <li key={`${flag.name}:${flag.detail}`}><span className="font-mono text-[10.5px]">{flag.name}</span> {flag.detail}</li>)}
             </ul>
           </div>
         )}
@@ -70,9 +73,11 @@ export function SourceCitations({ chunks, lexicalOnly = false }: { chunks: Retri
         {chunks.map((chunk) => (
           <li key={chunk.chunk_id} className="px-5 py-3">
             <p className="font-mono text-[10.5px] text-ink-soft">
-              {chunk.heading}
-              {chunk.code && <> · {chunk.code}</>}
-              {chunk.page !== null && <> · p. {chunk.page}</>}
+              <Meta>
+                {chunk.heading}
+                {chunk.code}
+                {chunk.page !== null && `p. ${chunk.page}`}
+              </Meta>
             </p>
             <p className="mt-1 text-sm leading-snug text-ink">{chunk.excerpt}</p>
           </li>
@@ -107,8 +112,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
                   className={cn('rounded-sm px-1 font-mono text-[11px] hover:bg-muted', r.version === compareBase && 'bg-muted text-ink')}>
                   v{r.version}
                 </button>
-                {' '}· {r.author} · {r.validation.passed ? <span className="text-verified">passes</span> : <span className="text-compromise">fails</span>}
-                {r.notes.length > 0 && ` · ${r.notes.join('; ')}`}
+                {' '}<Meta>{r.author}{r.validation.passed ? <span className="text-verified">passes</span> : <span className="text-compromise">fails</span>}{r.notes.length > 0 && r.notes.join('; ')}</Meta>
               </span>
               <Folio>{r.validation.checks.filter((c) => !c.passed).length} failed</Folio>
             </li>
@@ -118,7 +122,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
           <div className="mt-3 border-t pt-3">
             <p className="eyebrow mb-1"><GitCompare className="inline size-3 align-[-1px]" aria-hidden="true" /> v{compareBase} <ArrowRight className="inline size-3 align-[-1px]" aria-hidden="true" /> v{head}</p>
             {diff.isError && <p role="alert" className="text-sm text-compromise">{diff.error.message}</p>}
-            {diff.isPending && <p className="text-sm text-muted-foreground">Comparing revisions…</p>}
+            {diff.isPending && <p className="text-sm text-muted-foreground">Comparing revisions</p>}
             {diff.data && (diff.data.changes.length === 0
               ? <p className="text-sm text-muted-foreground">No field changed.</p>
               : <ul className="space-y-1 text-sm">
@@ -149,7 +153,7 @@ export function RevisionHistory({ draft, selected }: { draft: Draft; selected?: 
 function formatValue(value: unknown) {
   if (value === null || value === undefined) return <Empty />
   const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
-  return text.length > 60 ? `${text.slice(0, 57)}…` : text
+  return <span className="inline-block max-w-[28ch] truncate align-bottom" title={text}>{text}</span>
 }
 
 function formatCheck(value: boolean | null) {
@@ -174,7 +178,7 @@ export function ApprovalActions({ draft, unsaved = false }: { draft: Draft; unsa
         {passing ? (
           <p className="text-sm text-ink-soft">Version {revision.version} passes every check. Approval is simulated, not authenticated.</p>
         ) : (
-          <p className="text-sm text-ink-soft">The current revision {draft.status === 'failed' ? 'fails checks — fix the failing fields before approving' : 'has already been decided'}.</p>
+          <p className="text-sm text-ink-soft">The current revision {draft.status === 'failed' ? 'fails checks: fix the failing fields before approving' : 'has already been decided'}.</p>
         )}
         <div className="flex flex-wrap gap-2">
           <Button disabled={!passing || busy || unsaved} onClick={() => approve.mutate({ path: `/drafts/${draft.id}/approve`, body: { version: revision.version } }, { onSuccess: refreshLibrary })}><Check aria-hidden="true" /> Approve family</Button>

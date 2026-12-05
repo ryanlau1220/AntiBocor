@@ -1,7 +1,7 @@
-import { KeyRound, X } from 'lucide-react'
-import { PdfIcon } from '@/components/icons'
+import { X } from 'lucide-react'
+import { MarkingSchemeIcon, PdfIcon } from '@/components/icons'
 import { useState } from 'react'
-import { Empty } from '@/components/paper'
+import { Empty, Meta } from '@/components/paper'
 import { Question } from '@/components/question'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -60,9 +60,9 @@ export function PrintRoom({ scenario, compilation, forms }: { scenario: Scenario
                 <TableRow key={form.id} data-state={isOpen ? 'selected' : undefined} className="[content-visibility:auto]">
                   <TableCell className="whitespace-normal">
                     <button type="button" aria-pressed={isOpen} onClick={() => { setSelected(form.id); setCompared([]) }} className="text-left font-medium text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{name}</button>
-                    <span className="block font-mono text-[11px] text-muted-foreground">{siteOf(scenario, form.storage_site_id)?.name}{form.is_reserve ? ` · ${t.reserve}` : ''}</span>
+                    <span className="block font-mono text-[11px] text-muted-foreground"><Meta>{siteOf(scenario, form.storage_site_id)?.name}{form.is_reserve && t.reserve}</Meta></span>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">{form.total_marks} · {form.instances.length}</TableCell>
+                  <TableCell className="text-right font-mono text-xs"><Meta className="justify-end">{form.total_marks}{form.instances.length}</Meta></TableCell>
                   <TableCell className="text-right font-mono text-xs">{facts.candidates === null ? <Empty /> : nf.format(facts.candidates)}</TableCell>
                   <TableCell className="text-right font-mono text-xs">{facts.reach === null ? <Empty /> : nf.format(facts.reach)}</TableCell>
                   <TableCell className="text-right font-mono text-xs">{facts.overlap}</TableCell>
@@ -90,14 +90,14 @@ function PaperDetail({ form, scenario, compact = false }: { form: ExamForm; scen
       <div className="flex items-start justify-between gap-2 border-b pb-3">
         <div className="min-w-0">
           <p className={cn('stamp', form.is_reserve ? 'border-control text-ink-soft' : 'border-ink text-ink')}>{form.is_reserve ? p.reserve : batch?.name}</p>
-          <p className="mt-2 font-mono text-[11px] text-muted-foreground">{paperName(scenario, form.id)} · {siteOf(scenario, form.storage_site_id)?.name}</p>
-          {sitting && <p className="mt-1 text-[11px] text-muted-foreground">{sitting.paper_code} · {formatMyt(sitting.starts_at, locale)}</p>}
+          <p className="mt-2 font-mono text-[11px] text-muted-foreground"><Meta>{paperName(scenario, form.id)}{siteOf(scenario, form.storage_site_id)?.name}</Meta></p>
+          {sitting && <p className="mt-1 text-[11px] text-muted-foreground"><Meta>{sitting.paper_code}{formatMyt(sitting.starts_at, locale)}</Meta></p>}
         </div>
         <div className="text-right"><p className="numeral text-2xl text-ink">{form.total_marks}</p><p className="text-[10px] text-muted-foreground">{t.printRoom.marks}</p></div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button asChild variant="outline" size="sm"><a href={`/api/forms/${form.id}/paper`} target="_blank" rel="noreferrer"><PdfIcon aria-hidden="true" /> {p.paperPdf}</a></Button>
-        <Button asChild variant="ghost" size="sm"><a href={`/api/forms/${form.id}/marking-scheme`} target="_blank" rel="noreferrer"><KeyRound aria-hidden="true" /> {p.markingScheme}</a></Button>
+        <Button asChild variant="ghost" size="sm"><a href={`/api/forms/${form.id}/marking-scheme`} target="_blank" rel="noreferrer"><MarkingSchemeIcon aria-hidden="true" /> {p.markingScheme}</a></Button>
         <ValidationReportDialog formId={form.id} scenario={scenario} />
       </div>
       <Tabs defaultValue="questions" className="mt-3 min-w-0">

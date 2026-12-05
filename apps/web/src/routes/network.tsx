@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Spinner } from '@/components/ui/spinner'
+import { RecordIcon, RefusalIcon, ReserveIcon } from '@/components/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { LockKeyhole, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import type { Network } from '@/client'
@@ -37,7 +38,7 @@ function useSaveNetwork(scenarioId: string) {
       return body as Network
     },
     onSuccess: (saved) => {
-      toast.success(`Network saved · ${saved.storage_sites.length} sites · ${nf.format(saved.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0))} candidates`)
+      toast.success(`Network saved: ${saved.storage_sites.length} sites, ${nf.format(saved.batches.reduce((n, b) => n + b.centres.reduce((m, c) => m + c.candidate_count, 0), 0))} candidates`)
       void client.invalidateQueries({ queryKey: ['scenario'] })
     },
   })
@@ -67,7 +68,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
           <div className="flex items-center gap-3">
             {dirty && !problems.length && <StatusStamp tone="uncertain">Unsaved</StatusStamp>}
             <Button size="sm" disabled={issued || problems.length > 0 || save.isPending || !dirty} onClick={saveNetwork}>
-              <Save aria-hidden="true" /> {save.isPending ? 'Saving…' : 'Save network'}
+              {save.isPending ? <Spinner /> : <RecordIcon aria-hidden="true" />} {save.isPending ? 'Saving' : 'Save network'}
             </Button>
           </div>
         }
@@ -75,7 +76,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
       {issued && (
         <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
-            <LockKeyhole aria-hidden="true" /> Papers are issued — the network is locked
+            <ReserveIcon aria-hidden="true" /> Papers are issued, so the network is locked
           </p>
           <p className="mt-1 max-w-prose text-sm text-ink-soft">
             Issued papers name this network's batches and centres, so it can no longer be changed. Duplicate the scenario to edit a copy of the network instead.
@@ -85,7 +86,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
       {locked && !issued && (
         <div role="alert" className="mb-6 rounded-lg border border-compromise/40 bg-compromise-soft px-5 py-4">
           <p className="flex items-center gap-2 font-display text-lg font-medium text-compromise">
-            <LockKeyhole aria-hidden="true" /> The server refused the change
+            <RefusalIcon aria-hidden="true" /> The server refused the change
           </p>
           <p className="mt-1 max-w-prose text-sm text-ink-soft">
             Papers were issued while you were editing, so the network is locked. {save.error instanceof Error ? save.error.message : ''}

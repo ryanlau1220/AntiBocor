@@ -6,7 +6,7 @@ test('plan the inventory, compile structured questions with balance, and read th
   await page.getByLabel('New scenario').selectOption('structured')
   await expect.poll(async () => (await (await request.get(`${API}/scenario`)).json()).scenario.preset).toBe('structured')
   const plan = page.getByLabel('Stored policy')
-  await expect(plan.getByRole('row', { name: /Speed, distance and time · structured/ })).toContainText('3')
+  await expect(plan.getByRole('row', { name: /Speed, distance and time\s+structured/ })).toContainText('3')
   await expect(plan).toContainText('Lower bound met; this does not prove the papers compile.')
   await expect(plan).toContainText('Solver not run')
   await page.getByLabel('Shared families', { exact: true }).fill('1')

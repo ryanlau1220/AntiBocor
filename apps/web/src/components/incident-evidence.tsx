@@ -6,7 +6,7 @@ import { EvidenceIcon } from '@/components/icons'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { EvidenceAdded, EvidenceFile, Incident } from '@/client'
 import { EvidenceViewer } from '@/components/evidence-viewer'
-import { StatusStamp } from '@/components/paper'
+import { Meta, StatusStamp } from '@/components/paper'
 import { EvidenceSamples } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -99,7 +99,7 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
         {open && <Button type="button" variant="outline" size="sm" disabled={dirty} aria-expanded={adding} onClick={() => { setAdding(!adding); setError(null) }}><EvidenceIcon aria-hidden="true" /> {adding ? u.close : u.add}</Button>}
       </div>
       <div className="flex flex-wrap gap-1 border-b p-2" role="group" aria-label={u.select}>
-        {incident.evidence.map((entry) => <button key={entry.sha256} type="button" aria-pressed={entry.sha256 === evidence.sha256} onClick={() => select(entry.sha256)} className={cn('max-w-full truncate border px-3 py-2 text-left text-xs hover:bg-muted', entry.sha256 === evidence.sha256 ? 'border-ink bg-muted font-semibold' : 'border-transparent')}>{entry.filename} · {u.status[entry.analysis_status]}</button>)}
+        {incident.evidence.map((entry) => <button key={entry.sha256} type="button" aria-pressed={entry.sha256 === evidence.sha256} onClick={() => select(entry.sha256)} className={cn('max-w-full truncate border px-3 py-2 text-left text-xs hover:bg-muted', entry.sha256 === evidence.sha256 ? 'border-ink bg-muted font-semibold' : 'border-transparent')}><Meta>{entry.filename}{u.status[entry.analysis_status]}</Meta></button>)}
       </div>
       {adding && <form onSubmit={addEvidence} className="space-y-3 border-b bg-canvas/60 p-4">
         <div className="flex items-center gap-1"><Button type="button" variant="outline" size="sm" asChild><label htmlFor="additional-evidence" className="cursor-pointer">{file ? file.name : u.file}</label></Button><input id="additional-evidence" type="file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><EvidenceSamples onFile={setFile} disabled={uploading || busy || dirty} /></div>
@@ -114,7 +114,7 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
         {pageError && <p role="alert" className="p-3 text-sm text-compromise">{u.pageError}</p>}
         {isPdf && <div className="flex items-center gap-2 border-t p-3"><Button type="button" variant="outline" size="sm" disabled={page === 0} onClick={() => changePage(page - 1)}>{u.previous}</Button><span className="text-xs">{u.pageOf(page + 1, pageCount)}</span><Button type="button" variant="outline" size="sm" disabled={page + 1 >= pageCount || pageError} onClick={() => changePage(page + 1)}>{u.next}</Button></div>}
       </> : <pre className="max-h-[420px] overflow-auto p-4 font-mono text-xs whitespace-pre-wrap text-ink">{evidence.extraction?.text ?? u.pending}</pre>}
-      {passes.length > 0 && <ul className="divide-y border-t text-xs">{passes.map((pass) => <li key={`${pass.page}-${pass.name}`} className={cn('flex items-baseline gap-3 px-3 py-1.5', pass.chosen && 'bg-ink/5')}><span className="w-24 shrink-0 font-mono text-ink">{pass.name}{isPdf ? ` · p${page + 1}` : ''}</span><span className="min-w-0 flex-1 text-muted-foreground">{pass.steps.join(' · ') || t.evidence.asReceived}</span><span className="shrink-0 font-mono text-muted-foreground">{u.passLines(pass.lines.length, pass.mean_score.toFixed(2))}</span>{pass.chosen && <Check className="size-3.5 text-verified" aria-label={u.used} />}</li>)}</ul>}
+      {passes.length > 0 && <ul className="divide-y border-t text-xs">{passes.map((pass) => <li key={`${pass.page}-${pass.name}`} className={cn('flex items-baseline gap-3 px-3 py-1.5', pass.chosen && 'bg-ink/5')}><span className="w-24 shrink-0 font-mono text-ink"><Meta>{pass.name}{isPdf && `p${page + 1}`}</Meta></span><span className="min-w-0 flex-1 text-muted-foreground">{pass.steps.length ? <Meta>{pass.steps}</Meta> : t.evidence.asReceived}</span><span className="shrink-0 font-mono text-muted-foreground">{u.passLines(pass.lines.length, pass.mean_score.toFixed(2))}</span>{pass.chosen && <Check className="size-3.5 text-verified" aria-label={u.used} />}</li>)}</ul>}
       <div className="space-y-2 border-t p-3 text-xs">
         <p>{u.timesLine(dateTime(evidence.timing.first_seen_at), dateTime(evidence.timing.reported_posted_at), dateTime(evidence.timing.submitted_at))}</p>
         <TimingStamp incident={incident} />
