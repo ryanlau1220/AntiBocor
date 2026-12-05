@@ -17,13 +17,13 @@ def _required(name: str) -> str:
 
 
 def postgres_url(database: str | None = None) -> URL:
-    # 127.0.0.1:5433 is what compose.yaml publishes.
+    # Local Compose publishes 127.0.0.1:5433; deployments can select another endpoint.
     return URL.create(
         "postgresql+psycopg",
         username=_required("POSTGRES_USER"),
         password=_required("POSTGRES_PASSWORD"),
-        host="127.0.0.1",
-        port=5433,
+        host=os.environ.get("POSTGRES_HOST", "127.0.0.1"),
+        port=int(os.environ.get("POSTGRES_PORT", "5433")),
         database=database or _required("POSTGRES_DB"),
     )
 

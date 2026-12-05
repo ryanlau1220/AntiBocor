@@ -1,0 +1,16 @@
+.git
+.env
+.agents
+.worktrees
+artifacts
+backups
+tmp
+**/.venv
+**/node_modules
+**/dist
+**/.tanstack
+**/__pycache__
+**/.pytest_cache
+**/.hypothesis
+**/test-results
+**/playwright-report
