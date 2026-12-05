@@ -142,11 +142,10 @@
 @layer components {
   .rule-hair { border-top: 1px solid var(--rule); }
   .rule-double { border-top: 3px double var(--rule); }
-  .eyebrow { @apply font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground; }
+  .eyebrow { @apply font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground; }
   .numeral { @apply font-display tabular-nums; font-variation-settings: "opsz" 72; }
   .stamp {
-    @apply inline-flex items-center gap-1 rounded-sm border-[1.5px] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em];
-    transform: rotate(-1.5deg);
+    @apply inline-flex items-center gap-1 rounded-sm border-[1.5px] px-2 py-1 font-mono text-xs font-semibold uppercase tracking-[0.12em];
   }
   /* A sheet on a short stack: a second sheet edge offset behind it, no blur. */
   .paper-sheet {
