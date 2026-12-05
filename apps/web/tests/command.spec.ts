@@ -37,3 +37,12 @@ test('guided synthetic incident: compile, investigate, confirm and apply an inde
   await expect(page.getByRole('button', { name: 'Start incident simulation' })).toBeVisible({ timeout: 30000 })
   expect((await (await request.get(`${API}/scenario`)).json()).incidents).toHaveLength(0)
 })
+
+test('Incident Command is fully Bahasa Melayu apart from evidence and service messages', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('antibocor.locale', 'ms'))
+  await page.goto('/command')
+  await expect(page.getByRole('heading', { name: /Satu kebocoran setempat/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mulakan simulasi insiden' })).toBeVisible()
+  const english = /Start incident|Distribution network|Prepared AI|Examination population|Awaiting evidence|Incident timeline/
+  await expect(page.locator('main')).not.toContainText(english)
+})
