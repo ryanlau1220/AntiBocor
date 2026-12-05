@@ -21,7 +21,7 @@ import { scopeOptions } from '@/lib/scope'
 import { sampleFile } from '@/lib/samples'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { reservesNeeded } from '@/lib/reserves'
-import { auditFacts, forensicsFacts, impactFacts, recoveryFacts } from '@/lib/incident-facts'
+import { appliedRecoveryFacts, auditFacts, forensicsFacts, impactFacts, recoveryFacts } from '@/lib/incident-facts'
 import { buildRoles, coordinate, hashInput, reviewInput, reviewRole, reviewSchema, validateReview, type AgentReview } from '@/lib/incident-agents'
 import { useT } from '@/lib/i18n'
 import { useLocalAi } from '@/lib/local-ai/store'
@@ -62,7 +62,7 @@ function Journey({ scenario }: { scenario: Scenario }) {
   const changed = deployments.filter(d => d.original_form_id !== d.active_form_id)
   const onlyAffectedChanged = !!applied && changed.length === applied.assignments.length && applied.assignments.every(a => changed.some(d => d.batch_id === a.batch_id))
   const impact = incident?.impact ?? preview
-    const ready = scenario.compilation?.mode === 'isolated' && scenario.scenario.preset === 'quick'
+  const ready = scenario.compilation?.mode === 'isolated' && scenario.scenario.preset === 'quick'
   const report = incident?.report
   const failure = (e: unknown) => e instanceof Error ? e : new Error(String(e))
   const scope = incident && report?.fusion.lead && !report.fusion.contradictions.length
@@ -110,16 +110,19 @@ function Journey({ scenario }: { scenario: Scenario }) {
       await refresh()
     })
   }
+  async function prepareRecovery(id: string) {
+    const eligible = await api<Plan>(`/incidents/${id}/plan`, {})
+    const ids = eligible.eligible_reserve_ids ?? []
+    const needed = reservesNeeded(eligible)
+    if (eligible.status === 'reserve_selection_required' && needed >= 1 && ids.length >= needed) await api<Plan>(`/incidents/${id}/plan`, { reserve_ids: ids.slice(0, needed) })
+    await refresh()
+  }
   async function authorizeScope() {
     if (!incident || !scope) return
     await task('checking', async () => {
       const confirmed = await api<Incident>(`/incidents/${incident.id}/confirm`, { scope: scope.scope, target_id: scope.id, sitting_status: 'not_yet_sat' })
       setPreview(confirmed.impact ?? undefined); await refresh()
-      const eligible = await api<Plan>(`/incidents/${incident.id}/plan`, {})
-      const ids = eligible.eligible_reserve_ids ?? []
-      const needed = reservesNeeded(eligible)
-      if (eligible.status === 'reserve_selection_required' && needed >= 1 && ids.length >= needed) await api<Plan>(`/incidents/${incident.id}/plan`, { reserve_ids: ids.slice(0, needed) })
-      await refresh()
+      await prepareRecovery(incident.id)
     })
   }
   const incidentId = incident?.id
@@ -139,7 +142,7 @@ function Journey({ scenario }: { scenario: Scenario }) {
     audit: auditFacts(scenario.compilation),
     forensics: forensicsFacts(report, scope),
     impact: impactFacts(impact),
-    recovery: recoveryFacts(options),
+    recovery: applied ? appliedRecoveryFacts(applied) : recoveryFacts(options),
   })
   useEffect(() => { Object.assign(window, { incidentAgents: { roles, reviewInput, reviewSchema, validateReview, hashInput } }) })
   const signature = JSON.stringify(roles.map(r => [r.id, r.facts]))
@@ -161,10 +164,11 @@ function Journey({ scenario }: { scenario: Scenario }) {
       }
     } catch (e) { setReviewError(e instanceof Error ? e.message : String(e)) } finally { setReviewing(''); reviewAbort.current = null }
   }
-  const views = viewFindings(t, { compilation: scenario.compilation, report, lead: scope, impact, options })
+  const views = viewFindings(t, { compilation: scenario.compilation, report, lead: scope, impact, options, applied })
   const blocked = !!busy || !!reviewing || run.running
   const awaitingDecision = !!incident && !incident.scope && !!preview && !!scope
-  const authorizing = !!plan && !applied && !!incident?.scope
+  const needsRecovery = !!incident?.scope && (!plan || plan.status === 'reserve_selection_required')
+  const authorizing = !!plan && !applied && !!incident?.scope && !needsRecovery
   const kept = applied ? { kept: deployments.length - changed.length, total: deployments.length, planned: onlyAffectedChanged } : undefined
   return <div className="space-y-6">
     {scenario.scenario.preset !== 'quick' ? <p className="border bg-card p-5">{t.quickOnly}</p> : <>
@@ -180,11 +184,14 @@ function Journey({ scenario }: { scenario: Scenario }) {
           {!caseId && <StagePanel title={t.panel.idleTitle} line={<>{t.panel.idleLine}<br /><span className="font-mono text-xs">{t.scale(totalCandidates(scenario), scenario.network.batches.length, scenario.network.batches.reduce((n, b) => n + b.centres.length, 0))}</span></>}>
             <Button size="lg" className="w-full" disabled={blocked} onClick={() => void begin()}>{t.actions.start} <ArrowRight /></Button>
           </StagePanel>}
-          {incident && !awaitingDecision && !authorizing && !applied && <StagePanel title={t.panel.tracingTitle} line={report ? t.panel.tracingLine : t.panel.resumeLine}>
+          {incident && !incident.scope && !awaitingDecision && !authorizing && !applied && <StagePanel title={t.panel.tracingTitle} line={report ? t.panel.tracingLine : t.panel.resumeLine}>
             {!report && <Button size="lg" className="w-full" disabled={blocked} onClick={() => void task('investigating', () => analyse(incident.id))}>{t.actions.resume} <ArrowRight /></Button>}
           </StagePanel>}
           {awaitingDecision && <StagePanel tone="uncertain" eyebrow={t.panel.decisionEyebrow} title={t.scopeTitles[scope.scope]} line={<>{scope.detail} · {t.panel.decisionLine}</>}>
             <Button size="lg" className="w-full" disabled={blocked} onClick={() => void authorizeScope()}>{t.actions.confirm} <ArrowRight /></Button>
+          </StagePanel>}
+          {incident && needsRecovery && <StagePanel title={t.panel.tracingTitle} line={t.panel.resumeLine}>
+            <Button size="lg" className="w-full" disabled={blocked} onClick={() => void task('checking', () => prepareRecovery(incident.id))}>{t.actions.resume} <ArrowRight /></Button>
           </StagePanel>}
           {authorizing && <StagePanel eyebrow={t.panel.recoveryEyebrow} title={plan.status === 'reserve_available' ? t.panel.activate : t.panel.manual}>
             {plan.status === 'reserve_available' && reserveOption ? <>

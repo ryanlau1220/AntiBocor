@@ -3,7 +3,7 @@ import { localAi } from '@/lib/local-ai/store'
 import type { Finding } from './incident-facts'
 import prepared from './incident-prepared.json'
 /** Bump whenever a mandate, instruction, schema or action list changes; it invalidates every prepared and cached review. */
-export const PROMPT_CONTRACT_VERSION = 4
+export const PROMPT_CONTRACT_VERSION = 5
 export type RoleId = 'audit' | 'forensics' | 'impact' | 'recovery'
 export type Role = { id: RoleId; mission: string; tool: string; allowed: string[]; facts: Finding[] }
 export type AgentReview = { focus: string; supporting: string[]; action: string; source: 'prepared-ai' | 'cached-ai' | 'live-ai' | 'test-fixture'; model: string }
@@ -12,11 +12,17 @@ export const ROLES: Record<RoleId, Omit<Role, 'id' | 'facts'>> = {
   audit: { mission: 'Prioritize assessment integrity and structural comparability.', tool: 'compilation and fairness review', allowed: ['review_flags', 'retain_blueprint'] },
   forensics: { mission: 'Prioritize evidence-backed attribution and uncertainty.', tool: 'forensic fusion report', allowed: ['confirm_scope', 'inspect_limits'] },
   impact: { mission: 'Prioritize candidate exposure and related risks.', tool: 'impact preview', allowed: ['contain_scope', 'review_related'] },
-  recovery: { mission: 'Prioritize eligible reserves and operational constraints.', tool: 'recovery options comparison', allowed: ['review_reserve', 'confirm_logistics'] },
+  recovery: { mission: 'Prioritize eligible reserves and operational constraints.', tool: 'recovery options comparison', allowed: ['review_reserve', 'confirm_logistics', 'review_delivery'] },
 }
 export const ROLE_IDS = Object.keys(ROLES) as RoleId[]
 export function buildRoles(facts: Record<RoleId, Finding[]>): Role[] {
-  return ROLE_IDS.map(id => ({ id, ...ROLES[id], facts: facts[id] }))
+  return ROLE_IDS.map(id => ({ id, ...ROLES[id],
+    allowed: ROLES[id].allowed.filter(action =>
+      !(action === 'review_reserve' && !facts.recovery.find(f => f.id === 'reserve')?.available)
+      && !(action === 'confirm_scope' && !facts.forensics.find(f => f.id === 'lead')?.available)
+      && !(action === 'confirm_logistics' && facts.recovery.some(f => f.id === 'applied'))
+      && !(action === 'review_delivery' && !facts.recovery.some(f => f.id === 'applied'))),
+    facts: facts[id] }))
 }
 export function reviewInput(role: Role) {
   return { version: PROMPT_CONTRACT_VERSION, role: role.id, mandate: role.mission, tool: role.tool, facts: role.facts, allowed_actions: role.allowed,

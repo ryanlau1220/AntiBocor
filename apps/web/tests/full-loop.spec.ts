@@ -13,6 +13,7 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
 
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   await page.getByRole('button', { name: /Variation/ }).click()
   await page.getByLabel('Source file').setInputFiles({ name: 'variation-notes.txt', mimeType: 'text/plain', buffer: Buffer.from(NOTES) })
   await page.getByLabel('Attribution').fill('Synthetic notes for the full-loop test')

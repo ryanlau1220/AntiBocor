@@ -129,7 +129,7 @@ export function scopeLabel(incident: Pick<Incident, 'scope'>, scenario?: Scenari
 
 /** "Question 2 on the Selangor paper" or "Question 1 on Reserve 2", from the papers in use. */
 export function questionLabel(scenario: Scenario, instanceId: string) {
-  for (const form of scenario.active?.forms ?? []) {
+  for (const form of [...(scenario.active?.forms ?? []), ...(scenario.compilation?.forms ?? [])]) {
     const n = form.instances.findIndex((item) => item.id === instanceId)
     if (n < 0) continue
     const name = paperName(scenario, form.id)

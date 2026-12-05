@@ -3,11 +3,11 @@
     "role": "audit",
     "model": "qwen3:8b",
     "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
-    "contract": 4,
-    "inputHash": "aba5e4398bdad3b29cf02d580da165a39c01c58d01945420ee8b0f4c1845099f",
-    "createdAt": "2026-12-05T11:12:40.285Z",
+    "contract": 5,
+    "inputHash": "0fc1e74d661eddde666c067e052429c2fc59d167190a7abb82d576b4c6ce6ed5",
+    "createdAt": "2026-12-05T20:33:38.281Z",
     "input": {
-      "version": 4,
+      "version": 5,
       "role": "audit",
       "mandate": "Prioritize assessment integrity and structural comparability.",
       "tool": "compilation and fairness review",
@@ -41,17 +41,18 @@
     "role": "forensics",
     "model": "qwen3:8b",
     "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
-    "contract": 4,
-    "inputHash": "93768b4eba2006e4f4edc8cfae681bf386748d40feb459fb9773d16d5829020e",
-    "createdAt": "2026-12-05T11:12:49.446Z",
+    "contract": 5,
+    "inputHash": "fbfe3415aabc7d96912d22354f4186bad13df50e62553f5671257c1520e9efce",
+    "createdAt": "2026-12-05T20:33:46.767Z",
     "input": {
-      "version": 4,
+      "version": 5,
       "role": "forensics",
       "mandate": "Prioritize evidence-backed attribution and uncertainty.",
       "tool": "forensic fusion report",
       "facts": [
         {
           "id": "lead",
+          "available": true,
           "label": "This exact question",
           "detail": "Question 2 on the Selangor paper"
         },
@@ -70,8 +71,7 @@
     "review": {
       "focus": "lead",
       "supporting": [
-        "lead",
-        "limits"
+        "lead"
       ],
       "action": "inspect_limits"
     }
@@ -80,11 +80,11 @@
     "role": "impact",
     "model": "qwen3:8b",
     "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
-    "contract": 4,
-    "inputHash": "b3825404159f0e51dddab96c0a94c511efa9055592d2c43da841c54d77227356",
-    "createdAt": "2026-12-05T11:12:58.507Z",
+    "contract": 5,
+    "inputHash": "ef01c5c2239a838b7844f6ae64d510e3fc133d0043f38c3634481b2a08188e2b",
+    "createdAt": "2026-12-05T20:33:55.269Z",
     "input": {
-      "version": 4,
+      "version": 5,
       "role": "impact",
       "mandate": "Prioritize candidate exposure and related risks.",
       "tool": "impact preview",
@@ -118,17 +118,18 @@
     "role": "recovery",
     "model": "qwen3:8b",
     "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
-    "contract": 4,
-    "inputHash": "71a7351c24ddf40b2c4f0034da045ffcbcf5a3acaa29917279b8575edbe4dffa",
-    "createdAt": "2026-12-05T11:13:07.478Z",
+    "contract": 5,
+    "inputHash": "affd5762800766eb00bf37b9e4f12349ef799bd2d954c1eadc2ad9a308e5a543",
+    "createdAt": "2026-12-05T20:34:01.619Z",
     "input": {
-      "version": 4,
+      "version": 5,
       "role": "recovery",
       "mandate": "Prioritize eligible reserves and operational constraints.",
       "tool": "recovery options comparison",
       "facts": [
         {
           "id": "reserve",
+          "available": true,
           "label": "Independent reserve available",
           "detail": "2 eligible independent reserves; 0 question families excluded; 1,640 candidates would sit a different paper."
         },

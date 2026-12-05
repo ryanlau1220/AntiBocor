@@ -12,7 +12,12 @@ test('guided synthetic incident: compile, investigate, confirm and apply an inde
   await expect(page.getByText('Prepared AI')).toHaveCount(3)
   await page.reload()
   await expect(confirm).toBeVisible({ timeout: 30000 })
+  // A failed planning request must leave the confirmed scope resumable.
+  await page.route('**/api/incidents/*/plan', route => route.abort(), { times: 1 })
   await confirm.click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Resume investigation' }).click()
   await expect(page.getByText('Reserve eligibility')).toBeVisible({ timeout: 60000 })
   await expect(page.getByText('Prepared AI')).toHaveCount(4)
   await page.reload()

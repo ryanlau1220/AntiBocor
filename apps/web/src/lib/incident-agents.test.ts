@@ -4,7 +4,7 @@ import prepared from './incident-prepared.json'
 import { buildRoles, cachedReview, coordinate, hashInput, PROMPT_CONTRACT_VERSION, preparedReview, reviewInput, ROLES, ROLE_IDS, validateReview, type PreparedEntry, type Role } from './incident-agents'
 
 const entries = prepared as PreparedEntry[]
-const roleOf = (entry: PreparedEntry): Role => ({ id: entry.role, ...ROLES[entry.role], facts: entry.input.facts })
+const roleOf = (entry: PreparedEntry): Role => buildRoles({ audit: [], forensics: [], impact: [], recovery: [], [entry.role]: entry.input.facts }).find(r => r.id === entry.role)!
 
 describe('validateReview', () => {
   const role = roleOf(entries[0])
@@ -13,6 +13,15 @@ describe('validateReview', () => {
   it('rejects an invented fact id', () => expect(validateReview(role, { focus: 'invented', supporting: [first.id], action: role.allowed[0] })).toBe(false))
   it('rejects an invented supporting id', () => expect(validateReview(role, { focus: first.id, supporting: ['invented'], action: role.allowed[0] })).toBe(false))
   it('rejects an action outside the role', () => expect(validateReview(role, { focus: first.id, supporting: [first.id], action: ROLES.recovery.allowed[0] })).toBe(false))
+  it('excludes reserve and scope actions when the services do not establish eligibility', () => {
+    const roles = buildRoles({ audit: [], impact: [], forensics: [{ id: 'lead', label: 'Review', detail: 'No match', available: false }], recovery: [{ id: 'reserve', label: 'Unavailable', detail: 'No eligible reserve', available: false }] })
+    expect(roles.find(r => r.id === 'forensics')!.allowed).not.toContain('confirm_scope')
+    expect(roles.find(r => r.id === 'recovery')!.allowed).not.toContain('review_reserve')
+  })
+  it('uses a delivery review after recovery is applied', () => {
+    const role = buildRoles({ audit: [], forensics: [], impact: [], recovery: [{ id: 'applied', label: 'Applied', detail: 'Updated' }] }).find(r => r.id === 'recovery')!
+    expect(role.allowed).toEqual(['review_delivery'])
+  })
 })
 
 describe('prepared reviews', () => {

@@ -125,10 +125,13 @@ function Studio() {
           ) },
           { id: 'draft', title: s.desk, content: (
             <section className="space-y-4" aria-label={s.desk}>
+              <details className="paper-sheet">
+              <summary className="cursor-pointer px-5 py-4 font-display text-title-3 text-ink">{s.draftModel}</summary>
+              <div className="space-y-4 p-4 pt-0">
               <LocalAiPanel />
               <div className="paper-sheet p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
-                  <div><p className="eyebrow">{s.draftModel}</p><p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title[locale]}</p></div>
+                  <p className="font-display text-xl text-ink">{data.objectives.find((o) => o.id === focus)?.title[locale]}</p>
                 </div>
                 <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                   <div className="grid min-w-0 gap-2 sm:col-span-2"><Label htmlFor="studio-runtime">{t.ai.authoring.model}</Label><Select value={runtime} onValueChange={(value) => setRuntime(value as 'ollama' | 'browser')} disabled={running}>
@@ -150,6 +153,8 @@ function Studio() {
                 {runtime === 'browser' && browserRun.stage && <p role="status" className="mt-3 text-sm text-ink-soft">{browserRun.stage}</p>}
                 {runtime === 'browser' && browserRun.error && <Alert variant="destructive" className="mt-3"><AlertDescription>{browserRun.error}</AlertDescription></Alert>}
               </div>
+              </div>
+              </details>
               <StepTimeline run={runtime === 'browser' ? browserTrace : run} title={s.run} />
               <A2uiSurface messages={surface} />
               {review.error && <Alert variant="destructive"><AlertDescription>{review.error}</AlertDescription></Alert>}

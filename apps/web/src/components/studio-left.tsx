@@ -133,7 +133,7 @@ export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
                 className="w-full text-left">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground">{{ numeric: 'numeric', multiple_choice: 'MCQ', structured: 'structured' }[family.kind]}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{{ numeric: s.numeric, multiple_choice: s.multiple, structured: s.structured }[family.kind]}</span>
                     <LibraryStatusStamp status={family.status} />
                   </span>
                 </div>

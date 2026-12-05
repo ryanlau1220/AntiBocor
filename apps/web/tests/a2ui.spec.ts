@@ -42,6 +42,7 @@ for (const valid of [true, false]) {
       await route.fulfill({ status: 200, contentType: 'text/event-stream', body: stream(components, input.threadId, input.runId) })
     })
     await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
     await expect(page.getByRole('button', { name: /Linear equations in one variable/ })).toBeVisible()
     await page.getByRole('button', { name: 'Draft a new family' }).click()
     const surface = page.getByRole('region', { name: 'Agent review surface' })

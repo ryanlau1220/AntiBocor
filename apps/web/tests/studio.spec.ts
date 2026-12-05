@@ -10,6 +10,7 @@ test('draft a family in two stages, edit and re-check it, then approve it withou
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   const before = await chatCalls(request)
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   await page.getByRole('button', { name: /Variation/ }).click()
   await page.getByRole('button', { name: 'Draft a new family' }).click()
   const editor = page.getByRole('region', { name: 'Examiner review' })
@@ -56,6 +57,7 @@ test('draft a family in two stages, edit and re-check it, then approve it withou
 test('edits and saves multiple-choice distractors and their rationales', async ({ page, request }) => {
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   await page.getByRole('button', { name: /Variation/ }).click()
   await page.getByRole('combobox', { name: 'Question format' }).click()
   await page.getByRole('option', { name: 'Multiple choice' }).click()
@@ -76,6 +78,7 @@ test('edits and saves multiple-choice distractors and their rationales', async (
 test('forwards the selected question format and examiner brief', async ({ page, request }) => {
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   await page.getByRole('combobox', { name: 'Question format' }).click()
   await page.getByRole('option', { name: 'Multiple choice' }).click()
   await page.getByLabel('Brief (optional)').fill('  Compare the cost of two bus routes  ')
@@ -96,10 +99,11 @@ test('cancels a pending authoring request and returns to idle', async ({ page, r
   })
   try {
     await page.goto('/studio')
+    await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
     const sent = page.waitForRequest((req) => req.url().endsWith('/api/agents/studio/run') && req.method() === 'POST')
     await page.getByRole('button', { name: 'Draft a new family' }).click()
     await sent
-    await expect(page.getByRole('button', { name: 'Drafting', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Drafting…', exact: true })).toBeDisabled()
     await page.getByRole('button', { name: 'Cancel drafting' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'Run cancelled.' })).toBeVisible({ timeout: 10000 })
     await expect(page.getByRole('button', { name: 'Draft a new family' })).toBeEnabled()

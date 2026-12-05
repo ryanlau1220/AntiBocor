@@ -8,6 +8,7 @@ test('the shell reports local AI without downloading, and Studio prepares it wit
   await page.goto('/')
   await expect(status(page)).toHaveCount(0)
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   const panel = page.getByTestId('local-ai-panel')
   await expect(panel).toContainText('Local AI not downloaded')
   await expect(panel).toContainText('2.3 GB download')
@@ -27,6 +28,7 @@ test('the shell reports local AI without downloading, and Studio prepares it wit
 
 test('the status and panel switch to Malay', async ({ page }) => {
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   await page.getByRole('button', { name: 'BM' }).click()
   await expect(page.getByTestId('local-ai-panel')).toContainText('AI setempat belum dimuat turun')
   await expect(page.getByRole('button', { name: 'Sediakan AI setempat' })).toBeVisible()
@@ -36,6 +38,7 @@ test('the status and panel switch to Malay', async ({ page }) => {
 test('an unsupported browser says why and leaves the rest of the product usable', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('antibocor-mock-ai', 'unsupported'))
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   const panel = page.getByTestId('local-ai-panel')
   await expect(status(page)).toContainText('Local AI unsupported')
   await expect(panel).toContainText('no WebGPU')
@@ -49,6 +52,7 @@ test('an unsupported browser says why and leaves the rest of the product usable'
 test('the experimental browser executor submits each stage for server validation and saves a labelled mock draft', async ({ page, request }) => {
   await request.post('/api/reset')
   await page.goto('/studio')
+  await page.getByText('Optional AI drafting assistant', { exact: true }).first().click()
   const panel = page.getByTestId('local-ai-panel')
   await panel.getByRole('button', { name: 'Prepare local AI' }).click()
   await expect(panel).toContainText('Local AI ready')

@@ -3,8 +3,9 @@
 // It starts an isolated database, API and production build, drives the product as a user would, and reads each specialist's
 // input from the page. Nothing is written unless Ollama answered and every review passed validation.
 import { spawn } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 
 const model = process.env.OLLAMA_MODEL ?? 'qwen3:8b'
@@ -29,11 +30,13 @@ const stop = () => children.forEach((c) => { try { process.kill(-c.pid) } catch 
 process.on('exit', stop)
 
 let browser
+// Keep the build below the app so the SSR bundle can resolve its node_modules.
+const buildDir = await mkdtemp(join(fileURLToPath(new URL('..', import.meta.url)), '.prepare-build-'))
 try {
   const env = { POSTGRES_DB: `antibocor_e2e_${apiPort}`, ARTIFACT_DIR: `/tmp/antibocor-e2e-${apiPort}-artifacts` }
   const api = run(`rm -rf "$ARTIFACT_DIR" && (cd ../api && .venv/bin/python -m antibocor.bootstrap --recreate) && ../api/.venv/bin/uvicorn antibocor.api.main:app --app-dir ../api --host 127.0.0.1 --port ${apiPort}`, env)
   children.push(api); await ready(api, /Uvicorn running on/)
-  const web = run(`VITE_LOCAL_AI_HOST=mock pnpm exec vite build && API_PROXY_TARGET=http://127.0.0.1:${apiPort} pnpm exec vite preview --host 127.0.0.1 --port ${webPort} --strictPort`)
+  const web = run(`pnpm exec vite build --outDir "$PREPARE_BUILD_DIR" && API_PROXY_TARGET=http://127.0.0.1:${apiPort} pnpm exec vite preview --outDir "$PREPARE_BUILD_DIR" --host 127.0.0.1 --port ${webPort} --strictPort`, { PREPARE_BUILD_DIR: buildDir, VITE_LOCAL_AI_HOST: '' })
   children.push(web); await ready(web, /Local:/)
 
   browser = await chromium.launch()
@@ -82,4 +85,5 @@ try {
 } finally {
   await browser?.close()
   stop()
+  await rm(buildDir, { recursive: true, force: true })
 }
