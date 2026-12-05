@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { API } from './env'
 
 test('edit a blueprint and explore exposure without changing the active scenario', async ({ page, request }) => {
+  expect((await request.post(`${API}/scenarios/quick/activate`)).ok()).toBeTruthy()
   expect((await request.post(`${API}/reset`)).ok()).toBeTruthy()
   await page.goto('/compile')
   await page.getByLabel('Shared families allowed between papers').fill('1')
