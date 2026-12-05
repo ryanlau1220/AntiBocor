@@ -260,6 +260,19 @@ def test_instance_embeddings_are_cached_by_stem_hash(compiled, clean, monkeypatc
     assert len(embedding.sent[-1]) == 1 + 2 * len(instances)
 
 
+def test_changed_embedding_model_is_not_cached(compiled, clean, monkeypatch):
+    class Replaced(FakeEmbedding):
+        def encode(self, texts):
+            vectors = super().encode(texts)
+            self.fingerprint = "test-model-v2"
+            return vectors
+    embedding = Replaced()
+    monkeypatch.setattr(semantic, "provider", lambda: embedding)
+    monkeypatch.setattr(semantic.instance_vectors, "add", lambda *args: pytest.fail("Changed weights must not be cached"))
+    result = semantic_match("Find the matching equation", compiled)
+    assert result["status"] == "unavailable" and not result["candidates"]
+
+
 def test_paraphrase_with_all_numbers_needs_semantic_rank_one(compiled):
     item = primary(compiled, "batch-sgr").instances[2]
     other = primary(compiled, "batch-prk").instances[0]

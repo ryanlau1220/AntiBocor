@@ -37,7 +37,7 @@ REVEALS = {**GOOD, "context_ms": GOOD["context_ms"] + " {k}", "context_en": GOOD
 SAMPLED = {**GOOD, "relation": "r = k/p", "computed": [{"name": "z", "expression": "p + 1", "unit": None, "label_ms": "nilai bantuan", "label_en": "helper value", "shown": False}],
            "givens": GOOD["givens"] + [{"name": "r", "min": 1, "max": 60, "step": 1, "unit": "RM", "label_ms": "kos", "label_en": "cost"}]}
 NARROW = {**GOOD, "answer": {**GOOD["answer"], "min": 2, "max": 2}}
-DIGEST = "sha256:" + "a" * 64
+DIGEST = "sha256:daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c"
 GATES = ["language", "citations", "instances", "answers", "concealment", "siblings", "novelty", "target", "leakage", "units", "consistency", "working"]
 
 
@@ -49,7 +49,7 @@ def fake_embed(model, texts):
         for word in re.findall(r"\w+", text.casefold()):
             vector[int(hashlib.md5(word.encode()).hexdigest(), 16) % 64] += 1.0
         norm = math.sqrt(sum(x * x for x in vector)) or 1.0
-        vectors.append([x / norm for x in vector])
+        vectors.append([x / norm for x in vector] + [0.0] * 960)
     return vectors
 
 
@@ -452,7 +452,7 @@ def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
     assert embedded == len(pool) and calls == [[query(VARIATION), *(c.text for c in pool)]]
     vector, embedded = embed_candidates(pool, query(VARIATION), embedding)
     # A repeated objective embeds nothing: the query vector is cached like a chunk's.
-    assert embedded == 0 and len(calls) == 1 and vector == pytest.approx(first, abs=1e-6) and len(vector) == 64
+    assert embedded == 0 and len(calls) == 1 and vector == pytest.approx(first, abs=1e-6) and len(vector) == 1024
     monkeypatch.setattr(ollama, "model_digest", lambda model: "v2")
     assert embed_candidates(pool, query(VARIATION), embedding)[1] == len(pool) and len(calls) == 2
 

@@ -166,4 +166,4 @@ def _selected(kind: str, directory: str) -> EmbeddingProvider:
 
 
 def provider() -> EmbeddingProvider:
-    return _selected(os.environ.get("EMBEDDING_PROVIDER", "onnx").strip().lower(), str(model_dir()))
+    return _selected(os.environ.get("EMBEDDING_PROVIDER", "ollama").strip().lower(), str(model_dir()))

@@ -11,7 +11,6 @@ Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node.js 24 with
 ```sh
 ./manage.sh setup         # install locked dependencies and initialize an empty database
 ./manage.sh models pull   # download the configured local models into Ollama
-./manage.sh embeddings pull # download and verify the local BGE-M3 ONNX embedding model
 ./manage.sh dev           # start PostgreSQL, API and web on localhost
 ```
 
@@ -55,4 +54,4 @@ The database must be running (`./manage.sh db-up`). pytest creates and drops its
 
 See [implementation decisions](docs/decisions.md) and [evaluation notes](docs/evaluation.md). The product brief is [HANDOFF.md](HANDOFF.md).
 
-Local embeddings run on CPU with the pinned BGE-M3 ONNX model. Provisioning downloads approximately 2.3 GB from Hugging Face and can resume an interrupted download. When the assets are unavailable, explicitly mapped standards remain available through lexical retrieval; unmapped coverage abstains. The ONNX model has not yet been calibrated for automatic coverage. Set `EMBEDDING_PROVIDER=ollama` to use the existing local Ollama BGE-M3 embedding model instead. Forensics reports semantic retrieval as unavailable when the selected provider cannot run.
+Embeddings use the local Ollama BGE-M3 model by default. If it is unavailable, explicitly mapped standards remain available through lexical retrieval; unmapped coverage abstains. An experimental ONNX CPU provider can be selected with `EMBEDDING_PROVIDER=onnx` after running `./manage.sh embeddings pull` to download approximately 2.3 GB of model assets. ONNX inference and automatic coverage have not yet been verified or calibrated. Forensics reports semantic retrieval as unavailable when the selected provider cannot run.

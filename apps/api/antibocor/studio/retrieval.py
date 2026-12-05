@@ -30,6 +30,7 @@ TOP_K = 3
 CONTEXT_CHARS = 1800
 MARGIN = 0.1
 ABSTAIN_SEMANTIC = 0.66  # between absent and covered topics measured with BGE-M3: evals/dskp-retrieval-results.json
+CALIBRATED_OLLAMA_DIGEST = "sha256:daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c"
 
 
 class RetrievedChunk(StrictModel):
@@ -81,6 +82,8 @@ def embed_candidates(chunks: Sequence[Chunk], query_text: str, embedding: Embedd
     new = {chunk.sha256: chunk.text for chunk in chunks if chunk.sha256 in missing}
     texts = {**({query_key: query_text} if query_key in missing else {}), **new}
     vectors = dict(zip(texts, embedding.encode(list(texts.values())))) if texts else {}
+    if embedding.fingerprint != cache_key:
+        raise ValueError("Embedding model changed during retrieval")
     chunk_vectors.add(cache_key, vectors)
     return vectors[query_key] if query_key in vectors else chunk_vectors.vector(cache_key, query_key), len(new)
 
@@ -136,11 +139,15 @@ def retrieve(source: Source, objective: Objective) -> Retrieval:
     embedding = provider()
     if not embedding.available():
         return rank(objective, source, chunks, None, mapped=mapped)
-    calibrated = isinstance(embedding, OllamaBgeM3) and embedding.name in {"bge-m3", "bge-m3:latest"}
-    if not mapped and not calibrated:
-        return rank(objective, source, chunks, None, mapped=False, calibrated=False)
     try:
+        fingerprint = embedding.fingerprint
+        calibrated = (isinstance(embedding, OllamaBgeM3) and embedding.name in {"bge-m3", "bge-m3:latest"}
+                      and fingerprint == f"ollama:{embedding.name}@{CALIBRATED_OLLAMA_DIGEST}:l2:{embedding.dimension}")
+        if not mapped and not calibrated:
+            return rank(objective, source, chunks, None, mapped=False, calibrated=False)
         vector, _ = embed_candidates(chunks, query(objective), embedding)
-        return rank(objective, source, chunks, chunk_vectors.similarities(embedding.fingerprint, vector, [c.sha256 for c in chunks]), mapped=mapped, calibrated=calibrated)
+        if embedding.fingerprint != fingerprint:
+            raise ValueError("Embedding model changed during retrieval")
+        return rank(objective, source, chunks, chunk_vectors.similarities(fingerprint, vector, [c.sha256 for c in chunks]), mapped=mapped, calibrated=calibrated)
     except (StudioError, ValueError, TypeError):
         return rank(objective, source, chunks, None, mapped=mapped)

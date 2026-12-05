@@ -64,6 +64,8 @@ def semantic_match(text: str, compilation, *, timeout_seconds: float = 30.0) -> 
             missing = instance_vectors.missing(fingerprint, keys.values())
             new = {keys[stem]: value for stem, value in stems.items() if keys[stem] in missing}
             vectors = embedding.encode([text.strip(), *new.values()])
+            if embedding.fingerprint != fingerprint:
+                raise ValueError("Embedding model changed during retrieval")
             instance_vectors.add(fingerprint, dict(zip(new, vectors[1:])))
             scores = instance_vectors.similarities(fingerprint, vectors[0], keys.values())
             candidates = []
