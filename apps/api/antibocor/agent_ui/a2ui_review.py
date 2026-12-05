@@ -129,7 +129,8 @@ def review_messages(draft: Draft) -> list[dict]:
     source = []
     for i, c in enumerate(draft.retrieved[:3]):
         page = f" · p. {c.page}" if c.page is not None else ""
-        source.append(s.text(f"src_{i}_ref", f"{c.code or c.chunk_id}{page} · match {c.score:.2f} (lexical {c.lexical:.2f}, semantic {c.semantic:.2f})", caption=True))
+        detail = f"lexical {c.lexical:.2f}, semantic {c.semantic:.2f}" if c.semantic is not None else "lexical only"
+        source.append(s.text(f"src_{i}_ref", f"{c.code or c.chunk_id}{page} · match {c.score:.2f} ({detail})", caption=True))
         source.append(s.text(f"src_{i}", c.excerpt))
     source.append(s.text("src_attribution", f"{draft.source.title} — {draft.source.attribution}", caption=True))
     if draft.source.synthetic:

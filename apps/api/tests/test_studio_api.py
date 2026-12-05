@@ -107,15 +107,16 @@ def test_format_and_brief_reach_the_draft(client, monkeypatch):
     assert len(sent) == 2
 
 
-def test_unavailable_embedding_model_ends_with_an_actionable_error(client, monkeypatch):
+def test_unavailable_embedding_model_keeps_explicitly_mapped_authoring(client, monkeypatch):
+    fake_model(monkeypatch, iter([GUIDED_INTENT, GUIDED_WORDING]))
     def unavailable(model, texts):
-        raise StudioError("embedding_unavailable", f"The local embedding model {model} is unavailable. Start Ollama and run `ollama pull {model}`.")
+        raise StudioError("embedding_unavailable", "Model unavailable")
     monkeypatch.setattr(ollama, "embed", unavailable)
-    monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
     events = run(client, "synthetic-curriculum-v2")
-    assert events[-1]["type"] == "RUN_ERROR" and events[-1]["code"] == "embedding_unavailable"
-    assert "ollama pull bge-m3" in events[-1]["message"]
-    assert client.get("/api/scenario").json()["drafts"] == []
+    assert events[-1]["type"] == "RUN_FINISHED"
+    draft = stored(client, events[-1]["result"]["draft_id"])
+    assert draft["embedding_model"] == "lexical-only"
+    assert all(chunk["semantic"] is None for chunk in draft["retrieved"])
 
 
 def test_examiner_previews_edits_and_approves_a_named_version(client, monkeypatch):
@@ -428,4 +429,6 @@ def test_retrieval_preview_reports_an_unavailable_embedding_model(client, monkey
     monkeypatch.setattr(ollama, "embed", unavailable)
     monkeypatch.setattr(ollama, "model_digest", lambda model: DIGEST)
     response = client.post("/api/sources/synthetic-curriculum-v2/retrieval-preview", json={"objective_id": "relations.variation"})
-    assert response.status_code == 503 and "ollama pull bge-m3" in response.json()["detail"]
+    assert response.status_code == 200
+    assert response.json()["mode"] == "lexical" and response.json()["mapped"]
+    assert response.json()["chunks"][0]["semantic"] is None

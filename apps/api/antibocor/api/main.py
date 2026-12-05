@@ -11,6 +11,7 @@ from antibocor.domain.models import Batch, Blueprint, Compilation, Objective, Qu
 from antibocor.persistence import db, repository
 from antibocor.persistence.db import Session
 from antibocor.studio import ollama
+from antibocor.embeddings import provider
 from antibocor.studio.drafts import Draft
 from antibocor.studio.sources import SourceSummary, summarize
 
@@ -62,7 +63,8 @@ def health():
         reachable = True
     except (httpx.HTTPError, ValueError, KeyError):
         models, reachable = {role: {"name": name, "available": False} for role, name in wanted.items()}, False
-    return {"status": "ok", "data": "synthetic demo only", "ollama": {"reachable": reachable, "models": models}, "database": db.status()}
+    embedding = provider()
+    return {"status": "ok", "data": "synthetic demo only", "ollama": {"reachable": reachable, "models": models}, "embeddings": {"name": embedding.name, "available": embedding.available()}, "database": db.status()}
 
 
 @app.get("/api/scenario", response_model=ScenarioResponse, response_model_exclude_unset=True)

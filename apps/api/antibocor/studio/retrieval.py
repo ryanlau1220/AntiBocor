@@ -21,8 +21,9 @@ import hashlib
 from rapidfuzz import fuzz
 
 from antibocor.domain.models import Objective
+from antibocor.embeddings import EmbeddingProvider, OllamaBgeM3, provider
 from antibocor.persistence.vectors import chunk_vectors
-from antibocor.studio import ollama
+from antibocor.studio import StudioError
 from antibocor.studio.sources import Chunk, Source, StrictModel, excerpt
 
 TOP_K = 3
@@ -39,7 +40,7 @@ class RetrievedChunk(StrictModel):
     excerpt: str
     sha256: str
     lexical: float
-    semantic: float
+    semantic: float | None
     score: float
 
 
@@ -54,6 +55,7 @@ class Retrieval(StrictModel):
     abstained: bool
     reason: str | None
     best_semantic: float | None
+    mode: str
 
 
 def query(objective: Objective) -> str:
@@ -66,43 +68,52 @@ def candidates(source: Source, objective: Objective) -> tuple[list[Chunk], bool]
     return (mapped, True) if mapped else ([chunk for chunk in source.chunks if chunk.objective_id is None], False)
 
 
-def embed_candidates(chunks: Sequence[Chunk], query_text: str, model: str, cache_key: str) -> tuple[list[float], int]:
+def embed_candidates(chunks: Sequence[Chunk], query_text: str, embedding: EmbeddingProvider) -> tuple[list[float], int]:
     """Embed only the query and chunks the cache lacks, in at most one request.
 
     The query vector is cached like a chunk's, by the sha256 of its text.
     Returns the query vector and the number of chunks embedded.
     """
+    cache_key = embedding.fingerprint
     query_key = hashlib.sha256(query_text.encode()).hexdigest()
     keys = list(dict.fromkeys(chunk.sha256 for chunk in chunks))
     missing = chunk_vectors.missing(cache_key, [query_key, *keys])
     new = {chunk.sha256: chunk.text for chunk in chunks if chunk.sha256 in missing}
     texts = {**({query_key: query_text} if query_key in missing else {}), **new}
-    vectors = dict(zip(texts, ollama.embed(model, list(texts.values())))) if texts else {}
+    vectors = dict(zip(texts, embedding.encode(list(texts.values())))) if texts else {}
     chunk_vectors.add(cache_key, vectors)
     return vectors[query_key] if query_key in vectors else chunk_vectors.vector(cache_key, query_key), len(new)
 
 
-def score(query_text: str, chunks: Sequence[Chunk], similarities: Mapping[str, float]) -> list[RetrievedChunk]:
+def score(query_text: str, chunks: Sequence[Chunk], similarities: Mapping[str, float] | None) -> list[RetrievedChunk]:
     """Every chunk scored by the mean of lexical and semantic similarity, best first."""
     text = query_text.casefold()
     scored = []
     for chunk in chunks:
         lexical = fuzz.token_set_ratio(text, chunk.text.casefold()) / 100
-        semantic = similarities[chunk.sha256]
+        semantic = similarities[chunk.sha256] if similarities is not None else None
         scored.append(RetrievedChunk(chunk_id=chunk.id, code=chunk.code, page=chunk.page, heading=chunk.heading, excerpt=excerpt(chunk.text), sha256=chunk.sha256,
-                                     lexical=round(lexical, 3), semantic=round(semantic, 3), score=round((lexical + semantic) / 2, 3)))
+                                     lexical=round(lexical, 3), semantic=round(semantic, 3) if semantic is not None else None,
+                                     score=round((lexical + semantic) / 2, 3) if semantic is not None else round(lexical, 3)))
     return sorted(scored, key=lambda item: (-item.score, item.chunk_id))
 
 
-def rank(objective: Objective, source: Source, chunks: Sequence[Chunk], similarities: Mapping[str, float], *, mapped: bool) -> Retrieval:
+def rank(objective: Objective, source: Source, chunks: Sequence[Chunk], similarities: Mapping[str, float] | None, *, mapped: bool, calibrated: bool = True) -> Retrieval:
     """The top chunks within the context budget, or an abstention when the candidates are unmapped and none reaches ABSTAIN_SEMANTIC."""
     scored = score(query(objective), chunks, similarities)
-    semantic = max((item.semantic for item in scored), default=None)
-    if semantic is None or (not mapped and semantic < ABSTAIN_SEMANTIC):
-        reason = f"{objective.title.en} is not covered by {source.title}; map standards explicitly or choose the synthetic curriculum (labelled synthetic)."
-        if semantic is not None:
+    semantic = max((item.semantic for item in scored if item.semantic is not None), default=None)
+    if not scored or (not mapped and (semantic is None or not calibrated or semantic < ABSTAIN_SEMANTIC)):
+        if semantic is None or not calibrated:
+            reason = f"Coverage of {objective.title.en} in {source.title} could not be determined; map standards explicitly or choose the synthetic curriculum (labelled synthetic)."
+        else:
+            reason = f"{objective.title.en} is not covered by {source.title}; map standards explicitly or choose the synthetic curriculum (labelled synthetic)."
+        if semantic is not None and calibrated:
             reason += f" The closest section has semantic similarity {semantic:.2f}, below {ABSTAIN_SEMANTIC:.2f}."
-        return Retrieval(chunks=[], mapped=mapped, abstained=True, reason=reason, best_semantic=semantic)
+        elif not mapped and not calibrated:
+            reason += " The selected embedding provider has not been calibrated for automatic coverage; map standards explicitly."
+        elif semantic is None:
+            reason += " Semantic retrieval is unavailable."
+        return Retrieval(chunks=[], mapped=mapped, abstained=True, reason=reason, best_semantic=semantic, mode="hybrid" if similarities is not None else "lexical")
     best = scored[0].score
     lengths = {chunk.id: len(chunk.text) for chunk in chunks}
     selected, used = [], 0
@@ -112,13 +123,24 @@ def rank(objective: Objective, source: Source, chunks: Sequence[Chunk], similari
             break
         selected.append(item)
         used += min(lengths[item.chunk_id], CONTEXT_CHARS)
-    return Retrieval(chunks=selected, mapped=mapped, abstained=False, reason=None, best_semantic=semantic)
+    return Retrieval(chunks=selected, mapped=mapped, abstained=False,
+                     reason="Semantic retrieval is unavailable; explicitly mapped standards are ranked lexically." if similarities is None else None,
+                     best_semantic=semantic, mode="hybrid" if similarities is not None else "lexical")
 
 
-def retrieve(source: Source, objective: Objective, model: str, cache_key: str) -> Retrieval:
-    """Embed what the cache lacks, then rank. Calls only the embedding model."""
+def retrieve(source: Source, objective: Objective) -> Retrieval:
+    """Rank mapped chunks when embeddings are unavailable; never infer unmapped coverage without calibrated semantics."""
     chunks, mapped = candidates(source, objective)
     if not chunks:
-        return rank(objective, source, [], {}, mapped=False)
-    vector, _ = embed_candidates(chunks, query(objective), model, cache_key)
-    return rank(objective, source, chunks, chunk_vectors.similarities(cache_key, vector, [c.sha256 for c in chunks]), mapped=mapped)
+        return rank(objective, source, [], None, mapped=False)
+    embedding = provider()
+    if not embedding.available():
+        return rank(objective, source, chunks, None, mapped=mapped)
+    calibrated = isinstance(embedding, OllamaBgeM3) and embedding.name in {"bge-m3", "bge-m3:latest"}
+    if not mapped and not calibrated:
+        return rank(objective, source, chunks, None, mapped=False, calibrated=False)
+    try:
+        vector, _ = embed_candidates(chunks, query(objective), embedding)
+        return rank(objective, source, chunks, chunk_vectors.similarities(embedding.fingerprint, vector, [c.sha256 for c in chunks]), mapped=mapped, calibrated=calibrated)
+    except (StudioError, ValueError, TypeError):
+        return rank(objective, source, chunks, None, mapped=mapped)

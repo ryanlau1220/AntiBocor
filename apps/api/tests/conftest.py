@@ -2,12 +2,15 @@
 import os
 import uuid
 
+os.environ["EMBEDDING_PROVIDER"] = "ollama"
 os.environ["POSTGRES_DB"] = f"antibocor_test_{uuid.uuid4().hex[:12]}"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.exc import OperationalError  # noqa: E402
 
+from antibocor.embeddings import OllamaBgeM3  # noqa: E402
+OllamaBgeM3.dimension = 64  # deterministic test vectors
 from antibocor.api import state  # noqa: E402
 from antibocor.api.main import app  # noqa: E402
 from antibocor.persistence import db  # noqa: E402

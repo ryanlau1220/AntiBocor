@@ -24,6 +24,7 @@ from typing import Literal
 from pydantic import Field, ValidationError, create_model
 
 from antibocor.domain.models import Objective, QuestionFamily
+from antibocor.embeddings import provider
 from antibocor.studio import StudioError, ollama
 from antibocor.studio.drafts import Attempt, Draft, Format, Revision, guided_review, snapshot
 from antibocor.studio.gates import CHECK_LABELS, ReviewFlag, Validation, failed
@@ -118,8 +119,8 @@ def prepare(objective: Objective, source: Source, existing: Sequence[QuestionFam
     """Retrieve the grounding chunks (blocking). Raises StudioError when the source does not cover the objective."""
     if not for_objective(objective.id):
         raise StudioError("unsupported_objective", f"Guided authoring has no pattern for {objective.title.en}.")
-    embedding_model = ollama.embedding_model()  # the single embedding call site
-    retrieval = retrieve(source, objective, embedding_model, f"{embedding_model}@{ollama.model_digest(embedding_model)}")
+    retrieval = retrieve(source, objective)
+    embedding_model = provider().name if retrieval.mode == "hybrid" else "lexical-only"
     if retrieval.abstained:
         raise StudioError("no_grounding", retrieval.reason)
     by_id = {c.id: c for c in source.chunks}

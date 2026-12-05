@@ -38,6 +38,6 @@ function Mapping({ sourceId, objectiveId }: { sourceId: string; objectiveId: str
     {mapping.isError && <p role="alert" className="text-sm text-compromise">Could not save mapping. Check the selected sections and try again.</p>}
     {mapping.isSuccess && <p role="status" className="text-sm text-verified">Mapping saved.</p>}
     {preview.isError && <p role="alert" className="text-sm text-compromise">{preview.error.message}</p>}
-    {preview.data && <div role="status" className="border-t pt-2 text-sm">{preview.data.abstained ? <p>{preview.data.reason}</p> : <><p>{preview.data.mapped ? 'Mapped sections' : 'Ranked sections'}</p><ul className="mt-2 space-y-2">{preview.data.chunks.map((chunk) => <li key={chunk.chunk_id}><span className="font-medium">{chunk.code ? `${chunk.code} · ` : ''}{chunk.heading}</span><p className="text-xs text-ink-soft">{chunk.excerpt}</p></li>)}</ul></>}</div>}
+    {preview.data && <div role="status" className="border-t pt-2 text-sm">{preview.data.abstained ? <p>{preview.data.reason}</p> : <><p>{preview.data.mapped ? 'Mapped sections' : 'Ranked sections'}</p>{preview.data.reason && <p>{preview.data.reason}</p>}<ul className="mt-2 space-y-2">{preview.data.chunks.map((chunk) => <li key={chunk.chunk_id}><span className="font-medium">{chunk.code ? `${chunk.code} · ` : ''}{chunk.heading}</span><p className="text-xs text-ink-soft">{chunk.excerpt}</p></li>)}</ul></>}</div>}
   </div>
 }

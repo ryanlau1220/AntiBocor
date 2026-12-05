@@ -434,7 +434,7 @@ def test_an_objective_absent_from_an_imported_source_stops_authoring(clean, monk
         drain(author(linear, source, demo_families(), family_id="ai.linear.001", marks=3))
     assert failure.value.code == "no_grounding" and str(failure.value).startswith("Linear equations in one variable is not covered by Synthetic DSKP")
     assert sent == []
-    assert not retrieve(source, VARIATION, "bge-m3", "bge-m3@test").abstained
+    assert not retrieve(source, VARIATION).abstained
 
 
 def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
@@ -444,13 +444,17 @@ def test_embeddings_are_cached_by_chunk_hash(clean, monkeypatch):
         calls.append(list(texts))
         return fake_embed(model, texts)
     monkeypatch.setattr(ollama, "embed", counting)
+    monkeypatch.setattr(ollama, "model_digest", lambda model: "v1")
+    from antibocor.embeddings import OllamaBgeM3
+    embedding = OllamaBgeM3()
     pool, _ = candidates(DEFAULT_SOURCE, VARIATION)
-    first, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
+    first, embedded = embed_candidates(pool, query(VARIATION), embedding)
     assert embedded == len(pool) and calls == [[query(VARIATION), *(c.text for c in pool)]]
-    vector, embedded = embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v1")
+    vector, embedded = embed_candidates(pool, query(VARIATION), embedding)
     # A repeated objective embeds nothing: the query vector is cached like a chunk's.
     assert embedded == 0 and len(calls) == 1 and vector == pytest.approx(first, abs=1e-6) and len(vector) == 64
-    assert embed_candidates(pool, query(VARIATION), "bge-m3", "bge-m3@v2")[1] == len(pool) and len(calls) == 2
+    monkeypatch.setattr(ollama, "model_digest", lambda model: "v2")
+    assert embed_candidates(pool, query(VARIATION), embedding)[1] == len(pool) and len(calls) == 2
 
 
 def test_pdf_learning_standards_are_chunked_by_code_and_page(tmp_path):

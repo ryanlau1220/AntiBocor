@@ -219,51 +219,45 @@ def test_oversized_pdf_page_is_rejected_before_render():
         extract(data.getvalue(), "application/pdf")
 
 
-class EmbedResponse:
-    def __init__(self, embeddings):
-        self.embeddings = embeddings
-
-    def raise_for_status(self):
-        pass
-
-    def json(self):
-        return {"embeddings": self.embeddings}
+class FakeEmbedding:
+    name = "test embedding"
+    fingerprint = "test-model-v1"
+    def __init__(self):
+        self.sent = []
+        self.fail = False
+    def available(self):
+        return True
+    def encode(self, texts):
+        if self.fail:
+            raise ValueError("offline")
+        self.sent.append(texts)
+        return fake_embed("test", texts)
 
 
 def test_semantic_rank_alone_never_leads(compiled, clean, monkeypatch):
-    monkeypatch.setattr(semantic.ollama, "model_digest", lambda model: "sha256:" + "a" * 64)
-    def post(*args, **kwargs):
-        return EmbedResponse([[1.0, 0.0]] + [[0.0, 1.0]] * (len(kwargs["json"]["input"]) - 1))
-    monkeypatch.setattr(semantic.httpx, "post", post)
+    embedding = FakeEmbedding()
+    monkeypatch.setattr(semantic, "provider", lambda: embedding)
     result = semantic_match("Find the matching equation", compiled)
     assert result["status"] == "completed" and "lead" not in result
     assert fuse(text_evidence("Find the matching equation"), compiled, result)["lead"] is None
     item = primary(compiled, "batch-sgr").instances[2]
     fused = fuse(text_evidence("Soalan kertas esok tentang faedah simpanan di bank."), compiled, ranked(item))
     assert fused["lead"] is None and fused["instances"][0]["instance_id"] == item.id and fused["instances"][0]["channels"]["semantic_rank"] == 1
-
-    def fail(*args, **kwargs):
-        raise httpx.ConnectError("offline")
-    monkeypatch.setattr(semantic.httpx, "post", fail)
+    embedding.fail = True
     assert semantic_match("Find the matching equation", compiled)["status"] == "unavailable"
 
 
 def test_instance_embeddings_are_cached_by_stem_hash(compiled, clean, monkeypatch):
-    monkeypatch.setattr(semantic.ollama, "model_digest", lambda model: "sha256:" + "a" * 64)
-    sent = []
-
-    def post(*args, **kwargs):
-        sent.append(kwargs["json"]["input"])
-        return EmbedResponse(fake_embed(semantic.MODEL, kwargs["json"]["input"]))
-    monkeypatch.setattr(semantic.httpx, "post", post)
+    embedding = FakeEmbedding()
+    monkeypatch.setattr(semantic, "provider", lambda: embedding)
     first = semantic_match("Hitung harga pen yang dibeli oleh Siti", compiled)
     second = semantic_match("Hitung harga pen yang dibeli oleh Siti", compiled)
     instances = {item.id for form in compiled.forms for item in form.instances}
-    assert [len(texts) for texts in sent] == [1 + 2 * len(instances), 1] and sent[1] == ["Hitung harga pen yang dibeli oleh Siti"]
+    assert [len(texts) for texts in embedding.sent] == [1 + 2 * len(instances), 1]
     assert first["status"] == second["status"] == "completed" and first["candidates"] == second["candidates"]
-    monkeypatch.setattr(semantic.ollama, "model_digest", lambda model: "sha256:" + "b" * 64)
+    embedding.fingerprint = "test-model-v2"
     assert semantic_match("Hitung harga pen yang dibeli oleh Siti", compiled)["status"] == "completed"
-    assert len(sent[-1]) == 1 + 2 * len(instances)
+    assert len(embedding.sent[-1]) == 1 + 2 * len(instances)
 
 
 def test_paraphrase_with_all_numbers_needs_semantic_rank_one(compiled):

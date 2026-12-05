@@ -138,12 +138,7 @@ def preview_retrieval(source_id: str, request: RetrievalPreviewRequest):
     objective = require(state.objective(request.objective_id), 422, "Choose a known objective")
     with Session() as session:
         source = require(repository.source(session, source_id), 404, "Source not found")
-    try:
-        ollama.endpoint()
-        model = ollama.embedding_model()
-        return retrieve(source, objective, model, f"{model}@{ollama.model_digest(model)}")
-    except StudioError as exc:
-        raise HTTPException(503, exc.message) from exc
+    return retrieve(source, objective)
 
 
 @router.post("/api/agents/studio/run")

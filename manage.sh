@@ -17,6 +17,7 @@ Usage: ./manage.sh COMMAND [arguments]
   db-down           Stop PostgreSQL, keeping the database volume
   status            Show database and local API status
   models [pull]     List local models; pull the configured models only when requested
+  embeddings pull   Download and verify the pinned local ONNX embedding model
   check             Check Python imports, TypeScript and the frontend build
   test              Run backend and frontend unit/integration tests
   e2e [args...]     Run browser tests (install Chromium first if needed)
@@ -152,6 +153,11 @@ case "$command_name" in
         ;;
       *) printf 'Usage: ./manage.sh models [pull]\n' >&2; exit 2 ;;
     esac
+    ;;
+  embeddings)
+    require_env; need uv
+    [[ ${1:-} == pull ]] || { printf 'Usage: ./manage.sh embeddings pull\n' >&2; exit 2; }
+    api python -m antibocor.embeddings.provision
     ;;
   check)
     require_env; need uv; need pnpm

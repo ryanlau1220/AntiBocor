@@ -10751,6 +10751,10 @@
               }
             ],
             "title": "Best Semantic"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
           }
         },
         "additionalProperties": false,
@@ -10760,7 +10764,8 @@
           "mapped",
           "abstained",
           "reason",
-          "best_semantic"
+          "best_semantic",
+          "mode"
         ],
         "title": "Retrieval",
         "description": "The chunks that ground a draft, or an abstention with its reason.\n\n``mapped`` means an examiner tagged the candidates; ``best_semantic`` is the\nhighest BGE-M3 similarity among them, the value compared with ABSTAIN_SEMANTIC."
@@ -10824,7 +10829,14 @@
             "title": "Lexical"
           },
           "semantic": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Semantic"
           },
           "score": {

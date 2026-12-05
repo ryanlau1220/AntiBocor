@@ -4341,6 +4341,10 @@ export type Retrieval = {
      * Best Semantic
      */
     best_semantic: number | null;
+    /**
+     * Mode
+     */
+    mode: string;
 };
 
 /**
@@ -4388,7 +4392,7 @@ export type RetrievedChunk = {
     /**
      * Semantic
      */
-    semantic: number;
+    semantic: number | null;
     /**
      * Score
      */
