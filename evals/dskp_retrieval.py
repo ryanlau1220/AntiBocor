@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 from antibocor.compiler.fixtures import CHUNKS, OBJECTIVES  # noqa: E402
+from antibocor.embeddings import OllamaBgeM3, provider  # noqa: E402
 from antibocor.persistence.vectors import chunk_vectors  # noqa: E402
 from antibocor.studio import ollama  # noqa: E402
 from antibocor.studio.retrieval import ABSTAIN_SEMANTIC, embed_candidates, query, retrieve, score  # noqa: E402
@@ -79,8 +80,9 @@ def hardware() -> dict:
             "ollama": command("ollama", "--version")}
 
 
-def ranked(text: str, source: Source, cache_key: str, model: str, relevant: set[str]) -> dict:
-    vector, _ = embed_candidates(source.chunks, text, model, cache_key)
+def ranked(text: str, source: Source, embedding: OllamaBgeM3, relevant: set[str]) -> dict:
+    cache_key = embedding.fingerprint
+    vector, _ = embed_candidates(source.chunks, text, embedding)
     scored = score(text, source.chunks, chunk_vectors.similarities(cache_key, vector, [c.sha256 for c in source.chunks]))
     on_topic = [item for item in scored if item.chunk_id in relevant]
     off_topic = [item for item in scored if item.chunk_id not in relevant]
@@ -114,12 +116,14 @@ def main() -> None:
     import_seconds = round(time.monotonic() - clock, 2)
     labelled = digest == LABELLED_SHA256
 
-    model = ollama.embedding_model()
+    embedding = provider()
+    if not isinstance(embedding, OllamaBgeM3):
+        raise SystemExit("This evaluation measures Ollama embeddings; set EMBEDDING_PROVIDER=ollama.")
+    model = embedding.name
     weights = ollama.model_digest(model)
     tag = next((m for m in ollama_get("/api/tags")["models"] if m["name"] in {model, f"{model}:latest"}), {})
-    cache_key = f"{model}@{weights}"
     clock = time.monotonic()
-    embed_candidates(dskp.chunks, titles(OBJECTIVES[0]), model, cache_key)
+    embed_candidates(dskp.chunks, titles(OBJECTIVES[0]), embedding)
     embed_seconds = round(time.monotonic() - clock, 2)
     loaded = next((m for m in ollama_get("/api/ps").get("models", []) if m.get("name") in {model, f"{model}:latest"}), {})
 
@@ -127,17 +131,17 @@ def main() -> None:
     objectives = {}
     for objective in OBJECTIVES:
         relevant = {c.id for c in dskp.chunks if c.page in TOPIC_PAGES[objective.id]} if labelled else set()
-        decision = retrieve(dskp, objective, model, cache_key)
+        decision = retrieve(dskp, objective)
         objectives[objective.id] = {
             "title": objective.title.en,
             "standards": [ref.model_dump() for ref in objective.standards],
             "relevant_chunks": len(relevant),
-            "dskp": {"titles_only": ranked(titles(objective), dskp, cache_key, model, relevant),
-                     "expanded": ranked(query(objective), dskp, cache_key, model, relevant)},
-            "synthetic_untagged": {"titles_only": ranked(titles(objective), untagged, cache_key, model, {CHUNKS[objective.id]}),
-                                   "expanded": ranked(query(objective), untagged, cache_key, model, {CHUNKS[objective.id]})},
+            "dskp": {"titles_only": ranked(titles(objective), dskp, embedding, relevant),
+                     "expanded": ranked(query(objective), dskp, embedding, relevant)},
+            "synthetic_untagged": {"titles_only": ranked(titles(objective), untagged, embedding, {CHUNKS[objective.id]}),
+                                   "expanded": ranked(query(objective), untagged, embedding, {CHUNKS[objective.id]})},
             "retrieval": {"dskp": {"abstained": decision.abstained, "best_semantic": decision.best_semantic, "chunks": [c.chunk_id for c in decision.chunks]},
-                          "synthetic": retrieve(DEFAULT_SOURCE, objective, model, cache_key).model_dump(include={"abstained", "mapped", "best_semantic"})},
+                          "synthetic": retrieve(DEFAULT_SOURCE, objective).model_dump(include={"abstained", "mapped", "best_semantic"})},
         }
 
     report = {
