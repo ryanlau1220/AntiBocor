@@ -97,7 +97,7 @@ function NetworkWorkspace({ data }: { data: Scenario }) {
           <NetworkEditor network={network} onChange={setNetwork} problems={problems} reserveSiteId={reserveSiteId} />
         </div>
         <aside className="space-y-6" aria-label="Network summary and import">
-          <DocumentSheet title="Summary" folio={dirty ? 'editing' : 'saved'}>
+          <DocumentSheet title="Summary">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4">
               <SummaryTerm label="Storage sites" value={network.storage_sites.length} />
               <SummaryTerm label="Reserve store" value={reserveSiteId ? 1 : 0} />

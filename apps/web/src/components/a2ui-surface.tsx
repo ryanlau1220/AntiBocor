@@ -36,7 +36,7 @@ export function A2uiSurface({ messages }: { messages: unknown[] | null }) {
   if (!view) return null
   return (
     <section aria-label="Agent review surface" className="a2ui-review rounded-lg border bg-card p-4">
-      <div className="mb-2 flex items-center justify-between"><p className="eyebrow">Review surface</p><span className="font-mono text-[10px] text-muted-foreground">A2UI 1.0 · read only</span></div>
+      <p className="eyebrow mb-2">Review surface</p>
       {view}
     </section>
   )

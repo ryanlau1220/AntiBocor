@@ -28,7 +28,7 @@ export function PolicyComparisonPanel({ scenario }: { scenario: Scenario }) {
       {comparison.isError && <p role="alert" className="text-sm text-compromise">{comparison.error.message}</p>}
       {comparison.data && <div role="status" className="grid gap-4 sm:grid-cols-2">{comparison.data.results.map((result, index) => <div key={index} className="border-t-2 border-ink pt-2">
         <h4 className="font-display text-lg">{index === 0 ? t.currentPolicy : t.proposedPolicy}</h4>
-        <p className="mt-1 text-sm font-medium">{result.status}{result.solver_status && ` · ${result.solver_status}`}</p>
+        <p className="mt-1 text-sm font-medium">{result.status}</p>
         {result.reason && <p className="mt-1 text-sm text-ink-soft">{result.reason}</p>}
         {result.worst_site_candidates !== null && <><p className="numeral mt-2 text-3xl">{nf.format(result.worst_site_candidates)}</p><p className="text-xs text-ink-soft">{t.worstSite(result.worst_sites.map((site) => site.site_name).join(', '))}</p><p className="mt-2 text-xs text-ink-soft">{t.sharedAcross(result.shared_families_between_papers ?? '—', result.fairness_flags ?? '—')}</p>{result.worst_sites.map((site) => <p key={site.site_id} className="mt-1 text-xs">{t.siteReserves(site.site_name, site.eligible_reserves ?? '—', site.required_reserves ?? '—')}</p>)}</>}
       </div>)}</div>}

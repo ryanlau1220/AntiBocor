@@ -25,7 +25,7 @@ export function ValidationEvidence({ draft, revision }: { draft: Draft; revision
           {typeof intent?.reason === 'string' && <p className="mt-1 text-xs text-ink-soft">Model interpretation: {intent.reason}</p>}
         </div>}
         <p className="mb-3 font-mono text-[11px] text-ink-soft">
-          {draft.family_id} v{revision.version} · {revision.validation.valid ?? '—'} of {revision.validation.checked ?? '—'} instances valid
+          v{revision.version} · {revision.validation.valid ?? '—'} of {revision.validation.checked ?? '—'} instances valid
           {revision.validation.combinations !== null && <> · {revision.validation.combinations} combinations</>}
         </p>
         <ul className="space-y-1">
@@ -73,7 +73,6 @@ export function SourceCitations({ chunks, lexicalOnly = false }: { chunks: Retri
               {chunk.heading}
               {chunk.code && <> · {chunk.code}</>}
               {chunk.page !== null && <> · p. {chunk.page}</>}
-              <span className="ml-2 text-muted-foreground">score {chunk.score.toFixed(2)} · lexical {chunk.lexical.toFixed(2)}</span>
             </p>
             <p className="mt-1 text-sm leading-snug text-ink">{chunk.excerpt}</p>
           </li>
@@ -165,7 +164,7 @@ export function ApprovalActions({ draft, unsaved = false }: { draft: Draft; unsa
   const client = useQueryClient()
   // Approving changes the family library and inventory capacity, so those caches refresh with the scenario.
   const refreshLibrary = () => { void client.invalidateQueries({ queryKey: ['families'] }) }
-  const approve = useAction<QuestionFamily>((f) => `${f.family_id} approved for compilation`)
+  const approve = useAction<QuestionFamily>((f) => 'Family approved for compilation')
   const reject = useAction<ApiDraft>('Draft rejected')
   const busy = approve.isPending || reject.isPending
   const open = draft.status === 'validated' || draft.status === 'failed'

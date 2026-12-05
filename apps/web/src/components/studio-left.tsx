@@ -46,7 +46,6 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
           {scenario.sources.map((source) => (
             <li key={source.id} className="text-sm">
               <span className="text-ink">{source.title}</span> <span className="text-xs text-muted-foreground">· {extent(source)}</span>
-              <p className="text-xs text-muted-foreground">{source.attribution}</p>
             </li>
           ))}
         </ul>
@@ -65,8 +64,8 @@ function extent(source: SourceSummary) {
   return source.standards > 0 ? `${source.standards} learning standards` : `${source.chunks} sections`
 }
 
-/** The searchable family library over GET /api/families: status stamps, stems and same-structure siblings. */
-export function FamilyLibrary({ objectiveId, scenario }: { objectiveId: string; scenario: Scenario }) {
+/** The searchable family library over GET /api/families: status stamps, stems and . */
+export function FamilyLibrary({ objectiveId }: { objectiveId: string }) {
   const [filters, setFilters] = useState<LibraryFilters>({ q: '', kind: 'all', status: 'all' })
   const [openId, setOpenId] = useState<string>()
   const params = new URLSearchParams({ objective_id: objectiveId })
@@ -115,8 +114,7 @@ export function FamilyLibrary({ objectiveId, scenario }: { objectiveId: string; 
               <button type="button" aria-expanded={openId === family.family_id} onClick={() => setOpenId(openId === family.family_id ? undefined : family.family_id)}
                 className="w-full text-left">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate font-mono text-[11px] text-ink">{`${family.family_id} v${family.version}`}</span>
-                  <span className="flex shrink-0 items-center gap-2">
+                  <span className="ml-auto flex shrink-0 items-center gap-2">
                     <span className="font-mono text-[10px] text-muted-foreground">{{ numeric: 'numeric', multiple_choice: 'MCQ', structured: 'structured' }[family.kind]}</span>
                     <LibraryStatusStamp status={family.status} />
                   </span>
@@ -124,16 +122,8 @@ export function FamilyLibrary({ objectiveId, scenario }: { objectiveId: string; 
                 <p className="mt-1 text-sm leading-snug text-ink">{highlight(family.stem.en)}</p>
               </button>
               {openId === family.family_id && (
-                <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-3">
+                <div className="mt-2 rounded-md bg-muted/50 p-3">
                   <p className="text-xs italic leading-snug text-ink-soft">{family.stem.ms}</p>
-                  <p className="font-mono text-[10.5px] text-muted-foreground">structure {family.structure} · {objectiveTitleOf(scenario, family.objective_id)} · {family.origin}</p>
-                  {(family.same_structure_ids.length > 0 || family.sibling_ids.length > 0) && (
-                    <p className="font-mono text-[10.5px] text-muted-foreground">
-                      {family.same_structure_ids.length > 0 && <>same structure: {family.same_structure_ids.join(', ')}</>}
-                      {family.same_structure_ids.length > 0 && family.sibling_ids.length > 0 && ' · '}
-                      {family.sibling_ids.length > 0 && <>siblings: {family.sibling_ids.join(', ')}</>}
-                    </p>
-                  )}
                 </div>
               )}
             </li>
@@ -145,9 +135,6 @@ export function FamilyLibrary({ objectiveId, scenario }: { objectiveId: string; 
   )
 }
 
-function objectiveTitleOf(scenario: Scenario, id: string) {
-  return scenario.objectives.find((o) => o.id === id)?.curriculum_ref ?? id
-}
 
 export function LibraryStatusStamp({ status }: { status: FamilyEntry['status'] }) {
   if (status === 'exposed') return <StatusStamp tone="compromise">exposed</StatusStamp>

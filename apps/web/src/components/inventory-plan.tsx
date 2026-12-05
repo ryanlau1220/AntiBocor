@@ -57,7 +57,7 @@ export function InventoryPlanPanel({ scenario }: { scenario: Scenario }) {
             {variant.objectives.some((row) => row.kind_or_matching_short) && ' Some slots still cannot be filled by distinct families.'}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {proofText(variant.solver)}{variant.solver.seconds != null && ` · ${variant.solver.seconds.toFixed(2)} s`}{variant.solver.detail && ` · ${variant.solver.detail}`}
+            {proofText(variant.solver)}
           </p>
           {variant.candidates_may_share_questions && <p className="text-[11px] text-compromise">This policy permits sharing, so the {nf.format(variant.candidates)} candidates are not isolated from one another.</p>}
         </section>

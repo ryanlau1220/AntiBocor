@@ -1,7 +1,7 @@
 import { ArrowRight, FileText } from 'lucide-react'
 import { DocumentSheet, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
-import { batchOf, objectiveTitle, paperName, shortId, type Plan, type QuestionChange, type Scenario } from '@/lib/api'
+import { batchOf, objectiveTitle, paperName, type Plan, type QuestionChange, type Scenario } from '@/lib/api'
 import { previewCounts } from '@/lib/recovery'
 
 const changeTone: Record<QuestionChange['change'], 'neutral' | 'uncertain' | 'verified'> = { retained: 'neutral', renumbered: 'uncertain', replaced: 'verified' }
@@ -45,11 +45,7 @@ export function AssignmentChanges({ plan, scenario }: { plan: Plan; scenario: Sc
                 </tbody>
               </table>
               <p className="text-xs text-ink-soft">{counts.retained} kept · {counts.renumbered} renumbered · {counts.replaced} replaced</p>
-              <dl className="grid gap-1 text-xs sm:grid-cols-3">
-                {([['Families kept', p.retained_family_ids], ['Families removed', p.removed_family_ids], ['Families added', p.added_family_ids]] as const).map(([label, ids]) => (
-                  <div key={label}><dt className="text-muted-foreground">{label} ({ids.length})</dt><dd className="font-mono text-[10.5px] text-ink-soft">{ids.map(shortId).join(', ') || '—'}</dd></div>
-                ))}
-              </dl>
+              <p className="text-xs text-ink-soft">{p.retained_family_ids.length} families kept · {p.removed_family_ids.length} removed · {p.added_family_ids.length} added</p>
               <div className="flex gap-2">
                 <Button asChild size="sm" variant="outline"><a href={pdf(p.after_form_id, 'paper')} target="_blank" rel="noreferrer"><FileText /> Paper PDF</a></Button>
                 <Button asChild size="sm" variant="ghost"><a href={pdf(p.after_form_id, 'marking-scheme')} target="_blank" rel="noreferrer">Marking scheme PDF</a></Button>

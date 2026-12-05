@@ -112,7 +112,7 @@ function Studio() {
             <section className="space-y-4" aria-label="Curriculum and sources">
               <SourcePanel scenario={data} />
               <SourceMapping sourceId={source} objectiveId={focus} />
-              <FamilyLibrary objectiveId={focus} scenario={data} />
+              <FamilyLibrary objectiveId={focus} />
             </section>
           ) },
           { id: 'draft', title: 'Authoring desk', content: (
@@ -181,7 +181,7 @@ function DraftList({ drafts, selectedId, onSelect }: { drafts: Draft[]; selected
             <li key={d.id}>
               <button type="button" aria-current={d.id === selectedId} onClick={() => onSelect(d.id)}
                 className="flex w-full items-center justify-between gap-3 rounded-md px-5 py-2 text-left text-sm transition-colors hover:bg-muted/60">
-                <span className="min-w-0 truncate text-ink">{current.family?.stem.en ?? current.validation.checks.find((c) => !c.passed)?.detail ?? d.family_id}</span>
+                <span className="min-w-0 truncate text-ink">{current.family?.stem.en ?? current.validation.checks.find((c) => !c.passed)?.detail ?? d.brief}</span>
                 <span className="font-mono text-[11px] text-muted-foreground">v{current.version}</span>
               </button>
             </li>

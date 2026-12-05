@@ -3,16 +3,13 @@ import { stepLabel, type AgentRun } from '@/lib/agent'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-/** Real AG-UI step events, with measured durations. */
+/** Real agent step events, with measured durations. */
 export function StepTimeline({ run, title }: { run: AgentRun; title: string }) {
   const t = useT()
   if (!run.steps.length && !run.running && !run.error) return null
   return (
     <div className="rounded-lg border bg-card/80 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="eyebrow">{title}</p>
-        <span className="font-mono text-[10px] text-muted-foreground">{t.steps.events}</span>
-      </div>
+      <p className="eyebrow mb-3">{title}</p>
       <ol className="space-y-2">
         {run.steps.map((step, index) => (
           <li key={`${step.name}-${index}`} className="rise flex gap-3" style={{ animationDelay: `${index * 40}ms` }}>

@@ -32,7 +32,6 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
     <section aria-label={t.atlas.comparison} className="overflow-hidden border border-ink bg-ink text-sheet">
       <div className="grid md:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.6fr)]">
         <div className="p-6 sm:p-8">
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sheet/70">{t.atlas.eyebrow}</p>
           <h2 className="max-w-2xl font-display text-3xl leading-tight text-sheet sm:text-4xl">{headline}</h2>
           <p className="mt-3 max-w-prose text-sm text-sheet/75">{detail}</p>
           <div className="mt-6 flex flex-wrap gap-2">
@@ -51,7 +50,6 @@ export function HeadlineBand({ scenario, latest, onCompileIsolated, onCompileSha
               <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches} · {t.atlas.compileIsolated}</dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(worst)}</dd></div>
               <div><dt className="text-sm text-sheet/75">{t.atlas.oneLeakReaches} · {t.stage.sharedBaseline}</dt><dd className="numeral mt-2 text-4xl text-sheet">{nf.format(baseline.reach_candidate_count)}</dd></div>
             </dl>
-            <p className="mt-4 font-mono text-[11px] text-sheet/70">{scenario.active?.forms.length ?? 0} {t.atlas.papersLabel} · {deployed.shared_families_between_papers} {t.atlas.sharedFamiliesLabel}</p>
           </div>
         ) : (
           <div className="flex items-end justify-between gap-4 border-t border-sheet/20 bg-sheet/5 p-6 sm:p-8 md:border-t-0 md:border-l">
@@ -126,7 +124,7 @@ export function AtlasInspector({ scenario, selection, impact, latestIncidentId }
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.currentPaper}</dt>
-              <dd className="min-w-0 text-right font-mono text-xs break-words text-ink">{body.paper ?? t.network.noPaper}{body.paperSource && body.paperSource !== 'original' ? ` (${body.paperSource})` : ''}</dd>
+              <dd className="min-w-0 text-right font-mono text-xs break-words text-ink">{body.paper ?? '—'}{body.paperSource && body.paperSource !== 'original' ? ` (${body.paperSource})` : ''}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-soft">{t.atlas.population}</dt>

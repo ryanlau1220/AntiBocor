@@ -40,14 +40,12 @@ const whole = (value: string) => /^\d+$/.test(value)
 /** Examiner review of a draft's current revision: edit, resample, re-check and decide. */
 export function DraftEditor({ draft, onEdit }: { draft: Draft; onEdit: (key: string, edit: FamilyEdit | null, changed: boolean) => void }) {
   const revision = draft.revisions[draft.revisions.length - 1]
-  const seconds = draft.attempts.reduce((sum, a) => sum + a.latency_ms, 0) / 1000
   return (
     <section aria-label="Examiner review" className="rise rounded-lg border bg-card p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="eyebrow">Examiner review</p>
-          <p className="font-mono text-sm text-ink">{draft.family_id} <span className="text-ink">v{revision.version}</span></p>
-          <p className="text-xs text-muted-foreground">{draft.attempts.at(-1)?.model} · {draft.attempts.length} attempt{draft.attempts.length === 1 ? '' : 's'} · {seconds.toFixed(1)} s model time</p>
+          <p className="font-mono text-sm text-ink">v{revision.version}</p>
         </div>
         <DraftStatus status={draft.status} />
       </div>
@@ -57,7 +55,7 @@ export function DraftEditor({ draft, onEdit }: { draft: Draft; onEdit: (key: str
       <ol className="mt-5 space-y-1 border-t pt-3">
         {[...draft.revisions].reverse().map((r) => (
           <li key={r.version} className="text-xs text-ink-soft">
-            <span className="font-mono text-ink">v{r.version}</span> · {r.author === 'model' ? draft.attempts.at(-1)?.model : 'examiner'} · {timeAgo(r.at)} · <span className={r.validation.passed ? 'text-verified' : 'text-compromise'}>{r.validation.passed ? 'passes' : 'fails'}</span>
+            <span className="font-mono text-ink">v{r.version}</span> · {r.author === 'model' ? 'model' : 'examiner'} · {timeAgo(r.at)} · <span className={r.validation.passed ? 'text-verified' : 'text-compromise'}>{r.validation.passed ? 'passes' : 'fails'}</span>
             {r.notes.length > 0 && ` · ${r.notes.join('; ')}`}
           </li>
         ))}
@@ -79,7 +77,7 @@ function FamilyForm({ draft, revision, family, onEdit }: { draft: Draft; revisio
   const [form, setForm] = useState(initial)
   const resample = useMutation({ mutationFn: (seed: number) => api<Preview>(`/drafts/${draft.id}/preview`, { ...editOf(form), seed }) })
   const save = useAction<Draft>()
-  const approve = useAction<QuestionFamily>((f) => `${f.family_id} approved for compilation`)
+  const approve = useAction<QuestionFamily>((f) => 'Family approved for compilation')
   const reject = useAction<Draft>('Draft rejected')
   const open = draft.status === 'validated' || draft.status === 'failed'
   const complete = form.parameters.every((p) => whole(p.min) && whole(p.max) && whole(p.step) && Number(p.step) > 0)

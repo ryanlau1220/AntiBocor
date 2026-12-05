@@ -37,7 +37,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
                 {siteBreached && <StatusStamp tone="compromise" className="ml-auto">{t.network.breach}</StatusStamp>}
               </div>
-              <p className="mt-1 font-mono text-[11px] text-muted-foreground">{!form ? t.network.noPaper : form.storage_site_id === site.id ? t.network.holds(paperName(scenario, form.id)) : t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</p>
+              {form && form.storage_site_id !== site.id && <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</p>}
             </div>
             <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
             <div className={cn('flex-1 rounded-lg border bg-card p-4 transition-colors', exposed && 'border-compromise/70 bg-compromise-soft/70', doubtful && 'border-dashed border-uncertain bg-uncertain-soft', !exposed && !doubtful && switched && 'border-verified/60 bg-verified-soft/60')}>
@@ -57,7 +57,7 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
                 ))}
               </ul>
               <div className="mt-3 flex items-center justify-between border-t pt-2">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /> {t.network.candidates}</span>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.candidates}</span></span>
                 <span className={cn('numeral text-2xl', exposed ? 'text-compromise' : doubtful ? 'text-uncertain' : 'text-ink')}>{nf.format(candidates(batch))}</span>
               </div>
             </div>
@@ -68,7 +68,6 @@ export function NetworkMap({ scenario, impact, compact }: Props) {
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
           <div className="rounded-lg border border-control bg-card px-4 py-3">
             <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t.network.reserveApart}</p>
           </div>
           <div className="flex justify-center py-1 text-border"><ArrowDown className="size-4" /></div>
           <div className="flex-1 rounded-lg border border-control bg-card p-4">

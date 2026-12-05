@@ -114,7 +114,6 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
       </> : <pre className="max-h-[420px] overflow-auto p-4 font-mono text-xs whitespace-pre-wrap text-ink">{evidence.extraction?.text ?? u.pending}</pre>}
       {passes.length > 0 && <ul className="divide-y border-t text-xs">{passes.map((pass) => <li key={`${pass.page}-${pass.name}`} className={cn('flex items-baseline gap-3 px-3 py-1.5', pass.chosen && 'bg-ink/5')}><span className="w-24 shrink-0 font-mono text-ink">{pass.name}{isPdf ? ` · p${page + 1}` : ''}</span><span className="min-w-0 flex-1 text-muted-foreground">{pass.steps.join(' · ') || t.evidence.asReceived}</span><span className="shrink-0 font-mono text-muted-foreground">{u.passLines(pass.lines.length, pass.mean_score.toFixed(2))}</span>{pass.chosen && <Check className="size-3.5 text-verified" aria-label={u.used} />}</li>)}</ul>}
       <div className="space-y-2 border-t p-3 text-xs">
-        <p className="font-mono break-all text-muted-foreground">{evidence.filename} · sha256 {evidence.sha256.slice(0, 12)}…</p>
         <p>{u.timesLine(dateTime(evidence.timing.first_seen_at), dateTime(evidence.timing.reported_posted_at), dateTime(evidence.timing.submitted_at))}</p>
         <TimingStamp incident={incident} />
         <div className="flex flex-wrap gap-2">{chosen && <Button type="button" variant="outline" size="sm" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? u.showCorrected : u.showOriginal}</Button>}

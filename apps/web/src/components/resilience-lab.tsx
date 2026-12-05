@@ -35,7 +35,7 @@ export function ResilienceLab({ scenario }: { scenario: Scenario }) {
   const stale = simulate.data && (simulate.data.compilation_id !== scenario.state?.compilation_id || simulate.data.view_version !== scenario.state?.version)
   if (!scenario.active) return null
   return <section id="resilience-lab" className="paper-sheet mt-6 scroll-mt-4 p-5" aria-labelledby="resilience-title">
-    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3"><h2 id="resilience-title" className="font-display text-title-3 font-medium text-ink">{t.title}</h2><span className="font-mono text-xs text-ink-soft">{t.whatIfNote}</span></div>
+    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3"><h2 id="resilience-title" className="font-display text-title-3 font-medium text-ink">{t.title}</h2></div>
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(220px,1fr)_minmax(0,1.4fr)]">
       <div className="space-y-3"><label className="block text-sm font-medium" htmlFor="simulation-type">{t.hypothetical}</label>
         <select id="simulation-type" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={type} onChange={(e) => { setType(e.target.value as SimulationScope['type']); setIds([]); simulate.reset() }}>{(Object.keys(t.scopeTypes) as (keyof typeof t.scopeTypes)[]).map((kind) => <option key={kind} value={kind}>{t.scopeTypes[kind]}</option>)}</select>

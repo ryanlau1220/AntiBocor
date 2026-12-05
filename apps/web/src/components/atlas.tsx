@@ -51,7 +51,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                 <span className="text-sm font-semibold text-ink">{site.name}</span>
                 {siteBreached && <StatusStamp tone="compromise" className="ml-auto">{t.network.breach}</StatusStamp>}
               </span>
-              <span className="mt-1 block font-mono text-[11px] text-muted-foreground">{!form ? t.network.noPaper : form.storage_site_id === site.id ? t.network.holds(paperName(scenario, form.id)) : t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</span>
+              {form && form.storage_site_id !== site.id && <span className="mt-1 block font-mono text-[11px] text-muted-foreground">{t.network.sitsElsewhere(batch.name, paperName(scenario, form.id))}</span>}
             </button>
             <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
             <div className={cn('flex flex-1 flex-col border border-rule bg-card transition-colors',
@@ -91,7 +91,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
                 })}
               </ul>
               <span className="mx-4 mt-3 flex items-center justify-between border-t pt-2 pb-3">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /> {t.network.candidates}</span>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" aria-hidden="true" /><span className="sr-only">{t.network.candidates}</span></span>
                 <span className={cn('numeral text-2xl', exposed ? 'text-compromise' : doubtful ? 'text-uncertain' : 'text-ink')}>{nf.format(candidates(batch))}</span>
               </span>
             </div>
@@ -102,8 +102,7 @@ export function Atlas({ scenario, impact, selection, onSelect }: Props) {
         <div className="rise flex flex-col" style={{ animationDelay: '260ms' }}>
           <div className="border border-control bg-card px-4 py-3">
             <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-ink-soft" /><span className="text-sm font-semibold text-ink">{reserveSite.name}</span></div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t.network.reserveApart}</p>
-          </div>
+                      </div>
           <div className="mx-auto h-6 w-px bg-rule" aria-hidden="true" />
           <button
             type="button"

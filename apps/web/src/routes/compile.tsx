@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FlagList, Structure } from '@/components/validation-report'
-import { api, ApiError, batchOf, nf, objectiveTitle, useAction, useScenario, type Compilation, type ExamForm, type Scenario, type Shortage } from '@/lib/api'
+import { api, ApiError, batchOf, objectiveTitle, useAction, useScenario, type Compilation, type ExamForm, type Scenario, type Shortage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -38,7 +38,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
   // Edits to the blueprint policy; unedited fields show the latest blueprint version.
   const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})
   const savePolicy = useAction<Blueprint>()
-  const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled · ${c.solver_status}`)
+  const compile = useAction<Compilation>((c) => `${c.forms.length} papers compiled`)
   const { version: _, ...blueprint } = data.blueprint
   const policyValue = (key: PolicyKey) => policy[key] ?? blueprint[key]
   const edited = policyFields.some(([key]) => policyValue(key) !== blueprint[key])
@@ -92,10 +92,6 @@ function CompileWorkspace({ data }: { data: Scenario }) {
                 <Input id={key} type="number" min={0} value={policyValue(key)} onChange={(e) => setPolicy({ ...policy, [key]: Number(e.target.value) })} />
               </div>
             ))}
-            <div className="mb-3 grid gap-1.5">
-              <Label htmlFor="seed" className="text-xs">{r.seed}</Label>
-              <Input id="seed" type="number" min={0} value={options.seed} onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })} />
-            </div>
             <label className="mb-3 flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={options.structural_balance} onChange={(e) => setOptions({ ...options, structural_balance: e.target.checked })} /><span>{r.structuralBalance}</span></label>
             {edited && (
               <div className="mb-3 rounded border px-3 py-2" role="status">
@@ -111,7 +107,6 @@ function CompileWorkspace({ data }: { data: Scenario }) {
             {c && <a href="#resilience-lab" className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">{t.resilience.title} <span aria-hidden="true">↓</span></a>}
             {c && (
               <div className="mt-3 space-y-2">
-                <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{r.solver(c.solver_status, c.solver_seconds.toFixed(2), nf.format(c.solver_objective), c.solver_settings.workers, c.solver_version, c.seed)}{c.solver_best_bound != null && ` · ${r.bound(nf.format(c.solver_best_bound))}`}{c.solver_settings.structural_balance && c.solver_balance_cost != null && ` · ${r.balanceCost(nf.format(c.solver_balance_cost))}`}</p>
                 <ReplayBadge compilation={c} />
                 <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><FileArchive /> {r.download}</a></Button>
               </div>
@@ -145,7 +140,6 @@ function CompileWorkspace({ data }: { data: Scenario }) {
           )}
           {c && <ResilienceLab key={`${data.scenario.id}-${data.state?.compilation_id}-${data.state?.version}`} scenario={data} />}
           {c && <Fairness compilation={c} scenario={data} />}
-          {c && <p className="mt-4 text-xs text-muted-foreground">{r.footnote} <a className="underline" href={`/api/compilations/${c.id}/manifest`} target="_blank" rel="noreferrer">{r.manifest}</a> {r.manifestAfter}</p>}
         </section>
       </div>
     </>

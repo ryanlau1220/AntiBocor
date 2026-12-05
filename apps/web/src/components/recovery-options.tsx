@@ -79,7 +79,7 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
                   <th scope="row" className="py-2 text-left text-[11px] font-normal text-muted-foreground">Timings</th>
                   {result.options.map((o) => (
                     <td key={o.kind} className="py-2 pr-3">
-                      <ul className="space-y-1 text-xs">{o.timings.map((t) => <li key={t.label}><span className="text-ink">{t.label}: {when(t)}</span> <span className="text-muted-foreground">· {timingSourceLabel(t.source)}</span></li>)}</ul>
+                      <ul className="space-y-1 text-xs">{o.timings.map((t) => <li key={t.label}><span className="text-ink">{t.label}: {when(t)}</span> {t.source !== 'recorded' && <span className="text-muted-foreground">· {timingSourceLabel(t.source)}</span>}</li>)}</ul>
                     </td>
                   ))}
                 </tr>

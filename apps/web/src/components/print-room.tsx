@@ -81,7 +81,6 @@ function PaperDetail({ form, scenario, compact = false }: { form: ExamForm; scen
   const t = useT()
   const p = t.paperRoom
   const batch = batchOf(scenario, form.batch_id)
-  const artifact = scenario.artifacts.find((a) => a.form_id === form.id && a.kind === 'paper') as { sha256?: string } | undefined
   const sitting = scenario.active_sittings[form.id]
   const { locale } = useLocale()
   return (
@@ -104,7 +103,6 @@ function PaperDetail({ form, scenario, compact = false }: { form: ExamForm; scen
         <TabsContent value="questions"><ol className={cn('space-y-3 overflow-y-auto pr-1', compact ? 'max-h-[60vh]' : 'max-h-[min(34rem,60vh)]')}>{form.instances.map((item, n) => <li key={item.id}><Question item={item} number={n + 1} compact /></li>)}</ol></TabsContent>
         <TabsContent value="pdf"><iframe title={p.pdfOf(paperName(scenario, form.id))} src={`/api/forms/${form.id}/paper#navpanes=0`} className="h-[min(34rem,60vh)] w-full border" /></TabsContent>
       </Tabs>
-      {artifact?.sha256 && <p className="mt-2 truncate font-mono text-[10px] text-muted-foreground">sha256 {artifact.sha256}</p>}
     </article>
   )
 }

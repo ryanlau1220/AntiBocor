@@ -96,11 +96,7 @@ function ValidationBody({ report, scenario }: { report: ValidationReport; scenar
       </section>
       <section className="space-y-1">
         <p className="eyebrow">{v.artifacts}</p>
-        {report.artifacts.map((a) => (
-          <p key={a.kind} className="font-mono text-[10.5px] break-all">
-            <span className={a.intact ? 'text-verified' : 'text-compromise'}>{a.intact ? v.intact : v.altered}</span> · {a.kind} · {a.sha256}
-          </p>
-        ))}
+        <p className={cn('text-sm', report.artifacts.every((a) => a.intact) ? 'text-verified' : 'text-compromise')}>{report.artifacts.every((a) => a.intact) ? v.intact : v.altered}</p>
       </section>
     </div>
   )

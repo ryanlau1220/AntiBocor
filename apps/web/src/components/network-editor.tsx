@@ -206,7 +206,7 @@ export function NetworkEditor({ network, onChange, problems, reserveSiteId }: Pr
               <TableHead className="w-[16%] min-w-28">ID</TableHead>
               <TableHead className="w-[22%] min-w-32">Name</TableHead>
               <TableHead className="w-[18%] min-w-32">Vault</TableHead>
-              <TableHead className="min-w-64">Centres (id · name · candidates)</TableHead>
+              <TableHead className="min-w-64">Centres</TableHead>
               <TableHead className="w-24 text-right">Total</TableHead>
               <TableHead className="w-10" aria-label="Remove" />
             </TableRow>
@@ -348,10 +348,6 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
       folio={<a className="underline" href="/api/network-csv/sample" download>Download sample CSV</a>}
     >
       <div className="px-5 py-4">
-        <p className="mb-3 max-w-prose text-sm text-ink-soft">
-          One row per centre, restating its batch and storage site; a row with empty batch and centre fields declares a site on its own. The network is
-          checked here before anything changes — apply it only when every row is clean.
-        </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={fileInput}
@@ -399,7 +395,6 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
                 <Button size="sm" disabled={disabled} onClick={() => { if (preview.network) onApply(preview.network) }}>
                   Apply network to the editor
                 </Button>
-                <span className="text-xs text-muted-foreground">The editor loads the previewed network; nothing is saved until you save the network.</span>
               </div>
             )}
           </div>

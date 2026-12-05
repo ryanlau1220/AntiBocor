@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CircleCheck, Download, CircleHelp, FileText, Layers3, LockKeyhole, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleCheck, Download, CircleHelp, FileText, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
@@ -15,7 +15,7 @@ import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
-import { api, batchOf, nf, paperName, reasonText, scopeLabel, shortId, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
+import { api, batchOf, nf, paperName, reasonText, scopeLabel, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { mytSitting } from '@/lib/recovery'
 import { formatMyt } from '@/lib/time'
@@ -45,7 +45,7 @@ function Recovery() {
       ) : (
         <>
           {confirmed.length > 1 && (
-            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}>{shortId(i.id)} · {i.status}</Button>)}</div>
+            <div className="mb-5 flex flex-wrap gap-2">{confirmed.map((i) => <Button key={i.id} size="sm" variant={i.id === incident.id ? 'default' : 'outline'} onClick={() => setSelected(i.id)}>{i.evidence[0].filename} · {i.status}</Button>)}</div>
           )}
           <IncidentRecovery key={`${incident.id}-${incident.status}-${incident.included?.length ?? 0}`} incident={incident} scenario={data} />
         </>
@@ -180,7 +180,6 @@ function ReserveOption({ incident, scenario }: { incident: Incident; scenario: S
   }
   return (
     <div className="rounded-lg border bg-card p-5">
-      <p className="eyebrow mb-1 flex items-center gap-1.5"><LockKeyhole className="size-3.5" /> Option A · fastest</p>
       <p className="font-display text-xl text-ink">Activate a sealed reserve</p>
       <p className="mt-1 text-sm text-ink-soft">The preprinted reserve is sent to the affected centres. Everyone else sits their own paper on schedule.</p>
       {!check ? (
@@ -228,9 +227,9 @@ function ResitScope({ incident }: { incident: Incident }) {
 }
 
 const variants = {
-  replacement: { option: 'B · shared compiler', title: 'Compile a replacement paper', field: null, preview: 'Compile preview', apply: 'Apply replacement', done: 'Replacement paper assigned' },
-  resit: { option: 'A · shared compiler', title: 'Compile a resit paper', field: 'Resit', preview: 'Compile preview', apply: 'Apply resit paper', done: 'Replacement paper assigned' },
-  reschedule: { option: 'C · new sitting', title: 'Reschedule with a fresh paper', field: 'New sitting', preview: 'Preview rescheduled paper', apply: 'Apply reschedule', done: 'Reschedule applied' },
+  replacement: { title: 'Compile a replacement paper', field: null, preview: 'Compile preview', apply: 'Apply replacement', done: 'Replacement paper assigned' },
+  resit: { title: 'Compile a resit paper', field: 'Resit', preview: 'Compile preview', apply: 'Apply resit paper', done: 'Replacement paper assigned' },
+  reschedule: { title: 'Reschedule with a fresh paper', field: 'New sitting', preview: 'Preview rescheduled paper', apply: 'Apply reschedule', done: 'Reschedule applied' },
 } as const
 
 function ReplacementOption({ incident, scenario, variant }: { incident: Incident; scenario: Scenario; variant: keyof typeof variants }) {
@@ -250,9 +249,7 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
   const replacement = plan?.replacement_compilation?.forms[0]
   return (
     <div className="rounded-lg border bg-card p-5">
-      <p className="eyebrow mb-1 flex items-center gap-1.5"><Layers3 className="size-3.5" /> Option {text.option}</p>
       <p className="font-display text-xl text-ink">{text.title}</p>
-      <p className="mt-1 text-sm text-ink-soft">{variant === 'reschedule' ? 'The affected centres sit a freshly compiled paper at a later sitting. Everyone else keeps their schedule.' : 'The same compiler excludes every confirmed exposure and every family still in use or sealed in reserve.'}</p>
       {!plan && <>
         {sitting && <div className="mt-4 grid gap-3">
           <label className="grid gap-1 text-sm">{text.field} paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
@@ -290,7 +287,7 @@ function Resolution({ plan, scenario }: { plan: Plan; scenario: Scenario }) {
       <div className="rounded-lg border-2 border-verified/50 bg-verified-soft/40 p-5">
         <p className="eyebrow mb-1 text-verified">Resolved · {plan.kind}</p>
         <p className="font-display text-2xl text-ink">{resolved[plan.kind]}</p>
-        <p className="mt-2 text-sm text-ink-soft">The revised assignment is in force below. The superseded paper and its history are kept. Future papers exclude this exposure. Printing and delivery remain the authority's responsibility.</p>
+        <p className="mt-2 text-sm text-ink-soft">Printing and delivery remain the authority's responsibility.</p>
         <Button asChild size="sm" variant="outline" className="mt-4"><Link to="/">{r.seeAtlas} <ArrowRight /></Link></Button>
       </div>
       <ActiveAssignment plan={plan} scenario={scenario} />

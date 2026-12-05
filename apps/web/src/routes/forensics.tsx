@@ -10,7 +10,7 @@ import { StepTimeline } from '@/components/steps'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAgentRun } from '@/lib/agent'
-import { api, nf, paperName, questionLabel, scopeLabel, shortId, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
+import { api, nf, paperName, questionLabel, scopeLabel, siteOf, useScenario, type Impact, type Incident, type InstanceCandidate, type Scenario, type Scope } from '@/lib/api'
 import { capital, evidenceText, leadSpans, leadText, questionText, scopeOptions } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
 import { hasUnsavedEvidence, useUnsavedEvidence } from '@/lib/unsaved-evidence'
@@ -101,7 +101,6 @@ function Forensics() {
               </div>
               <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><FileSearch /> {busy ? u.analysing : u.analyse}</Button>
               <div className="mt-4 border-t pt-3">
-                <p className="mb-2 text-xs text-muted-foreground">{u.synthetic}</p>
                 <div className="grid gap-1.5">{samples.map((kind) => <Button key={kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy || unsavedEvidence} onClick={() => void useSample(kind)}>{u.samples[kind]}</Button>)}</div>
               </div>
             </form>
@@ -111,7 +110,7 @@ function Forensics() {
               <p className="eyebrow mb-2">{u.reports}</p>
               <ul className="space-y-1">
                 {[...data.incidents].reverse().map((i) => (
-                  <li key={i.id}><button type="button" disabled={unsavedEvidence && incident?.id !== i.id} onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50', incident?.id === i.id && 'bg-muted')}><span className="truncate">{shortId(i.id)} · {i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
+                  <li key={i.id}><button type="button" disabled={unsavedEvidence && incident?.id !== i.id} onClick={() => setSelected(i.id)} className={cn('flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50', incident?.id === i.id && 'bg-muted')}><span className="truncate">{i.evidence[0].filename}</span><span className="font-mono text-[10px] text-muted-foreground">{i.status}</span></button></li>
                 ))}
                 {!data.incidents.length && <li className="text-sm text-muted-foreground">{u.noEvidence}</li>}
               </ul>
@@ -163,7 +162,7 @@ function Chips({ candidate }: { candidate: InstanceCandidate }) {
   chips.push([`Wording ${Math.round(c.wording)}`, tone('wording'), `The aligned wording covers ${Math.round(c.coverage * 100)}% of the printed stem`])
   if (c.numbers.expected) chips.push([`Numbers ${c.numbers.found}/${c.numbers.expected}`, tone('numbers', 'partial'), agreeing.includes('numbers') ? undefined : 'Not every printed number was read'])
   if (c.equation === 'exact') chips.push(['Equation', 'agrees'])
-  if (c.semantic_rank !== null) chips.push([`Semantic #${c.semantic_rank}`, tone('semantic'), c.semantic_cosine !== null ? `Cosine similarity ${c.semantic_cosine}` : undefined])
+  if (c.semantic_rank !== null) chips.push([`Semantic #${c.semantic_rank}`, tone('semantic')])
   return (
     <div className="mt-1.5 flex flex-wrap gap-1">
       {chips.map(([label, kind, title]) => <span key={label} title={title} className={cn('rounded px-1.5 py-0.5 font-mono text-[10.5px]', chipTone[kind])}>{label}</span>)}
@@ -181,7 +180,7 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
   return (
     <>
       <div className="rounded-lg border bg-card p-5">
-        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText className="size-3.5" /> Extraction · {report.extraction.method}{report.extraction.confidence !== null ? ` · recogniser score ${report.extraction.confidence}` : ''}</p>
+        <p className="eyebrow mb-2 flex items-center gap-1.5"><ScanText className="size-3.5" /> Extraction</p>
         <p className="line-clamp-4 font-mono text-xs whitespace-pre-wrap text-ink-soft">{report.extraction.text || f.noText}</p>
         {decoded.length ? decoded.map((p) => (
           <p key={p.form_id} className="mt-3 flex items-center gap-2 rounded-md bg-ink/10 px-3 py-2 text-sm text-ink"><QrCode className="size-4" /> Printed code identifies the {paperName(scenario, p.form_id)}, held at {siteOf(scenario, p.storage_site_id)?.name}</p>
@@ -201,7 +200,6 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
                 {c.level !== 'none' && c.form_ids.length > 0
                   ? <button type="button" aria-pressed={c.instance_id === focusId} title={c.instance_id === focusId ? u.chosenFinding : u.selectFinding} onClick={() => onFocus(c.instance_id)} className="text-left text-sm text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{capital(questionText(c, scenario))}</button>
                   : <span className="text-sm text-ink">{capital(questionText(c, scenario))}</span>}
-                <span className="font-mono text-[10.5px] text-muted-foreground">{c.family_id}</span>
               </div>
               <Chips candidate={c} />
               {c.spans.length > 0 && (
@@ -228,14 +226,13 @@ function Findings({ incident, scenario, focusId, onFocus }: { incident: Incident
           </div>
         )}
         <p className="mt-3 text-[10.5px] text-muted-foreground">{fusion.score_note}</p>
-        <p className="mt-1 text-[11px] text-muted-foreground">Semantic channel ({report.semantic.model ?? 'local'}): {report.semantic.status}{report.semantic.candidates[0] ? ` · top ${shortId(report.semantic.candidates[0].instance_id)} cosine ${report.semantic.candidates[0].cosine_similarity}` : report.semantic.reason ? ` · ${report.semantic.reason}` : ''}</p>
+        {report.semantic.status !== 'ok' && <p className="mt-1 text-[11px] text-muted-foreground">Semantic matching unavailable{report.semantic.reason ? ` · ${report.semantic.reason}` : ''}</p>}
       </div>
       {report.historical && <div className="rounded-lg border bg-card p-5">
         <p className="eyebrow mb-2">Historical papers</p>
         <p className="text-xs text-muted-foreground">{report.historical.complete ? `${report.historical.searched_forms} historical papers searched.` : 'Historical search incomplete: the archive exceeds the search limit.'} Possible matches do not confirm current exposure or the leak’s origin.</p>
         {report.historical.matches.length > 0 && <ul className="mt-3 space-y-2">{report.historical.matches.map((match) => <li key={match.form_id} className="rounded-md border p-3 text-xs">
-          <p className="font-mono break-all">{match.form_id}</p>
-          <p className="mt-1 text-muted-foreground">Compilation {match.compilation_id} · {evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
+          <p className="text-muted-foreground">{evidenceText(match.instance_ids.length, match.family_ids.length, match.code)}</p>
           <a href={`/api/forms/${encodeURIComponent(match.form_id)}/paper`} target="_blank" rel="noreferrer" className="text-ink underline">Open historical paper</a>
           {match.current_content_matches.length > 0 && <p className="mt-1 text-uncertain">Content on this historical paper also appears in current papers. Review the matching current scopes below; they are not confirmed exposed.</p>}
           {match.contradictions.map((text) => <p key={text} className="mt-1 text-compromise">{text}</p>)}

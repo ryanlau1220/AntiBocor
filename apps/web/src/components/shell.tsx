@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLinkProps, useRouterState } from '@tanstack/react-router'
-import { CircleCheck, RotateCcw } from 'lucide-react'
+import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LocalAiStatus } from '@/components/local-ai'
 import { ErrorState } from '@/components/page'
 import { StatusStamp } from '@/components/paper'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { latestFamilies, totalCandidates, useAction, useScenario, type Scenario } from '@/lib/api'
+import { totalCandidates, useAction, useScenario, type Scenario } from '@/lib/api'
 import { useLocale, useT, type Messages } from '@/lib/i18n'
 import { useUnsavedEvidence } from '@/lib/unsaved-evidence'
 /** The masthead, stage navigation and footer around every page. The sitting and scenario slots default to read-only context from the scenario. */
@@ -70,7 +70,7 @@ function SittingFolio({ scenario }: { scenario?: Scenario }) {
   const starts = new Intl.DateTimeFormat(locale === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(sitting.starts_at))
   return (
     <p className="min-w-0 truncate font-mono text-[11px] text-ink">
-      {t.sitting.original} · {sitting.paper_code} <span className="text-ink-soft">· {starts} MYT</span>
+      {sitting.paper_code} <span className="text-ink-soft">· {starts} MYT</span>
     </p>
   )
 }
@@ -79,22 +79,21 @@ function ScenarioContext({ scenario }: { scenario?: Scenario }) {
   if (!scenario) return null
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <StatusStamp tone="neutral">{t.scenario.synthetic}</StatusStamp>
       <span className="truncate text-xs text-ink-soft tabular-nums">{t.scenario.candidates(totalCandidates(scenario))}</span>
     </span>
   )
 }
 type Health = { ollama: { reachable: boolean; models: Record<string, { name: string; available: boolean }> } }
-/** Local AI is the product's model; Ollama appears only when the administrator has configured it. */
+/** Shown only when something needs attention: local AI trouble or a configured server model that is unavailable. */
 function ModelReadiness() {
   const t = useT()
   const health = useQuery({ queryKey: ['health'], queryFn: () => fetch('/api/health').then((r) => r.json() as Promise<Health>), refetchInterval: 30000 })
   const models = Object.values(health.data?.ollama.models ?? {})
-  const ollama = Boolean(health.data?.ollama.reachable) && models.length > 0 && models.every((m) => m.available)
+  const serverUnavailable = models.length > 0 && !(health.data?.ollama.reachable && models.every((m) => m.available))
   return (
     <span className="flex min-w-0 items-center gap-3">
       <LocalAiStatus />
-      {ollama && <StatusStamp tone="verified" icon={CircleCheck}>{t.ai.ollamaReady}</StatusStamp>}
+      {serverUnavailable && <StatusStamp tone="uncertain" icon={CircleAlert}>{t.ai.serverModelUnavailable}</StatusStamp>}
     </span>
   )
 }
@@ -122,7 +121,7 @@ function ResetScenario() {
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="font-display text-title-3 font-medium text-ink">{t.reset.title}</DialogTitle>
-          <DialogDescription>{t.reset.description(scenario.data?.scenario.name ?? t.scenario.synthetic)}</DialogDescription>
+          <DialogDescription>{t.reset.description(scenario.data?.scenario.name ?? '')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           {/* Cancel comes first, so the dialog opens with focus on the safe choice. */}
@@ -134,10 +133,10 @@ function ResetScenario() {
   )
 }
 const stages = [
-  { to: '/studio', label: (t: Messages) => t.nav.author, status: (s: Scenario, t: Messages) => t.stage.approvedFamilies(latestFamilies(s).filter((f) => f.approval_status === 'approved').length) },
-  { to: '/compile', label: (t: Messages) => t.nav.compile, status: (s: Scenario, t: Messages) => (!s.compilation ? t.stage.notCompiled : s.compilation.mode === 'shared' ? t.stage.sharedBaseline : t.stage.isolatedPapers(s.compilation.forms.length)) },
-  { to: '/forensics', label: (t: Messages) => t.nav.detect, status: (s: Scenario, t: Messages) => { const open = s.incidents.filter((i) => i.status === 'uploaded' || i.status === 'investigating').length; return open ? t.stage.underReview(open) : t.stage.reports(s.incidents.length) } },
-  { to: '/recovery', label: (t: Messages) => t.nav.recover, status: (s: Scenario, t: Messages) => { const pending = s.incidents.filter((i) => i.status === 'confirmed' || i.status === 'planned').length; return pending ? t.stage.awaitingDecision(pending) : t.stage.resolved(s.incidents.filter((i) => i.status === 'resolved').length) } },
+  { to: '/studio', label: (t: Messages) => t.nav.author, status: () => null },
+  { to: '/compile', label: (t: Messages) => t.nav.compile, status: (s: Scenario, t: Messages) => (!s.compilation ? t.stage.notCompiled : s.compilation.mode === 'shared' ? t.stage.sharedBaseline : null) },
+  { to: '/forensics', label: (t: Messages) => t.nav.detect, status: (s: Scenario, t: Messages) => { const open = s.incidents.filter((i) => i.status === 'uploaded' || i.status === 'investigating').length; return open ? t.stage.underReview(open) : null } },
+  { to: '/recovery', label: (t: Messages) => t.nav.recover, status: (s: Scenario, t: Messages) => { const pending = s.incidents.filter((i) => i.status === 'confirmed' || i.status === 'planned').length; return pending ? t.stage.awaitingDecision(pending) : null } },
 ] as const
 const navLink = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 border-transparent px-1 py-2.5 text-center text-xs text-ink-soft transition-colors hover:text-ink sm:items-start sm:px-3 sm:text-left sm:text-sm aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink'
 function StageNav({ scenario }: { scenario?: Scenario }) {
@@ -156,7 +155,7 @@ function StageNav({ scenario }: { scenario?: Scenario }) {
             {index > 0 && <span aria-hidden="true" className="hidden px-1 text-ink-soft sm:block">→</span>}
             <Link to={stage.to} activeOptions={{ includeSearch: false }} className={navLink}>
               <span className="flex items-baseline gap-1.5"><span className="font-mono text-[11px]">{index + 1}</span>{stage.label(t)}</span>
-              <span className="hidden max-w-full truncate text-[11px] font-normal text-ink-soft lg:block">{scenario ? stage.status(scenario, t) : '…'}</span>
+              {scenario && stage.status(scenario, t) && <span className="hidden max-w-full truncate text-[11px] font-normal text-ink-soft lg:block">{stage.status(scenario, t)}</span>}
             </Link>
           </li>
         ))}

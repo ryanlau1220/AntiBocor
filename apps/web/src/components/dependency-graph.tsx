@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { batchOf, paperName, reasonText, shortId, type Impact, type Scenario } from '@/lib/api'
+import { batchOf, paperName, reasonText, siteOf, type Impact, type Scenario } from '@/lib/api'
 
 /** Exposed scope → papers that carry it → batches → centres, from the manifest. Uncertain related papers hang off dashed edges. */
 export function DependencyGraph({ scenario, impact }: { scenario: Scenario; impact: Impact }) {
@@ -14,7 +14,8 @@ export function DependencyGraph({ scenario, impact }: { scenario: Scenario; impa
       const uncertain = new Map<string, string>()
       for (const entry of impact.related) for (const id of entry.form_ids) if (!affected.has(id) && !uncertain.has(id)) uncertain.set(id, reasonText[entry.reason])
       const label = { instance: 'Question', family: 'Family', batch: 'Batch', paper: 'Paper', storage_site: 'Storage site' }[impact.scope_type]
-      const elements: import('cytoscape').ElementDefinition[] = [{ data: { id: 'scope', label: `${label}\n${shortId(impact.scope_id)}` }, classes: 'scope' }]
+      const scopeName = { paper: paperName(scenario, impact.scope_id), batch: batchOf(scenario, impact.scope_id)?.name, storage_site: siteOf(scenario, impact.scope_id)?.name }[impact.scope_type as string]
+      const elements: import('cytoscape').ElementDefinition[] = [{ data: { id: 'scope', label: scopeName ? `${label}\n${scopeName}` : label }, classes: 'scope' }]
       for (const form of forms) {
         const reason = uncertain.get(form.id)
         const tone = affected.has(form.id) ? 'hit' : reason ? 'uncertain' : 'safe'
