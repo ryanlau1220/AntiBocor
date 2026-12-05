@@ -1,1 +1,155 @@
-[]
+[
+  {
+    "role": "audit",
+    "model": "qwen3:8b",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "contract": 4,
+    "inputHash": "aba5e4398bdad3b29cf02d580da165a39c01c58d01945420ee8b0f4c1845099f",
+    "createdAt": "2026-12-05T11:12:40.285Z",
+    "input": {
+      "version": 4,
+      "role": "audit",
+      "mandate": "Prioritize assessment integrity and structural comparability.",
+      "tool": "compilation and fairness review",
+      "facts": [
+        {
+          "id": "papers",
+          "label": "Independent examination variants",
+          "detail": "5 compiled forms under a shared blueprint."
+        },
+        {
+          "id": "fairness",
+          "label": "Structural assessment review",
+          "detail": "13 advisory flags; difficulty is not empirically calibrated."
+        }
+      ],
+      "allowed_actions": [
+        "review_flags",
+        "retain_blueprint"
+      ],
+      "instruction": "Select the most decision-relevant fact, supporting fact IDs, and the appropriate advisory action. Never assume authorization. Use only the provided facts and action IDs."
+    },
+    "review": {
+      "focus": "fairness",
+      "supporting": [
+        "fairness"
+      ],
+      "action": "review_flags"
+    }
+  },
+  {
+    "role": "forensics",
+    "model": "qwen3:8b",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "contract": 4,
+    "inputHash": "93768b4eba2006e4f4edc8cfae681bf386748d40feb459fb9773d16d5829020e",
+    "createdAt": "2026-12-05T11:12:49.446Z",
+    "input": {
+      "version": 4,
+      "role": "forensics",
+      "mandate": "Prioritize evidence-backed attribution and uncertainty.",
+      "tool": "forensic fusion report",
+      "facts": [
+        {
+          "id": "lead",
+          "label": "This exact question",
+          "detail": "Question 2 on the Selangor paper"
+        },
+        {
+          "id": "limits",
+          "label": "Attribution limits",
+          "detail": "0 contradictions reported. A content match does not identify a person."
+        }
+      ],
+      "allowed_actions": [
+        "confirm_scope",
+        "inspect_limits"
+      ],
+      "instruction": "Select the most decision-relevant fact, supporting fact IDs, and the appropriate advisory action. Never assume authorization. Use only the provided facts and action IDs."
+    },
+    "review": {
+      "focus": "lead",
+      "supporting": [
+        "lead",
+        "limits"
+      ],
+      "action": "inspect_limits"
+    }
+  },
+  {
+    "role": "impact",
+    "model": "qwen3:8b",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "contract": 4,
+    "inputHash": "b3825404159f0e51dddab96c0a94c511efa9055592d2c43da841c54d77227356",
+    "createdAt": "2026-12-05T11:12:58.507Z",
+    "input": {
+      "version": 4,
+      "role": "impact",
+      "mandate": "Prioritize candidate exposure and related risks.",
+      "tool": "impact preview",
+      "facts": [
+        {
+          "id": "affected",
+          "label": "1,640 potentially affected",
+          "detail": "2 centres depend on the selected exposure."
+        },
+        {
+          "id": "related",
+          "label": "Related exposure remains uncertain",
+          "detail": "760 candidates in related exposure; not counted as confirmed."
+        }
+      ],
+      "allowed_actions": [
+        "contain_scope",
+        "review_related"
+      ],
+      "instruction": "Select the most decision-relevant fact, supporting fact IDs, and the appropriate advisory action. Never assume authorization. Use only the provided facts and action IDs."
+    },
+    "review": {
+      "focus": "related",
+      "supporting": [
+        "related"
+      ],
+      "action": "review_related"
+    }
+  },
+  {
+    "role": "recovery",
+    "model": "qwen3:8b",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "contract": 4,
+    "inputHash": "71a7351c24ddf40b2c4f0034da045ffcbcf5a3acaa29917279b8575edbe4dffa",
+    "createdAt": "2026-12-05T11:13:07.478Z",
+    "input": {
+      "version": 4,
+      "role": "recovery",
+      "mandate": "Prioritize eligible reserves and operational constraints.",
+      "tool": "recovery options comparison",
+      "facts": [
+        {
+          "id": "reserve",
+          "label": "Independent reserve available",
+          "detail": "2 eligible independent reserves; 0 question families excluded; 1,640 candidates would sit a different paper."
+        },
+        {
+          "id": "logistics",
+          "label": "Human authorization required",
+          "detail": "Confirm separate protection, physical copies and delivery before activation."
+        }
+      ],
+      "allowed_actions": [
+        "review_reserve",
+        "confirm_logistics"
+      ],
+      "instruction": "Select the most decision-relevant fact, supporting fact IDs, and the appropriate advisory action. Never assume authorization. Use only the provided facts and action IDs."
+    },
+    "review": {
+      "focus": "reserve",
+      "supporting": [
+        "reserve"
+      ],
+      "action": "review_reserve"
+    }
+  }
+]
