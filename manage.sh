@@ -167,7 +167,7 @@ case "$command_name" in
     ;;
   test)
     need pnpm; start_db
-    api pytest -q "$@"
+    api pytest -q -n auto --dist worksteal "$@"
     web test
     ;;
   e2e) need pnpm; start_db; web exec playwright test "$@" ;;

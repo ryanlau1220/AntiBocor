@@ -36,7 +36,7 @@ The Compile page also lets you edit and check blueprint sections and explore hyp
 
 Every line runs from the repository root. Database vector caches reuse curriculum and question embeddings by model tag, model weights digest and text hash; replacing weights under the same tag creates a new cache entry. Generated artifacts are stored by content hash. Builds and tests run again each time; their results are not cached. Evaluations write timestamped output under `artifacts/evals/` by default, preserving checked-in historical reports; pass `--output PATH` to choose another destination.
 
-The database must be running (`./manage.sh db-up`). pytest creates and drops its own database for each session, and the browser tests recreate one per API port, so neither touches the app's data.
+The database must be running (`./manage.sh db-up`). `./manage.sh test` runs pytest in parallel (`-n auto`, one worker per core, each with its own temporary database that it creates and drops; extra pytest arguments such as `-n 4` or `-n 0` are appended), and the browser tests recreate one per API port, so neither touches the app's data.
 
 ```sh
 ./manage.sh test                # backend and frontend tests; isolated test database
