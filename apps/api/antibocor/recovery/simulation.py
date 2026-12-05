@@ -33,3 +33,21 @@ def assess(view: Compilation, scopes: Sequence[tuple[str, str]], existing_instan
             "excluded_instance_ids": result["excluded_instance_ids"], "compromised_reserve_ids": result["compromised_reserve_ids"],
             "eligible_reserve_ids": [f.id for f in reserves], "required_reserves": len(primary),
             "reserve_capacity_sufficient": len(reserves) >= len(primary) if primary else None}
+
+
+def recommend(result: dict, replacement: dict | None, max_shared_families: int) -> list[dict]:
+    """Plain suggestions from one simulation. They are never applied: reserves, inventory and overlap policy change only by an examiner's edit."""
+    tips = []
+    missing = result["required_reserves"] - len(result["eligible_reserve_ids"])
+    if result["reserve_capacity_sufficient"] is False:
+        tips.append({"kind": "reserves", "amount": missing, "text": f"{result['required_reserves']} papers need replacing but only {len(result['eligible_reserve_ids'])} reserves stay eligible. "
+                                                                    f"Seal at least {missing} more, in a store outside this scope."})
+    if result["compromised_reserve_ids"]:
+        tips.append({"kind": "reserves", "amount": len(result["compromised_reserve_ids"]), "text": f"{len(result['compromised_reserve_ids'])} sealed reserves hold exposed content and cannot be used."})
+    for shortage in (replacement or {}).get("shortages", []):
+        gap = max(1, shortage["needed"] - shortage["available"])
+        tips.append({"kind": "inventory", "amount": gap, "text": f"Author {gap} more independent families for {shortage['objective_id']} ({shortage['marks']} marks) before replacements can be compiled."})
+    if max_shared_families and len(result["affected_batch_ids"]) > 1:
+        tips.append({"kind": "overlap", "amount": max_shared_families, "text": f"This scope reaches {len(result['affected_batch_ids'])} batches while papers may share {max_shared_families} "
+                                                                                 "famil" + ("y" if max_shared_families == 1 else "ies") + ". Reducing sharing can limit exposure from a single family; it cannot contain a leak involving multiple papers."})
+    return tips

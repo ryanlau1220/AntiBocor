@@ -25,6 +25,7 @@ class CompileOptions(StrictModel):
     seed: int = Field(default=42, ge=0, le=2147483647)
     excluded_family_ids: list[str] = Field(default_factory=list, max_length=200)  # added to the confirmed exposures
     structural_balance: bool = False
+    deterministic_time_limit: float = Field(default=10, gt=0, le=60)  # CP-SAT work limit: papers found but not proven best are published as FEASIBLE; none found is solver_unknown
 
 
 @router.get("/api/scenarios/{scenario_id}/blueprint", response_model=Blueprint)
@@ -85,6 +86,7 @@ def compile_forms(options: CompileOptions):
         scenario_id = active_scenario(session)
         request = state.compile_inputs(session, scenario_id)
         request.mode, request.seed, request.structural_balance = options.mode, options.seed, options.structural_balance
+        request.deterministic_time_limit = options.deterministic_time_limit
         request.excluded_family_ids = sorted({*request.excluded_family_ids, *options.excluded_family_ids})
         check = _check(request, request.blueprint)
         if not check.feasible:

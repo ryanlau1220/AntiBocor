@@ -481,7 +481,11 @@ def compile_exam(request: CompileRequest, *, existing_forms: Sequence[ExamForm] 
     status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         code = "infeasible" if status == cp_model.INFEASIBLE else "solver_unknown"
-        raise CompilationError(code, f"Solver returned {solver.status_name(status)}; no forms were published. Check family availability and overlap limits.")
+        if status == cp_model.INFEASIBLE:
+            raise CompilationError(code, "The solver proved that no set of papers satisfies the blueprint, the overlap limits and the exclusions; no forms were published. "
+                                         "Check family availability and overlap limits.")
+        raise CompilationError(code, f"The solver found no papers within its search limit (deterministic time {request.deterministic_time_limit:g}, wall clock {WALL_CLOCK_LIMIT_SECONDS} s) "
+                                     "and could not prove that none exist; no forms were published. Raise the limit, or reduce the papers or the overlap demands.")
     compilation_id = f"comp-{uuid4().hex[:12]}"
     solved = [arrange([item for j, item in enumerate(items) if solver.value(x[f, j])], specs) for f in range(nforms)]
     # Output form i is built from solved form sources[i]: in shared mode every

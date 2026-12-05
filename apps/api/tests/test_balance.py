@@ -55,3 +55,14 @@ def test_a_balanced_replacement_is_compared_with_the_papers_in_use():
     assert runs[True].solver_settings.balance_terms > 0
     assert _flags(runs[True]) <= _flags(runs[False])
     assert {p.form_id for p in runs[True].fairness.papers} == {runs[True].forms[0].id, *(f.id for f in original.forms[1:])}
+
+
+def test_a_search_stopped_before_any_paper_is_solver_unknown_and_publishes_nothing(client):
+    summary = client.post("/api/scenarios", json={"name": "National", "preset": "national"}).json()
+    client.post(f"/api/scenarios/{summary['id']}/activate").raise_for_status()
+    response = client.post("/api/compile", json={"deterministic_time_limit": 0.001, "structural_balance": True})
+    detail = response.json()["detail"]
+    assert response.status_code == 422 and detail["code"] == "solver_unknown"
+    assert "search limit" in detail["message"] and "no forms were published" in detail["message"]
+    assert client.get("/api/scenario").json()["compilation"] is None
+    assert client.post("/api/compile", json={"deterministic_time_limit": 0}).status_code == 422

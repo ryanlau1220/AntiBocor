@@ -1,9 +1,9 @@
 """Bounded, non-mutating scenarios based on the active deployment."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field, model_validator
 
 from antibocor.api import state
@@ -12,7 +12,7 @@ from antibocor.api.contracts import ScopeKind
 from antibocor.persistence import repository
 from antibocor.persistence.db import Session
 from antibocor.recovery.recompile import plan_recompilation
-from antibocor.recovery.simulation import MAX_SITE_ANALYSIS, assess
+from antibocor.recovery.simulation import MAX_SITE_ANALYSIS, assess, recommend
 
 router = APIRouter(prefix="/api/resilience", tags=["resilience"])
 
@@ -22,9 +22,14 @@ class SimulationScope(Strict):
     id: str = Field(min_length=1, max_length=100)
 
 
+MAX_SCOPES = 10
+
+
 class SimulationRequest(Strict):
-    scopes: list[SimulationScope] = Field(min_length=1, max_length=10)
+    scopes: list[SimulationScope] = Field(min_length=1, max_length=MAX_SCOPES)
     check_replacement: bool = False
+    # The deployment version the caller based the request on; a newer one is rejected with 409 so a stale result is never produced.
+    expected_view_version: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def unique(self):
@@ -54,15 +59,34 @@ class Replacement(Strict):
     shortages: list[dict] = Field(default_factory=list)
 
 
+class SimulationBounds(Strict):
+    """What the result covers and where it stops."""
+    max_scopes: int
+    scopes_simulated: int
+    papers_in_use: int
+    batches: int
+    candidates: int
+    baseline_comparable_scope_types: list[str]
+
+
+class Recommendation(Strict):
+    """A suggestion derived from the result. Nothing is applied: policy, inventory and reserves change only when an examiner edits them."""
+    kind: Literal["reserves", "inventory", "overlap"]
+    amount: int
+    text: str
+
+
 class SimulationResult(Strict):
     scenario_id: str
     compilation_id: str
     view_version: int
+    bounds: SimulationBounds
     scopes: list[SimulationScope]
     current: SimulationImpact
     shared_baseline: SimulationImpact | None
     shared_baseline_reason: str | None
     replacement: Replacement | None
+    recommendations: list[Recommendation]
 
 
 class SiteResult(Strict):
@@ -78,6 +102,11 @@ class SiteAnalysis(Strict):
     complete: bool
     site_limit: int
     sites: list[SiteResult]
+
+
+def _reject_stale(expected: int | None, actual: int) -> None:
+    if expected is not None and expected != actual:
+        raise HTTPException(409, f"The deployments changed (version {actual}, not {expected}); run the simulation again.")
 
 
 def _snapshot(session):
@@ -98,6 +127,7 @@ def simulate(request: SimulationRequest):
     """
     with lock, Session() as session:
         scenario_id, view, current, exclusions, sittings = _snapshot(session)
+        _reject_stale(request.expected_view_version, current["version"])
         shared = repository.latest_compilation(session, scenario_id, "shared")
         inputs = state.compile_inputs(session, scenario_id, view) if request.check_replacement else None
     scopes = [(scope.type, scope.id) for scope in request.scopes]
@@ -122,15 +152,19 @@ def simulate(request: SimulationRequest):
     if inputs is not None:
         proposed = plan_recompilation(view, *scopes[0], inputs, also=scopes[1:])
         replacement = {"status": proposed["status"], "reason": proposed["reason"], "shortages": proposed.get("shortages", [])}
-    return {"scenario_id": scenario_id, "compilation_id": view.id, "view_version": current["version"], "scopes": request.scopes,
-            "current": current_result, "shared_baseline": baseline, "shared_baseline_reason": reason, "replacement": replacement}
+    bounds = {"max_scopes": MAX_SCOPES, "scopes_simulated": len(scopes), "papers_in_use": len(view.forms), "batches": len(view.batches),
+              "candidates": sum(batch.candidate_count for batch in view.batches), "baseline_comparable_scope_types": ["storage_site", "batch"]}
+    return {"scenario_id": scenario_id, "compilation_id": view.id, "view_version": current["version"], "bounds": bounds, "scopes": request.scopes,
+            "current": current_result, "shared_baseline": baseline, "shared_baseline_reason": reason, "replacement": replacement,
+            "recommendations": recommend(current_result, replacement, view.blueprint.max_shared_families)}
 
 
 @router.get("/sites", response_model=SiteAnalysis)
-def sites():
+def sites(expected_view_version: Annotated[int | None, Query(ge=0)] = None):
     """Assess every active storage site up to the stated bound; never claim a partial sample is exhaustive."""
     with lock, Session() as session:
         scenario_id, view, current, exclusions, sittings = _snapshot(session)
+        _reject_stale(expected_view_version, current["version"])
     used = {form.storage_site_id for form in view.forms}
     candidates = [site for site in view.storage_sites if site.id in used]
     complete = len(candidates) <= MAX_SITE_ANALYSIS
@@ -152,6 +186,7 @@ class Policy(Strict):
 class PolicyComparisonRequest(Strict):
     policies: list[Policy] = Field(min_length=1, max_length=3)
     seed: int = Field(default=42, ge=0, le=2147483647)
+    expected_generation: int | None = Field(default=None, ge=0)  # the scenario generation the caller saw; a different one is rejected with 409
     deterministic_time_limit: float = Field(default=1.0, ge=0.1, le=2.0, allow_inf_nan=False)
 
 
@@ -207,6 +242,8 @@ def compare_policies(comparison: PolicyComparisonRequest):
         scenario_id = active_scenario(session)
         request = state.compile_inputs(session, scenario_id)
         generation = repository.scenario(session, scenario_id)["generation"]
+    if comparison.expected_generation is not None and comparison.expected_generation != generation:
+        raise HTTPException(409, f"The scenario changed (generation {generation}, not {comparison.expected_generation}); compare again.")
     if len(request.batches) > 20:
         raise HTTPException(422, "Policy comparison is limited to 20 batches per scenario.")
     results = []

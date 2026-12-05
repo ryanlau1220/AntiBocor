@@ -26,16 +26,16 @@ import { useLocalAi } from '@/lib/local-ai/store'
 
 export const Route = createFileRoute('/studio')({
   component: Studio,
-  validateSearch: (search: Record<string, unknown>): { objective: string | undefined; incident?: string } => ({ objective: typeof search.objective === 'string' ? search.objective : undefined, incident: typeof search.incident === 'string' ? search.incident : undefined }),
+  validateSearch: (search: Record<string, unknown>): { objective: string | undefined; incident?: string; format?: 'numeric' | 'multiple_choice' } => ({ format: search.format === 'numeric' || search.format === 'multiple_choice' ? search.format : undefined, objective: typeof search.objective === 'string' ? search.objective : undefined, incident: typeof search.incident === 'string' ? search.incident : undefined }),
 })
 
 function Studio() {
   const t = useT()
   const { data } = useScenario()
-  const { objective: requested, incident } = Route.useSearch()
+  const { objective: requested, incident, format: requestedFormat } = Route.useSearch()
   const [selected, setSelected] = useState<string | undefined>(requested)
   const [sourceId, setSourceId] = useState<string>()
-  const [format, setFormat] = useState<'numeric' | 'multiple_choice'>('numeric')
+  const [format, setFormat] = useState<'numeric' | 'multiple_choice'>(requestedFormat ?? 'numeric')
   const [brief, setBrief] = useState('')
   const [runtime, setRuntime] = useState<'ollama' | 'browser'>('ollama')
   const [browserRun, setBrowserRun] = useState<{ running: boolean; stage: string; error: string | null }>({ running: false, stage: '', error: null })

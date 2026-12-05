@@ -989,6 +989,10 @@ export type CompileOptions = {
      * Structural Balance
      */
     structural_balance?: boolean;
+    /**
+     * Deterministic Time Limit
+     */
+    deterministic_time_limit?: number;
 };
 
 /**
@@ -3527,6 +3531,10 @@ export type PolicyComparisonRequest = {
      */
     seed?: number;
     /**
+     * Expected Generation
+     */
+    expected_generation?: number | null;
+    /**
      * Deterministic Time Limit
      */
     deterministic_time_limit?: number;
@@ -3906,6 +3914,26 @@ export type ReasoningMessage = {
      */
     subagentRunId?: string | null;
     [key: string]: unknown;
+};
+
+/**
+ * Recommendation
+ *
+ * A suggestion derived from the result. Nothing is applied: policy, inventory and reserves change only when an examiner edits them.
+ */
+export type Recommendation = {
+    /**
+     * Kind
+     */
+    kind: 'reserves' | 'inventory' | 'overlap';
+    /**
+     * Amount
+     */
+    amount: number;
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -4820,6 +4848,38 @@ export type Shortage = {
 };
 
 /**
+ * SimulationBounds
+ *
+ * What the result covers and where it stops.
+ */
+export type SimulationBounds = {
+    /**
+     * Max Scopes
+     */
+    max_scopes: number;
+    /**
+     * Scopes Simulated
+     */
+    scopes_simulated: number;
+    /**
+     * Papers In Use
+     */
+    papers_in_use: number;
+    /**
+     * Batches
+     */
+    batches: number;
+    /**
+     * Candidates
+     */
+    candidates: number;
+    /**
+     * Baseline Comparable Scope Types
+     */
+    baseline_comparable_scope_types: Array<string>;
+};
+
+/**
  * SimulationImpact
  */
 export type SimulationImpact = {
@@ -4885,6 +4945,10 @@ export type SimulationRequest = {
      * Check Replacement
      */
     check_replacement?: boolean;
+    /**
+     * Expected View Version
+     */
+    expected_view_version?: number | null;
 };
 
 /**
@@ -4903,6 +4967,7 @@ export type SimulationResult = {
      * View Version
      */
     view_version: number;
+    bounds: SimulationBounds;
     /**
      * Scopes
      */
@@ -4914,6 +4979,10 @@ export type SimulationResult = {
      */
     shared_baseline_reason: string | null;
     replacement: Replacement | null;
+    /**
+     * Recommendations
+     */
+    recommendations: Array<Recommendation>;
 };
 
 /**
@@ -6830,9 +6899,23 @@ export type SimulateApiResilienceSimulatePostResponse = SimulateApiResilienceSim
 export type SitesApiResilienceSitesGetData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Expected View Version
+         */
+        expected_view_version?: number | null;
+    };
     url: '/api/resilience/sites';
 };
+
+export type SitesApiResilienceSitesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SitesApiResilienceSitesGetError = SitesApiResilienceSitesGetErrors[keyof SitesApiResilienceSitesGetErrors];
 
 export type SitesApiResilienceSitesGetResponses = {
     /**

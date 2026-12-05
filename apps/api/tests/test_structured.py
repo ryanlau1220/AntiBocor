@@ -125,3 +125,22 @@ def test_api_serves_structured_papers_with_answers_only_in_the_marking_scheme(cl
         assert ("Jawapan / Answer:" in text) == (kind == "marking-scheme")
     report = client.get(f"/api/forms/{form['id']}/validation-report").json()
     assert report["checks"] if "checks" in report else report
+
+
+def test_forensics_and_recovery_work_on_a_structured_question(client):
+    from tests.test_forensic_evidence import run, stored, upload
+    summary = client.post("/api/scenarios", json={"name": "Structured", "preset": "structured"}).json()
+    client.post(f"/api/scenarios/{summary['id']}/activate").raise_for_status()
+    compilation = client.post("/api/compile", json={}).json()
+    form = compilation["forms"][0]
+    leaked = next(i for i in form["instances"] if i["kind"] == "structured")
+    # A forwarded message that retypes the whole question: context, table values and every part.
+    incident = upload(client, leaked["stem"]["en"])
+    assert run(client, incident["id"])[-1]["type"] == "RUN_FINISHED"
+    assert stored(client, incident["id"])["report"]["fusion"]["lead"] == {"type": "instance", "id": leaked["id"]}
+    client.post(f"/api/incidents/{incident['id']}/confirm", json={"scope": "family", "target_id": leaked["family_id"]}).raise_for_status()
+    plan = client.post(f"/api/incidents/{incident['id']}/recompile", json={}).json()
+    assert plan["status"] in {"recompilation_available", "intervention_required"}
+    if plan["status"] == "recompilation_available":
+        replaced = [i for f in plan["replacement_compilation"]["forms"] for i in f["instances"]]
+        assert all(i["family_id"] != leaked["family_id"] for i in replaced)

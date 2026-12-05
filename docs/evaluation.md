@@ -268,6 +268,42 @@ The failures are semantic, not just slow: the relation omitted the answer variab
 
 Honest state: the deterministic gates (all 21 regression cases in `evals/studio_gates.py`) pass, and the fake-Ollama e2e demonstrates the full author → approve → compile loop, but **no real local model has yet produced an approvable family on this machine**. The pre-switch screening rule in `decisions.md` (qwen2.5:7b, gemma3:4b, llama3.1:8b on the 16 dev cases) remains the next measured step; on this evidence, prompt-side normalisation for the relation/steps gates is at least as promising a lever as the model choice. Do not present the Studio as producing validated families from live inference until a run passes.
 
+## Compiler realism (`evals/compiler_balance.py`, `evals/compiler_scale_api.py`), 5 December 2026
+
+Measured at load average 4–9 (six agents shared the 16-thread CPU), so wall times are inflated and vary; CP-SAT deterministic times do not. Synthetic scenarios and fixtures only. Reports are in the gitignored `artifacts/evals/`; the figures below are copied from them.
+
+**Structural balance against the original objective** (seed 42, one worker, deterministic limit 10, same request apart from `structural_balance`):
+
+| Scenario | Objective | Status | Wall (solver) | Deterministic | Flags |
+|---|---|---|---|---|---|
+| quick, original | exposure, kinds | OPTIMAL | 1.1 s (0.4) | 0.16 | 13 (kind 4, operations 4, shown values 3, answer magnitude 2) |
+| quick, balanced | + 16 spreads | FEASIBLE, stopped at the limit (objective 15) | 7.6 s (7.0) | 10.0 | 9 (kind 4, operations 3, answer magnitude 2) |
+| booklet, original | | OPTIMAL | 2.2 s (0.5) | 0.10 | 6 |
+| booklet, balanced | | OPTIMAL (objective 6, bound 6) | 2.6 s (0.9) | 0.19 | 1 |
+| structured, original | | OPTIMAL | 1.5 s (0.2) | 0.09 | 11 |
+| structured, balanced | | OPTIMAL (objective 15, bound 15) | 2.4 s (1.2) | 0.60 | 5 |
+
+The balance tier lowered the flags in all three scenarios (13→9, 6→1, 11→5) and never changed the exposure part of the objective (0 in each; asserted in `tests/test_balance.py`). On the quick fixture it is not proven optimal within the limit, so 9 flags is the best found, not a bound. Through the API (below) the state preset (6 papers) shows no flag change from balance (13 and 13; FEASIBLE with bound 11 against objective 22), and the 12-paper national preset stays FEASIBLE either way (14 flags both). Flags remain a structural comparison, not a difficulty or equivalence measure.
+
+**API-level compile (solve, six PDFs per three papers, storage, response) per scenario,** original objective then balanced (HTTP seconds; solver seconds in brackets):
+
+| Scenario | Papers × questions | Original | Balanced | Paper PDF |
+|---|---|---|---|---|
+| quick | 5 × 4 | 2.8 s (0.6, OPTIMAL) | 18.3 s (15.9, FEASIBLE) | 2 pages |
+| booklet | 3 × 20 | 19.0 s (1.7, OPTIMAL) | 12.8 s (2.0, OPTIMAL) | 6 pages |
+| structured | 3 × 7 (3 structured) | 4.8 s (0.3, OPTIMAL) | 6.8 s (1.4, OPTIMAL) | 4 pages |
+| state | 6 × 4 | 2.9 s (0.8, OPTIMAL) | 15.6 s (13.1, FEASIBLE) | 2 pages |
+| national | 12 × 4 | 29.6 s (26.0, FEASIBLE, bound 0) | 43.4 s (39.8, FEASIBLE) | 2 pages |
+| generated, 24 batches | | refused in 0.9 s: 26 families needed per objective, 6 usable | same | |
+
+Once compiled, `GET /api/scenario` (the whole workspace payload the UI reads) took 0.16–0.5 s for 104–277 kB; one paper PDF fetch 0.01–0.05 s; a validation report 0.04–0.26 s; the print package 0.07–0.38 s. The booklet's 12.8–19 s HTTP time with 1.7–2.0 s of solving is mostly PDF generation and persistence under load (six Typst renders), which is serial in one process and not changed in this sprint. In the browser (Playwright, production build, same shared CPU), clicking Compile on the 20-question booklet to three papers on screen took 6.9 s, and a reload of the compile page with those papers took 1.9 s; the specs record these as annotations without a pass or fail budget.
+
+A search that finds no papers within its limit returns `solver_unknown` (HTTP 422, nothing published); `deterministic_time_limit` is a compile option (at most 60). At 0.001 units the national preset gives `solver_unknown`. The solver proves neither optimality nor infeasibility for the 12-paper national compile at the default limit.
+
+**Inventory plan** (`POST /api/inventory-plan`, 5 deterministic seconds per variant): quick needs 5 families per objective and has 6 (solver OPTIMAL in 1.2 s); the booklet needs 15 and has 15 (OPTIMAL, 0.9 s), so it has no spare; the national preset needs 12 independent families per objective without sharing and has 6 (24 missing, solver `infeasible`), and with one shared family allowed the lower bound is met and the solver found papers for all 12 (FEASIBLE, not proven best, 8.6 s). That national result is feasibility with the demonstration inventory under a policy that lets papers share a family; the 60,000 candidates are not isolated from one another.
+
+Recovery replacement replay is deferred; a stored original compilation replays exactly with or without the balance tier (`tests/test_balance.py`).
+
 ## Not yet measured
 
 Real photographs and real social-media captures, stacked fractions and handwriting in evidence, other OCR engines, BGE-M3 retrieval quality beyond these 39 cases and the four DSKP queries above, timings on an unshared CPU, larger vision models or a vision model with a working thinking switch, clean-machine setup, Studio authoring on an imported DSKP source, local models larger than 8B, the Ollama server's own network connections (the local-first benchmark sees only its own process), and examiner review of the seed families.

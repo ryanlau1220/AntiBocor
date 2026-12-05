@@ -1028,6 +1028,25 @@
         "summary": "Sites",
         "description": "Assess every active storage site up to the stated bound; never claim a partial sample is exhaustive.",
         "operationId": "sites_api_resilience_sites_get",
+        "parameters": [
+          {
+            "name": "expected_view_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected View Version"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1035,6 +1054,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SiteAnalysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4765,6 +4794,13 @@
             "type": "boolean",
             "title": "Structural Balance",
             "default": false
+          },
+          "deterministic_time_limit": {
+            "type": "number",
+            "maximum": 60.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Deterministic Time Limit",
+            "default": 10
           }
         },
         "additionalProperties": false,
@@ -9170,6 +9206,18 @@
             "title": "Seed",
             "default": 42
           },
+          "expected_generation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Generation"
+          },
           "deterministic_time_limit": {
             "type": "number",
             "maximum": 2.0,
@@ -9932,6 +9980,36 @@
         ],
         "title": "ReasoningMessage",
         "description": "A reasoning message containing the agent's internal reasoning process."
+      },
+      "Recommendation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reserves",
+              "inventory",
+              "overlap"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "text"
+        ],
+        "title": "Recommendation",
+        "description": "A suggestion derived from the result. Nothing is applied: policy, inventory and reserves change only when an examiner edits them."
       },
       "RecompileRequest": {
         "properties": {
@@ -11646,6 +11724,49 @@
         ],
         "title": "Shortage"
       },
+      "SimulationBounds": {
+        "properties": {
+          "max_scopes": {
+            "type": "integer",
+            "title": "Max Scopes"
+          },
+          "scopes_simulated": {
+            "type": "integer",
+            "title": "Scopes Simulated"
+          },
+          "papers_in_use": {
+            "type": "integer",
+            "title": "Papers In Use"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "baseline_comparable_scope_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Baseline Comparable Scope Types"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_scopes",
+          "scopes_simulated",
+          "papers_in_use",
+          "batches",
+          "candidates",
+          "baseline_comparable_scope_types"
+        ],
+        "title": "SimulationBounds",
+        "description": "What the result covers and where it stops."
+      },
       "SimulationImpact": {
         "properties": {
           "affected_form_ids": {
@@ -11755,6 +11876,18 @@
             "type": "boolean",
             "title": "Check Replacement",
             "default": false
+          },
+          "expected_view_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected View Version"
           }
         },
         "additionalProperties": false,
@@ -11777,6 +11910,9 @@
           "view_version": {
             "type": "integer",
             "title": "View Version"
+          },
+          "bounds": {
+            "$ref": "#/components/schemas/SimulationBounds"
           },
           "scopes": {
             "items": {
@@ -11818,6 +11954,13 @@
                 "type": "null"
               }
             ]
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "title": "Recommendations"
           }
         },
         "additionalProperties": false,
@@ -11826,11 +11969,13 @@
           "scenario_id",
           "compilation_id",
           "view_version",
+          "bounds",
           "scopes",
           "current",
           "shared_baseline",
           "shared_baseline_reason",
-          "replacement"
+          "replacement",
+          "recommendations"
         ],
         "title": "SimulationResult"
       },

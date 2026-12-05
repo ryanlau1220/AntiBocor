@@ -5,6 +5,7 @@ import { useState } from 'react'
 import type { Blueprint, BlueprintCheck, BlueprintIssue, ReplayReport } from '@/client'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { BlueprintEditor } from '@/components/blueprint-editor'
+import { InventoryPlanPanel } from '@/components/inventory-plan'
 import { ResilienceLab } from '@/components/resilience-lab'
 import { PrintRoom, PrintSummary } from '@/components/print-room'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +34,7 @@ function CompilePage() {
 function CompileWorkspace({ data }: { data: Scenario }) {
   const t = useT()
   const r = t.compileRoute
-  const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42 })
+  const [options, setOptions] = useState({ mode: 'isolated' as Compilation['mode'], seed: 42, structural_balance: false })
   // Edits to the blueprint policy; unedited fields show the latest blueprint version.
   const [policy, setPolicy] = useState<Partial<Record<PolicyKey, number>>>({})
   const savePolicy = useAction<Blueprint>()
@@ -95,6 +96,7 @@ function CompileWorkspace({ data }: { data: Scenario }) {
               <Label htmlFor="seed" className="text-xs">{r.seed}</Label>
               <Input id="seed" type="number" min={0} value={options.seed} onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })} />
             </div>
+            <label className="mb-3 flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={options.structural_balance} onChange={(e) => setOptions({ ...options, structural_balance: e.target.checked })} /><span>{r.structuralBalance}</span></label>
             {edited && (
               <div className="mb-3 rounded border px-3 py-2" role="status">
                 <p className="eyebrow">{t.printRoom.feasibility}</p>
@@ -109,12 +111,13 @@ function CompileWorkspace({ data }: { data: Scenario }) {
             {c && <a href="#resilience-lab" className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">{t.resilience.title} <span aria-hidden="true">↓</span></a>}
             {c && (
               <div className="mt-3 space-y-2">
-                <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{r.solver(c.solver_status, c.solver_seconds.toFixed(2), nf.format(c.solver_objective), c.solver_settings.workers, c.solver_version, c.seed)}</p>
+                <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{r.solver(c.solver_status, c.solver_seconds.toFixed(2), nf.format(c.solver_objective), c.solver_settings.workers, c.solver_version, c.seed)}{c.solver_best_bound != null && ` · ${r.bound(nf.format(c.solver_best_bound))}`}{c.solver_settings.structural_balance && c.solver_balance_cost != null && ` · ${r.balanceCost(nf.format(c.solver_balance_cost))}`}</p>
                 <ReplayBadge compilation={c} />
                 <Button asChild variant="outline" size="sm" className="w-full"><a href={`/api/compilations/${c.id}/package`}><FileArchive /> {r.download}</a></Button>
               </div>
             )}
           </div>
+          <InventoryPlanPanel scenario={data} />
           <div className="rounded-lg border bg-card p-5"><BlueprintEditor key={`${data.scenario.id}-${data.blueprint.version}`} scenario={data} /></div>
           {compile.isError && (
             <div role="alert" className="rounded-lg border border-compromise/40 bg-compromise-soft p-4 text-sm text-compromise">

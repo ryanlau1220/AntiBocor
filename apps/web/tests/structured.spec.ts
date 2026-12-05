@@ -1,0 +1,26 @@
+import { expect, test } from '@playwright/test'
+import { API } from './env'
+
+test('plan the inventory, compile structured questions with balance, and read the table and chart', async ({ page, request }) => {
+  await page.goto('/compile')
+  await page.getByLabel('New scenario').selectOption('structured')
+  await expect.poll(async () => (await (await request.get(`${API}/scenario`)).json()).scenario.preset).toBe('structured')
+  const plan = page.getByLabel('Stored policy')
+  await expect(plan.getByRole('row', { name: /Speed, distance and time · structured/ })).toContainText('3')
+  await expect(plan).toContainText('Lower bound met; this does not prove the papers compile.')
+  await expect(plan).toContainText('Solver not run')
+  await page.getByLabel('Shared families', { exact: true }).fill('1')
+  await page.getByRole('button', { name: 'Compare this policy' }).click()
+  await expect(page.getByLabel('Compared policy 1')).toContainText('1 shared families')
+  await expect(page.getByLabel('Compared policy 1')).toContainText('not isolated')
+  await page.getByRole('button', { name: 'Run solver check' }).click()
+  await expect(page.getByLabel('Stored policy')).toContainText(/Solver (found|proved)/, { timeout: 60000 })
+  await page.getByLabel('Balance structure within each objective, after minimising exposure').check()
+  await page.getByRole('button', { name: 'Compile papers', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Paper PDF' })).toHaveCount(3, { timeout: 120000 })
+  const state = await (await request.get(`${API}/scenario`)).json()
+  expect(state.compilation.solver_settings.structural_balance).toBe(true)
+  expect(state.compilation.forms.every((form: { instances: { kind: string }[]; total_marks: number }) => form.instances.filter((i) => i.kind === 'structured').length === 3 && form.total_marks === 29)).toBe(true)
+  await expect(page.getByRole('img', { name: /Carta palang/ }).first()).toBeVisible()
+  await expect(page.getByRole('table').first()).toBeVisible()
+})
