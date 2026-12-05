@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ARTIFACT } from '@/lib/local-ai/artifact'
 import prepared from './incident-prepared.json'
-import { buildRoles, coordinate, hashInput, PROMPT_CONTRACT_VERSION, preparedReview, reviewInput, ROLES, ROLE_IDS, validateReview, type PreparedEntry, type Role } from './incident-agents'
+import { buildRoles, cachedReview, coordinate, hashInput, PROMPT_CONTRACT_VERSION, preparedReview, reviewInput, ROLES, ROLE_IDS, validateReview, type PreparedEntry, type Role } from './incident-agents'
 
 const entries = prepared as PreparedEntry[]
 const roleOf = (entry: PreparedEntry): Role => ({ id: entry.role, ...ROLES[entry.role], facts: entry.input.facts })
@@ -37,5 +38,32 @@ describe('prepared reviews', () => {
   it('are applied by the coordinator only to specialists with facts', async () => {
     const facts = Object.fromEntries(ROLE_IDS.map(id => [id, id === 'audit' ? entries.find(e => e.role === id)!.input.facts : []])) as Parameters<typeof buildRoles>[0]
     expect(Object.keys(await coordinate(buildRoles(facts)))).toEqual(['audit'])
+  })
+})
+
+describe('cached reviews', () => {
+  const store = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) })
+  afterEach(() => store.clear())
+  const role = roleOf(entries[0])
+  const live = { focus: role.facts[0].id, supporting: [role.facts[0].id], action: role.allowed[0], source: 'live-ai', model: ARTIFACT.id }
+  const keyOf = async (r: Role) => `antibocor:incident-review:v${PROMPT_CONTRACT_VERSION}:${ARTIFACT.revision}:${await hashInput(reviewInput(r))}`
+  it('return a stored live review as cached AI for the exact input', async () => {
+    store.set(await keyOf(role), JSON.stringify(live))
+    expect(await cachedReview(role)).toMatchObject({ focus: live.focus, source: 'cached-ai', model: ARTIFACT.id })
+  })
+  it('are not reused when any fact changes', async () => {
+    store.set(await keyOf(role), JSON.stringify(live))
+    expect(await cachedReview({ ...role, facts: role.facts.map((f, i) => i ? f : { ...f, detail: f.detail + ' ' }) })).toBeNull()
+  })
+  it('are not reused from another model, or when the stored review is no longer valid', async () => {
+    store.set(await keyOf(role), JSON.stringify({ ...live, model: 'other-model' }))
+    expect(await cachedReview(role)).toBeNull()
+    store.set(await keyOf(role), JSON.stringify({ ...live, action: 'invented_action' }))
+    expect(await cachedReview(role)).toBeNull()
+  })
+  it('never promote a test fixture to cached AI', async () => {
+    store.set(await keyOf(role), JSON.stringify({ ...live, source: 'test-fixture' }))
+    expect(await cachedReview(role)).toBeNull()
   })
 })
