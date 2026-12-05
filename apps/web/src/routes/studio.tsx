@@ -107,6 +107,7 @@ function Studio() {
   return (
     <>
       <PageTitle icon={stageIcons.author} title={t.pages.studio} />
+      <p className="-mt-4 mb-6 max-w-3xl text-sm text-ink-soft">{s.ownership}</p>
       <RecoveryReturn incident={incident} />
       <div aria-label={s.objectives} className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4 xl:gap-x-6">
         {data.objectives.map((objective) => (
@@ -117,9 +118,9 @@ function Studio() {
         <SplitPane label={t.split.studio} columns={hasEvidence ? 'minmax(0,0.95fr) minmax(0,1.25fr) minmax(0,0.9fr)' : 'minmax(0,1fr) minmax(0,1.3fr)'} panes={[
           { id: 'sources', title: s.curriculum, content: (
             <section className="space-y-4" aria-label={s.curriculumSources}>
+              <FamilyLibrary objectiveId={focus} />
               <SourcePanel scenario={data} />
               <SourceMapping sourceId={source} objectiveId={focus} />
-              <FamilyLibrary objectiveId={focus} />
             </section>
           ) },
           { id: 'draft', title: s.desk, content: (

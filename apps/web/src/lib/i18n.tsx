@@ -115,9 +115,15 @@ const en = {
     apiDown: 'The local API is not reachable.',
     apiDownDetail: 'Start the API on 127.0.0.1:8000, then try again.',
   },
+  landing: {
+    eyebrow: 'Flagship experience · Synthetic scenario',
+    title: 'A local leak need not become a national crisis.',
+    body: 'Examiners own the question families. AI investigates the leak, code verifies the exposure, and you authorize a targeted recovery.',
+    launch: 'Launch Incident Command',
+  },
   pages: {
     controlRoom: 'Control room',
-    studio: 'Assessment studio',
+    studio: 'Examiner question families',
     compile: 'Compile papers',
     forensics: 'Forensics',
     recovery: 'Recovery',
@@ -575,9 +581,15 @@ const ms: Messages = {
     apiDown: 'API setempat tidak dapat dihubungi.',
     apiDownDetail: 'Mulakan API pada 127.0.0.1:8000, kemudian cuba lagi.',
   },
+  landing: {
+    eyebrow: 'Pengalaman utama · Senario sintetik',
+    title: 'Kebocoran setempat tidak semestinya menjadi krisis nasional.',
+    body: 'Pemeriksa memiliki keluarga soalan. AI menyiasat kebocoran, kod mengesahkan pendedahan, dan anda meluluskan pemulihan bersasar.',
+    launch: 'Lancarkan Komando Insiden',
+  },
   pages: {
     controlRoom: 'Bilik kawalan',
-    studio: 'Studio penilaian',
+    studio: 'Keluarga soalan pemeriksa',
     compile: 'Susun kertas',
     forensics: 'Forensik',
     recovery: 'Pemulihan',
