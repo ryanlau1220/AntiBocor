@@ -1,12 +1,14 @@
-import { LockKeyhole, Plus, Trash2, Upload } from 'lucide-react'
+import { FileSpreadsheet, LockKeyhole, Plus, Trash2, Upload } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { Batch, Centre, CsvError, Network, NetworkPreview, StorageSite } from '@/client'
 import { DataTable, DocumentSheet, StatusStamp } from '@/components/paper'
+import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useT } from '@/lib/i18n'
+import { sampleFile } from '@/lib/samples'
 import { cn } from '@/lib/utils'
 
 /** The editable network: sites, the batches each vault holds, and the centres sitting each batch. */
@@ -313,6 +315,7 @@ type CsvProps = {
 
 /** Import a network from CSV: nothing changes until the preview is applied. */
 export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
+  const t = useT()
   const inputId = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState('')
@@ -347,7 +350,7 @@ export function NetworkCsvImport({ scenarioId, onApply, disabled }: CsvProps) {
   return (
     <DocumentSheet
       title="Import from CSV"
-      folio={<a className="underline" href="/api/network-csv/sample" download>Download sample CSV</a>}
+      folio={<SampleButton label={t.sample.network} icon={FileSpreadsheet} disabled={disabled} onClick={async () => previewFile(await sampleFile('/api/network-csv/sample'))} />}
     >
       <div className="px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">

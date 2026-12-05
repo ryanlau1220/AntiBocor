@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CircleCheck, Download, CircleHelp, FileText, Plus, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CalendarClock, CircleCheck, Download, CircleHelp, FileText, Plus, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AssumptionChecklist } from '@/components/assumptions'
@@ -15,11 +15,12 @@ import { Containment, NetworkMap } from '@/components/network'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { RecoverIcon, stageIcons } from '@/components/icons'
 import { DocumentSheet, Rule, StatusStamp } from '@/components/paper'
+import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { api, batchOf, nf, paperName, reasonText, scopeLabel, siteOf, useScenario, type Incident, type Plan, type Related, type Scenario } from '@/lib/api'
 import { missing, unconfirmed, type Assumptions } from '@/lib/assumptions'
 import { mytSitting } from '@/lib/recovery'
-import { formatMyt } from '@/lib/time'
+import { formatMyt, sampleResit } from '@/lib/time'
 import { reservesNeeded, toggleReserve } from '@/lib/reserves'
 import { itemLabel } from '@/lib/scope'
 import { useT } from '@/lib/i18n'
@@ -234,6 +235,7 @@ const variants = {
 } as const
 
 function ReplacementOption({ incident, scenario, variant }: { incident: Incident; scenario: Scenario; variant: keyof typeof variants }) {
+  const t = useT()
   const text = variants[variant]
   const sitting = text.field !== null
   const refresh = useRefresh()
@@ -253,6 +255,7 @@ function ReplacementOption({ incident, scenario, variant }: { incident: Incident
       <p className="font-display text-xl text-ink">{text.title}</p>
       {!plan && <>
         {sitting && <div className="mt-4 grid gap-3">
+          <div><SampleButton label={t.sample.sitting} icon={CalendarClock} disabled={!scenario.compilation} onClick={() => { const resit = sampleResit(scenario.compilation!.blueprint.sitting.ends_at); setResitStart(resit.start); setResitEnd(resit.end) }} /></div>
           <label className="grid gap-1 text-sm">{text.field} paper code<input className="h-9 rounded-md border bg-background px-3" value={resitCode} onChange={(e) => setResitCode(e.target.value)} /></label>
           <label className="grid gap-1 text-sm">{text.field} start (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitStart} onChange={(e) => setResitStart(e.target.value)} /></label>
           <label className="grid gap-1 text-sm">{text.field} end (Malaysia time)<input type="datetime-local" className="h-9 rounded-md border bg-background px-3" value={resitEnd} onChange={(e) => setResitEnd(e.target.value)} /></label>

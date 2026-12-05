@@ -16,7 +16,8 @@ test('compile, trace a cropped photo to its vault, confirm and activate a sealed
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
 
   await page.getByRole('link', { name: /Detect/ }).click()
-  await page.getByRole('button', { name: 'Cropped question, code cut off' }).click()
+  await page.getByRole('button', { name: 'Use sample leaked photo' }).click()
+  await page.getByRole('button', { name: 'Analyse evidence' }).click()
   await expect(page.getByText('Save forensic report')).toBeVisible({ timeout: 90000 })
   await expect(page.getByText(/Lead: question/)).toBeVisible({ timeout: 20000 })
   await expect(page.getByText('Submitted before the sitting')).toBeVisible()

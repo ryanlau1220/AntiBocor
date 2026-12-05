@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMyt } from './time'
+import { formatMyt, sampleResit } from './time'
 
 describe('formatMyt', () => {
   it('shows Malaysia time whatever the device zone', () => {
@@ -10,5 +10,10 @@ describe('formatMyt', () => {
   })
   it('uses the Malay locale on request', () => {
     expect(formatMyt('2026-12-04T04:00:00Z', 'ms')).toMatch(/MYT$/)
+  })
+})
+describe('sampleResit', () => {
+  it('starts a week after the sitting ends and runs three hours in Malaysia time', () => {
+    expect(sampleResit('2026-12-21T10:30:00+08:00')).toEqual({ start: '2026-12-28T10:30', end: '2026-12-28T13:30' })
   })
 })

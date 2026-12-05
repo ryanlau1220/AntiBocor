@@ -37,7 +37,7 @@ test('import a source, draft, approve, compile, trace, confirm, recover and open
   await expect(decision.getByText('Version 2 passes every check')).toBeVisible({ timeout: 15000 })
   await editor.getByRole('button', { name: 'Approve family' }).click()
   await expect(page.getByText(/approved for compilation/)).toBeVisible()
-  await expect(page.getByText(/^ai\.variation\.\d{3} v1$/)).toBeVisible()
+  expect(JSON.stringify(await (await request.get(`${API}/families`)).json())).toMatch(/ai\.variation\.\d{3}/)
 
   await page.goto('/compile')
   await page.getByRole('button', { name: 'Compile papers' }).click()

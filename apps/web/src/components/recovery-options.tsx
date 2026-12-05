@@ -1,10 +1,12 @@
-import { Scale } from 'lucide-react'
+import { Scale, Timer } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DocumentSheet, Empty, StatusStamp } from '@/components/paper'
+import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { api, nf, type Incident, type RecoveryOption, type RecoveryOptions } from '@/lib/api'
 import { assumptionLabels } from '@/lib/assumptions'
+import { useT } from '@/lib/i18n'
 import { timingSourceLabel } from '@/lib/recovery'
 import { formatMyt } from '@/lib/time'
 
@@ -22,6 +24,7 @@ function when(timing: RecoveryOption['timings'][number]) {
 
 /** REC-02: reserve, fresh compilation and reschedule side by side for one not-yet-sat incident. Nothing is saved or applied. */
 export function RecoveryComparison({ incident }: { incident: Incident }) {
+  const t = useT()
   const [reserveLead, setReserveLead] = useState('')
   const [replacementLead, setReplacementLead] = useState('')
   const [result, setResult] = useState<RecoveryOptions | null>(null)
@@ -49,6 +52,7 @@ export function RecoveryComparison({ incident }: { incident: Incident }) {
         <div className="flex flex-wrap items-end gap-4">
           {input('Reserve delivery lead time (hours)', reserveLead, setReserveLead)}
           {input('Printing and delivery lead time (hours)', replacementLead, setReplacementLead)}
+          <SampleButton label={t.sample.leadTimes} icon={Timer} onClick={() => { setReserveLead('6'); setReplacementLead('48'); setResult(null) }} />
           <Button variant="outline" disabled={busy} onClick={() => void compare()}><Scale aria-hidden="true" /> Compare options</Button>
         </div>
         {result && <>

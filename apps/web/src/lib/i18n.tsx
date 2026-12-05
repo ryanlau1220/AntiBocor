@@ -398,8 +398,6 @@ const en = {
     selectFinding: 'Show this question on the evidence and original paper',
   },
   forensicsUx: {
-    samples: { 'page-photo': 'Phone photo of a page', 'cropped-question': 'Cropped question, code cut off', 'occluded-question': 'Thumb over the numbers', 'whatsapp-forward': 'WhatsApp forward', 'threads-two-papers': 'Threads post, two papers', 'retyped-message': 'Question retyped in a chat', unrelated: 'Unrelated viral image' },
-    compileFirstToast: 'Compile papers before generating sample evidence',
     compileFirst: 'Compile papers first.',
     goCompiler: 'Go to the compiler',
     submit: 'Submit evidence',
@@ -442,6 +440,14 @@ const en = {
     applied: (when: string) => `applied ${when}`,
   },
   // --- end ux block ---
+  sample: {
+    curriculum: 'Use sample curriculum',
+    network: 'Use sample network CSV',
+    photo: 'Use sample leaked photo',
+    message: 'Use sample leaked message',
+    sitting: 'Fill sample sitting',
+    leadTimes: 'Fill sample lead times',
+  },
   question: {
     options: 'Options',
     answer: 'Answer',
@@ -848,8 +854,6 @@ const ms: Messages = {
     selectFinding: 'Tunjukkan soalan ini pada bukti dan kertas asal',
   },
   forensicsUx: {
-    samples: { 'page-photo': 'Foto halaman dengan telefon', 'cropped-question': 'Soalan dipotong, kod terpotong', 'occluded-question': 'Ibu jari menutup nombor', 'whatsapp-forward': 'Kiriman semula WhatsApp', 'threads-two-papers': 'Hantaran Threads, dua kertas', 'retyped-message': 'Soalan ditaip semula dalam sembang', unrelated: 'Imej tular yang tidak berkaitan' },
-    compileFirstToast: 'Susun kertas sebelum menjana bukti sampel',
     compileFirst: 'Susun kertas dahulu.',
     goCompiler: 'Pergi ke penyusun',
     submit: 'Hantar bukti',
@@ -892,6 +896,14 @@ const ms: Messages = {
     applied: (when: string) => `digunakan ${when}`,
   },
   // --- end ux block ---
+  sample: {
+    curriculum: 'Guna kurikulum contoh',
+    network: 'Guna CSV rangkaian contoh',
+    photo: 'Guna foto bocor contoh',
+    message: 'Guna mesej bocor contoh',
+    sitting: 'Isi sidang contoh',
+    leadTimes: 'Isi masa pengendalian contoh',
+  },
   question: {
     options: 'Pilihan',
     answer: 'Jawapan',

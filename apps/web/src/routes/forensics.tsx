@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { IncidentEvidence, reportIsCurrent } from '@/components/incident-evidence'
 import { stageIcons } from '@/components/icons'
+import { EvidenceSamples } from '@/components/sample-button'
 import { EmptyState, Loading, PageTitle } from '@/components/page'
 import { MatchedPaper } from '@/components/matched-paper'
 import { StepTimeline } from '@/components/steps'
@@ -22,7 +23,6 @@ export const Route = createFileRoute('/forensics')({
   validateSearch: (search: Record<string, unknown>) => ({ incident: typeof search.incident === 'string' ? search.incident : undefined }),
 })
 
-const samples = ['page-photo', 'cropped-question', 'occluded-question', 'whatsapp-forward', 'threads-two-papers', 'retyped-message', 'unrelated'] as const
 
 function malaysiaNow() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(' ', 'T')
@@ -64,13 +64,6 @@ function Forensics() {
       setUploading(false)
     }
   }
-  async function useSample(kind: string) {
-    const response = await fetch(`/api/demo-evidence/${kind}`)
-    if (!response.ok) return toast.error(u.compileFirstToast)
-    const blob = await response.blob()
-    const name = response.headers.get('X-Filename') ?? `${kind}.jpg`
-    await analyse(new File([blob], name, { type: blob.type }))
-  }
   function submit(event: FormEvent) {
     event.preventDefault()
     if (file) void analyse(file)
@@ -92,6 +85,7 @@ function Forensics() {
                 <span className="text-sm text-ink">{file ? file.name : u.dropzone}</span>
                 <input type="file" aria-label="Evidence file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
+              <div className="mt-2 flex justify-center gap-1"><EvidenceSamples onFile={setFile} disabled={busy || unsavedEvidence} /></div>
               <div className="mt-3 grid gap-1.5">
                 <Label htmlFor="first-seen" className="text-xs">{t.evidenceUx.firstSeen}</Label>
                 <input id="first-seen" type="datetime-local" value={firstSeen} max={malaysiaNow()} onChange={(e) => setFirstSeen(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
@@ -101,9 +95,6 @@ function Forensics() {
                 <input id="reported-posted" type="datetime-local" value={postedAt} max={malaysiaNow()} onChange={(e) => setPostedAt(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" />
               </div>
               <Button type="submit" className="mt-4 w-full" disabled={!file || busy || unsavedEvidence}><FileSearch aria-hidden="true" /> {busy ? u.analysing : u.analyse}</Button>
-              <div className="mt-4 border-t pt-3">
-                <div className="grid gap-1.5">{samples.map((kind) => <Button key={kind} type="button" variant="outline" size="sm" className="justify-start" disabled={busy || unsavedEvidence} onClick={() => void useSample(kind)}>{u.samples[kind]}</Button>)}</div>
-              </div>
             </form>
             {run.running && <Button type="button" variant="outline" onClick={cancel}>{u.cancel}</Button>}
             <StepTimeline run={run} title={u.run} />

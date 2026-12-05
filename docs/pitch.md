@@ -34,7 +34,7 @@ Sources: F and D numbers refer to [facts](facts.md). Measured results come from 
 ## 1:15–2:10 · Live forensic match and recovery
 
 **Show (live):**
-1. Click **Detect**, then **Cropped question, code cut off**. The forensic run streams its steps in about 7–16 seconds, depending on CPU load.
+1. Click **Detect**, then the sample leaked photo icon, then **Analyse evidence**. The forensic run streams its steps in about 7–16 seconds, depending on CPU load.
 2. Point at the lead and at "No printed code decoded".
 3. Click **Everything in this storage site** (1,640). The app opens Recover.
 4. Point at the containment bars: 1,640 against 3,560.

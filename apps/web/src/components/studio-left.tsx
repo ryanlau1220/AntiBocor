@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { FileUp, Library } from 'lucide-react'
+import { FileText, FileUp, Library } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { FamilyEntry, FamilyInventory, Objective } from '@/client'
 import { DocumentSheet, Folio, Rule, StatusStamp } from '@/components/paper'
+import { SampleButton } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, latestFamilies, useAction, type Scenario, type SourceSummary } from '@/lib/api'
+import { useT } from '@/lib/i18n'
+import { sampleFile } from '@/lib/samples'
 import { cn } from '@/lib/utils'
 
 type LibraryFilters = { q: string; kind: 'all' | 'numeric' | 'multiple_choice' | 'structured'; status: 'all' | 'approved' | 'in_use' | 'exposed' }
@@ -26,6 +29,7 @@ export function ObjectiveCard({ objective, selected, count, onSelect }: { object
 
 /** Curriculum sources with the import form. */
 export function SourcePanel({ scenario }: { scenario: Scenario }) {
+  const t = useT()
   const [file, setFile] = useState<File | null>(null)
   const [attribution, setAttribution] = useState('')
   const importSource = useAction<SourceSummary>((s) => `Imported ${s.title} (${extent(s)})`)
@@ -50,7 +54,12 @@ export function SourcePanel({ scenario }: { scenario: Scenario }) {
           ))}
         </ul>
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-center gap-3">
-          <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs" />
+          <Button type="button" variant="outline" size="sm" asChild>
+            <label className="cursor-pointer"><FileUp aria-hidden="true" /> {file ? file.name : 'Choose file'}
+              <input aria-label="Source file" type="file" accept=".txt,.pdf,text/plain,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+            </label>
+          </Button>
+          <SampleButton label={t.sample.curriculum} icon={FileText} onClick={async () => { setFile(await sampleFile('/api/sources/sample')); setAttribution('Synthetic sample for the AntiBocor demonstration') }} />
           <Input aria-label="Attribution" placeholder="Attribution" required minLength={2} maxLength={200} value={attribution} onChange={(e) => setAttribution(e.target.value)} className="h-8 max-w-72 text-xs" />
           <Button type="submit" variant="outline" size="sm" disabled={!file || attribution.trim().length < 2 || importSource.isPending}><FileUp aria-hidden="true" /> Import text or PDF</Button>
         </form>

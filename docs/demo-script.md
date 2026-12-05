@@ -9,8 +9,8 @@ The following waits are historical measurements made before the latest correctne
 ## Before judges arrive
 
 1. Set `OLLAMA_KEEP_ALIVE=2h` in the Ollama server's environment and restart it, so the models stay loaded between visits; by default Ollama unloads a model five minutes after its last use. Then start the API and the web app as in the [README](../README.md#start).
-2. Open http://127.0.0.1:5173. The header must read **Local AI ready · qwen3:8b + bge-m3**.
-3. Warm the models: click **Compile papers**, then **Detect** → **Unrelated viral image**, then **Author** → **Draft a new family** and wait for it to finish.
+2. Open http://127.0.0.1:5173. Studio shows the local AI panel.
+3. Warm the models: click **Compile papers**, then **Detect** → the sample leaked photo icon → **Analyse evidence**, then **Author** → **Draft a new family** and wait for it to finish.
 4. Click **Reset** in the header and confirm. Reset clears every incident and every AI-drafted family, and the Control room shows **Start here**.
 5. Keep three things open in other windows: the playable recording (paused at the start), `evals/studio-results/qwen3-8b.json` (historical), and [evaluation.md](evaluation.md).
 
@@ -36,7 +36,7 @@ Do not run **Compile again** with a feasible setting during the walkthrough. It 
 
 ### 3. Detect a cropped screenshot · 1:30–2:45
 
-1. Click **Detect**, then **Cropped question, code cut off**.
+1. Click **Detect**, then the sample leaked photo icon, then **Analyse evidence**.
 2. The Forensic run streams its AG-UI steps with their durations: Decode printed codes, OCR the evidence as received, Derive a corrected copy with OpenCV, OCR the corrected copy, OCR the copy turned 180°, Match wording, numbers, equations and codes, Multilingual semantic retrieval, Fuse channels into ranked leads, Save forensic report. The whole run takes 7–16 s.
 3. Show the evidence tag **Seen before the sitting**, the OCR text, **No printed code decoded; identification relies on the question content.**, the Selangor question at the top of the matches, the line **Lead: instance …**, and the semantic line from bge-m3.
 4. The panel **What exactly was compromised?** offers four scopes. Each shows 1,640 candidates and 1 batch, because nothing on the Selangor paper appears on any other paper.
@@ -66,8 +66,8 @@ Say: the same compiler makes the replacement. It excludes the exposed family, ev
 
 ### 6. Running out of independent families · 4:45–5:30
 
-1. Click **Detect**, then **Phone photo of a full page**: a rotated, blurred photo of the Perak page, analysed in about 5–6 s. The printed code is decoded: **Printed code identifies the Perak paper, held at Perak vault 01**.
-2. Click **The whole paper for this batch** (1,160 candidates).
+1. Click **Detect**, then the sample leaked photo icon and **Analyse evidence**: a cropped question from the Selangor paper, analysed in a few seconds, with **Lead: question 2 on the Selangor paper**.
+2. Confirm the scope that covers the whole paper for this batch.
 3. Under Option B click **Compile preview**: **Not enough independent families remain. Authority intervention is required until more are approved.** and a button **Author 1 Consumer mathematics family**.
 
 Say: Reserve 2 can still cover Perak today. A replacement cannot be compiled, because every consumer mathematics family is exposed, on a paper in use, or sealed in reserve. The engine refuses rather than relax isolation.
@@ -85,7 +85,7 @@ Say: Reserve 2 can still cover Perak today. A replacement cannot be compiled, be
 
 At any point after step 2:
 
-- **Unrelated viral image** abstains: **Abstained: No candidate met the lexical matching threshold.** and **The evidence does not trace to any paper in use. Nothing to confirm.**
+- The sample leaked message icon fills a question retyped in a chat; it leads to question 3 on the Sabah paper.
 - Judges can upload their own synthetic file under **Photo, screenshot, PDF or text** (PNG, JPEG, PDF or plain text, up to 8 MiB), for example a phone photo of a paper on screen or a PDF from the Compile page, and click **Analyse evidence**.
 - For a leak found after a sitting, as with Mathematics Paper 2 in 2026 ([facts](facts.md) F9), tick **This paper has already been sat** before confirming a scope. Recover then shows **Recommended resit scope**: the affected centres and candidates, how many sat unexposed papers, and an option to compile a resit paper. The demonstration sitting is on 14 December 2026, so the evidence tag still reads **Seen before the sitting**.
 

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { EvidenceAdded, EvidenceFile, Incident } from '@/client'
 import { EvidenceViewer } from '@/components/evidence-viewer'
 import { StatusStamp } from '@/components/paper'
+import { EvidenceSamples } from '@/components/sample-button'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -100,7 +101,7 @@ export function IncidentEvidence({ incident, busy, onRerun, highlight }: { incid
         {incident.evidence.map((entry) => <button key={entry.sha256} type="button" aria-pressed={entry.sha256 === evidence.sha256} onClick={() => select(entry.sha256)} className={cn('max-w-full truncate border px-3 py-2 text-left text-xs hover:bg-muted', entry.sha256 === evidence.sha256 ? 'border-ink bg-muted font-semibold' : 'border-transparent')}>{entry.filename} · {u.status[entry.analysis_status]}</button>)}
       </div>
       {adding && <form onSubmit={addEvidence} className="space-y-3 border-b bg-canvas/60 p-4">
-        <div className="grid gap-1"><Label htmlFor="additional-evidence">{u.file}</Label><input id="additional-evidence" type="file" required accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="max-w-full text-sm" /></div>
+        <div className="flex items-center gap-1"><Button type="button" variant="outline" size="sm" asChild><label htmlFor="additional-evidence" className="cursor-pointer">{file ? file.name : u.file}</label></Button><input id="additional-evidence" type="file" className="sr-only" accept="image/png,image/jpeg,application/pdf,text/plain" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><EvidenceSamples onFile={setFile} disabled={uploading || busy || dirty} /></div>
         <div className="grid gap-1"><Label htmlFor="additional-seen">{u.firstSeen}</Label><input id="additional-seen" type="datetime-local" value={firstSeen} onChange={(event) => setFirstSeen(event.target.value)} className="h-9 rounded-sm border bg-background px-3 text-sm" /></div>
         <div className="grid gap-1"><Label htmlFor="additional-posted">{u.postedAt}</Label><input id="additional-posted" type="datetime-local" value={postedAt} onChange={(event) => setPostedAt(event.target.value)} className="h-9 rounded-sm border bg-background px-3 text-sm" /></div>
         <Button type="submit" size="sm" disabled={!file || uploading || busy || dirty}>{uploading ? u.adding : u.addToIncident}</Button>
